@@ -57,56 +57,61 @@ class GameMap {
         }
 
         if (s <= 1) {
-            // ステージ１: 南アメリカ (ナスカ・アマゾン) — 現行テーマ
+            // ステージ１: 南アメリカ (ナスカ・アマゾン)
             Object.assign(this.stageTheme, {
                 grassColor: '#589b25', grassPatch: '#386b16',
                 sandColor: '#d4ae6e', sandRipple: '#b08848',
                 riverColor: '#1b5f9e', riverHighlight: '#2a82cc',
                 skyTint: null,
+                treeType: 'temperate', // 本物ゼビウスのモコモコ広葉樹
                 nazcaColor: 'rgba(242, 235, 218, 0.48)',
                 stageName: 'SOUTH AMERICA'
             });
             this.desertStartY = 1500; this.desertEndY = 6200;
         } else if (s === 2) {
-            // ステージ２: 中東・サハラ砂漠 — 砂漠が広大、緑がわずか
+            // ステージ２: 中東・サハラ砂漠 (砂漠と乾燥帯・オアシスのナツメヤシ)
             Object.assign(this.stageTheme, {
-                grassColor: '#8b7340', grassPatch: '#7a6030',
+                grassColor: '#96814d', grassPatch: '#725e2e',
                 sandColor: '#e8c060', sandRipple: '#d4a030',
                 riverColor: '#3060a0', riverHighlight: '#4080c0',
                 skyTint: 'rgba(220,140,40,0.12)',
+                treeType: 'palm', // オアシスのヤシの木・砂漠の低木
                 nazcaColor: 'rgba(255, 240, 200, 0.45)',
                 stageName: 'MIDDLE EAST'
             });
             this.desertStartY = 600; this.desertEndY = 5800;
         } else if (s === 3) {
-            // ステージ３: ヨーロッパ・雪原 — 白と薄青
+            // ステージ３: ヨーロッパ・雪原 (雪を冠した針葉樹・タイガ)
             Object.assign(this.stageTheme, {
-                grassColor: '#dce8f0', grassPatch: '#c0d8e8',
-                sandColor: '#f0f4f8', sandRipple: '#d8e8f4',
-                riverColor: '#4488bb', riverHighlight: '#66aadd',
-                skyTint: 'rgba(160,200,240,0.25)',
-                nazcaColor: 'rgba(120, 140, 160, 0.55)',
+                grassColor: '#dce8f0', grassPatch: '#b8d0e4',
+                sandColor: '#edf2f7', sandRipple: '#cddce8',
+                riverColor: '#3572a5', riverHighlight: '#5297d0',
+                skyTint: 'rgba(160,200,240,0.22)',
+                treeType: 'snow_pine', // 雪をかぶった三角・モコモコの針葉樹
+                nazcaColor: 'rgba(100, 130, 160, 0.55)',
                 stageName: 'EUROPE / SNOW'
             });
             this.desertStartY = 800; this.desertEndY = 5800;
         } else if (s === 4) {
-            // ステージ４: 東南アジア・ジャングル — 濃い緑
+            // ステージ４: 東南アジア・ジャングル (鬱蒼とした熱帯雨林・巨大クラスタ樹木)
             Object.assign(this.stageTheme, {
-                grassColor: '#1a5c18', grassPatch: '#0e4010',
-                sandColor: '#3a6020', sandRipple: '#2a4818',
-                riverColor: '#1a5040', riverHighlight: '#208050',
-                skyTint: 'rgba(0,40,10,0.2)',
+                grassColor: '#165814', grassPatch: '#0a3808',
+                sandColor: '#3a5c1e', sandRipple: '#24420e',
+                riverColor: '#144c3c', riverHighlight: '#1c7860',
+                skyTint: 'rgba(0,35,8,0.18)',
+                treeType: 'jungle', // 葉がぎっしり詰まった重厚な熱帯樹
                 nazcaColor: 'rgba(140, 180, 100, 0.4)',
                 stageName: 'SOUTHEAST ASIA'
             });
             this.desertStartY = 2500; this.desertEndY = 5000;
         } else {
-            // ステージ５+: 夜の都市 — 暗黒・紫とネオン
+            // ステージ５+: サイバー・ナイトシティ (夜のバイオポッドタワー・ネオン樹)
             Object.assign(this.stageTheme, {
-                grassColor: '#101820', grassPatch: '#0a1018',
-                sandColor: '#1a1228', sandRipple: '#281838',
-                riverColor: '#200840', riverHighlight: '#380868',
+                grassColor: '#101820', grassPatch: '#080e14',
+                sandColor: '#1c142c', sandRipple: '#2d1b46',
+                riverColor: '#1e0840', riverHighlight: '#3c0a72',
                 skyTint: 'rgba(0,0,40,0.5)',
+                treeType: 'cyber', // 発光クリスタル／サイバー植物
                 nazcaColor: 'rgba(180, 120, 220, 0.45)',
                 stageName: 'NIGHT CITY'
             });
@@ -190,14 +195,20 @@ class GameMap {
                 }
             }
 
-            const numTrees = 5 + Math.floor(Math.random() * 5);
+            // In deep desert, trees only gather sparsely around water/oasis
+            const inDeepDesert = (y >= this.desertStartY + 200 && y <= this.desertEndY - 200);
+            if (s === 2 && inDeepDesert && Math.random() > 0.35) {
+                continue; // Highly sparse in desert
+            }
+
+            const countMultiplier = (s === 2) ? 0.6 : (s === 4 ? 1.4 : 1.0);
+            const numTrees = Math.max(3, Math.floor((4 + Math.random() * 5) * countMultiplier));
             const trees = [];
             for (let i = 0; i < numTrees; i++) {
                 trees.push({
-                    dx: (Math.random() * 45 - 22.5),
-                    dy: (Math.random() * 45 - 22.5),
-                    r: 16 + Math.random() * 10,
-                    // 木ごとの栗色変化（重なりを見せる）
+                    dx: (Math.random() * 52 - 26),
+                    dy: (Math.random() * 52 - 26),
+                    r: 16 + Math.random() * 9,
                     light: 0.5 + Math.random() * 0.5
                 });
             }
@@ -385,56 +396,262 @@ class GameMap {
 
         this.sandPattern = ctx.createPattern(sCanvas, 'repeat');
 
-        // 3. Authentic Xevious Pre-rendered Tree Sprite (Multi-tiered spherical foliage + drop shadow)
+        // 3. Stage-Specific Pre-rendered Tree Sprites
+        // Authentic leafy contours, micro-leaf clusters, and stage-adapted flora (Temperate, Palm, Snow, Jungle, Cyber)
         const size = 64;
         const tCanvas = document.createElement('canvas');
         tCanvas.width = size;
         tCanvas.height = size;
         const tCtx = tCanvas.getContext('2d');
-
-        const cx = 26;
+        const cx = 28;
         const cy = 26;
-        const r = 20;
+        const treeType = T.treeType || 'temperate';
 
-        // A. True Xevious Deep Cast Shadow on ground (offset to bottom-right: +8, +10)
-        tCtx.fillStyle = 'rgba(8, 20, 8, 0.55)';
-        tCtx.beginPath();
-        tCtx.arc(cx + 8, cy + 10, r * 0.95, 0, Math.PI * 2);
-        tCtx.fill();
+        if (treeType === 'palm') {
+            // --- STAGE 2 (Middle East): Desert Oasis Palm Tree (ヤシの木・砂漠の植生) ---
+            // A. Ground shadow of palm fronds
+            tCtx.fillStyle = 'rgba(40, 25, 10, 0.45)';
+            tCtx.beginPath();
+            tCtx.ellipse(cx + 10, cy + 14, 18, 9, 0.2, 0, Math.PI * 2);
+            tCtx.fill();
 
-        // B. Trunk (dark wooden stump peeking out at bottom)
-        tCtx.fillStyle = '#1c1006';
-        tCtx.fillRect(cx - 3, cy + r * 0.45, 6, r * 0.65);
+            // B. Slender bent trunk
+            tCtx.strokeStyle = '#5a3818';
+            tCtx.lineWidth = 4;
+            tCtx.beginPath();
+            tCtx.moveTo(cx, cy + 18);
+            tCtx.quadraticCurveTo(cx - 6, cy + 4, cx, cy - 6);
+            tCtx.stroke();
+            // Trunk rings
+            tCtx.strokeStyle = '#8a5c28';
+            tCtx.lineWidth = 1.5;
+            tCtx.stroke();
 
-        // C. Outer edge / darkest foliage silhouette
-        tCtx.fillStyle = '#1e3c0c';
-        tCtx.beginPath();
-        tCtx.arc(cx, cy, r, 0, Math.PI * 2);
-        tCtx.fill();
+            // C. Radiating palm fronds with sunlit highlights
+            const angles = [0, 0.7, 1.4, 2.1, 2.8, 3.5, 4.2, 4.9, 5.6];
+            angles.forEach((ang, i) => {
+                const len = 16 + (i % 2) * 5;
+                const fx = cx + Math.cos(ang) * len;
+                const fy = cy - 6 + Math.sin(ang) * (len * 0.65) + 3;
 
-        // D. Lower-right shadow crescent (deep green)
-        tCtx.fillStyle = '#2f5a13';
-        tCtx.beginPath();
-        tCtx.arc(cx + 1, cy + 1, r * 0.88, 0, Math.PI * 2);
-        tCtx.fill();
+                // Dark underside
+                tCtx.strokeStyle = '#2c4a12';
+                tCtx.lineWidth = 3.5;
+                tCtx.beginPath();
+                tCtx.moveTo(cx, cy - 6);
+                tCtx.quadraticCurveTo((cx + fx) / 2, (cy - 6 + fy) / 2 - 3, fx, fy);
+                tCtx.stroke();
 
-        // E. Main foliage body (Xevious authentic green)
-        tCtx.fillStyle = '#589b25';
-        tCtx.beginPath();
-        tCtx.arc(cx - 2, cy - 2, r * 0.75, 0, Math.PI * 2);
-        tCtx.fill();
+                // Bright top leaflet
+                tCtx.strokeStyle = (ang > Math.PI) ? '#9ad838' : '#68a820';
+                tCtx.lineWidth = 2;
+                tCtx.beginPath();
+                tCtx.moveTo(cx, cy - 6);
+                tCtx.quadraticCurveTo((cx + fx) / 2, (cy - 6 + fy) / 2 - 4, fx, fy - 1);
+                tCtx.stroke();
+            });
 
-        // F. Top-left light specular tier (bright sunlit yellow-green)
-        tCtx.fillStyle = '#8bd632';
-        tCtx.beginPath();
-        tCtx.arc(cx - 5, cy - 5, r * 0.52, 0, Math.PI * 2);
-        tCtx.fill();
+            // Center coconuts / crown
+            tCtx.fillStyle = '#3a200a';
+            tCtx.beginPath();
+            tCtx.arc(cx, cy - 6, 3, 0, Math.PI * 2);
+            tCtx.fill();
 
-        // G. Brightest specular crown highlight
-        tCtx.fillStyle = '#d6ff66';
-        tCtx.beginPath();
-        tCtx.arc(cx - 7, cy - 7, r * 0.28, 0, Math.PI * 2);
-        tCtx.fill();
+        } else if (treeType === 'snow_pine') {
+            // --- STAGE 3 (Snow/Europe): Snow-Capped Conifer / Pine (雪を冠したモミの木) ---
+            const r = 20;
+            // A. Cold blue-tinted drop shadow on snow
+            tCtx.fillStyle = 'rgba(80, 110, 150, 0.40)';
+            tCtx.beginPath();
+            tCtx.arc(cx + 8, cy + 10, r * 0.95, 0, Math.PI * 2);
+            tCtx.fill();
+
+            // B. Dark trunk stump
+            tCtx.fillStyle = '#261b18';
+            tCtx.fillRect(cx - 3, cy + r * 0.45, 6, r * 0.65);
+
+            // Helper for jagged pine tier
+            const drawPineTier = (tx, ty, rad, baseCol, shadowCol, snowCol) => {
+                // Irregular jagged perimeter (foliage needles)
+                tCtx.fillStyle = shadowCol;
+                tCtx.beginPath();
+                const points = 12;
+                for (let p = 0; p < points; p++) {
+                    const ang = (p / points) * Math.PI * 2;
+                    const dist = rad * (0.85 + ((p * 7) % 5) * 0.05);
+                    const px = tx + Math.cos(ang) * dist;
+                    const py = ty + Math.sin(ang) * dist;
+                    if (p === 0) tCtx.moveTo(px, py);
+                    else tCtx.lineTo(px, py);
+                }
+                tCtx.closePath();
+                tCtx.fill();
+
+                // Dark pine body
+                tCtx.fillStyle = baseCol;
+                tCtx.beginPath();
+                tCtx.arc(tx - 1, ty - 1, rad * 0.82, 0, Math.PI * 2);
+                tCtx.fill();
+
+                // Snow-cover layer on top/left (厚く積もった雪)
+                tCtx.fillStyle = snowCol;
+                tCtx.beginPath();
+                tCtx.arc(tx - 3, ty - 3, rad * 0.58, 0, Math.PI * 2);
+                tCtx.fill();
+
+                // Pure white glistening snow crown
+                tCtx.fillStyle = '#ffffff';
+                tCtx.beginPath();
+                tCtx.arc(tx - 5, ty - 5, rad * 0.30, 0, Math.PI * 2);
+                tCtx.fill();
+            };
+
+            // 3-tiered pine branches
+            drawPineTier(cx + 2, cy + 4, r * 0.85, '#204030', '#102218', '#d0e8f4');
+            drawPineTier(cx - 3, cy - 2, r * 0.70, '#285038', '#142a1e', '#e4f2fa');
+            drawPineTier(cx - 1, cy - 6, r * 0.50, '#306040', '#1a3424', '#f8fcff');
+
+        } else if (treeType === 'jungle') {
+            // --- STAGE 4 (Southeast Asia): Dense Tropical Giant Canopy (鬱蒼とした熱帯雨林・巨木) ---
+            const r = 22;
+            // Massive deep cast shadow
+            tCtx.fillStyle = 'rgba(4, 16, 4, 0.65)';
+            tCtx.beginPath();
+            tCtx.ellipse(cx + 9, cy + 11, r, r * 0.9, 0, 0, Math.PI * 2);
+            tCtx.fill();
+
+            // Broad buttress root trunk
+            tCtx.fillStyle = '#1c1006';
+            tCtx.fillRect(cx - 4, cy + r * 0.35, 8, r * 0.7);
+
+            // Bumpy leafy cluster lobes (モコモコした複数の葉塊)
+            const subLobes = [
+                { dx: -6, dy: -6, rad: 13 },
+                { dx: 7,  dy: -5, rad: 12 },
+                { dx: 6,  dy: 5,  rad: 13 },
+                { dx: -6, dy: 6,  rad: 12 },
+                { dx: 0,  dy: -1, rad: 14 }
+            ];
+
+            // 1. Dark silhouette boundary
+            tCtx.fillStyle = '#062006';
+            subLobes.forEach(l => {
+                tCtx.beginPath();
+                tCtx.arc(cx + l.dx, cy + l.dy, l.rad + 2, 0, Math.PI * 2);
+                tCtx.fill();
+            });
+
+            // 2. Deep jungle green body
+            tCtx.fillStyle = '#124410';
+            subLobes.forEach(l => {
+                tCtx.beginPath();
+                tCtx.arc(cx + l.dx - 1, cy + l.dy - 1, l.rad, 0, Math.PI * 2);
+                tCtx.fill();
+            });
+
+            // 3. Middle tropical green highlights
+            tCtx.fillStyle = '#227818';
+            subLobes.forEach(l => {
+                tCtx.beginPath();
+                tCtx.arc(cx + l.dx - 3, cy + l.dy - 3, l.rad * 0.65, 0, Math.PI * 2);
+                tCtx.fill();
+            });
+
+            // 4. Bright yellow-green canopy glints
+            tCtx.fillStyle = '#64c820';
+            subLobes.forEach(l => {
+                tCtx.beginPath();
+                tCtx.arc(cx + l.dx - 4, cy + l.dy - 4, l.rad * 0.32, 0, Math.PI * 2);
+                tCtx.fill();
+            });
+
+        } else if (treeType === 'cyber') {
+            // --- STAGE 5 (Night City): Bio-Mechanical Pod / Neon Crystal Spire (ネオン樹) ---
+            const r = 18;
+            tCtx.fillStyle = 'rgba(0, 0, 0, 0.7)';
+            tCtx.beginPath();
+            tCtx.arc(cx + 6, cy + 8, r * 0.9, 0, Math.PI * 2);
+            tCtx.fill();
+
+            // Metallic dark pylon
+            tCtx.fillStyle = '#1a1824';
+            tCtx.fillRect(cx - 3, cy - 8, 6, 28);
+
+            // Glowing core nodes (cyan & magenta)
+            tCtx.fillStyle = '#00f2fe';
+            tCtx.beginPath();
+            tCtx.arc(cx, cy - 4, 8, 0, Math.PI * 2);
+            tCtx.fill();
+
+            tCtx.fillStyle = '#ffffff';
+            tCtx.beginPath();
+            tCtx.arc(cx - 2, cy - 6, 3.5, 0, Math.PI * 2);
+            tCtx.fill();
+
+        } else {
+            // --- STAGE 1 (South America): Authentic Namco Xevious Micro-Leaf Tree Cluster ---
+            // 本物ゼビウスの「ツルンとしない、モコモコした葉の塊」を再現
+            const r = 20;
+
+            // A. Deep Xevious Cast Ground Shadow (offset bottom-right)
+            tCtx.fillStyle = 'rgba(6, 18, 6, 0.58)';
+            tCtx.beginPath();
+            tCtx.arc(cx + 8, cy + 10, r * 0.96, 0, Math.PI * 2);
+            tCtx.fill();
+
+            // B. Trunk stump
+            tCtx.fillStyle = '#180c04';
+            tCtx.fillRect(cx - 3, cy + r * 0.45, 6, r * 0.65);
+
+            // C. 5-lobed authentic Xevious fluffy leaf cloud (モコモコした5つの小葉塊)
+            const foliageLobes = [
+                { ox: -6, oy: -5, rad: 12.5 },
+                { ox: 6,  oy: -4, rad: 11.5 },
+                { ox: 5,  oy: 5,  rad: 12.0 },
+                { ox: -5, oy: 6,  rad: 11.0 },
+                { ox: 0,  oy: 0,  rad: 13.5 }
+            ];
+
+            // 1. Darkest outline border
+            tCtx.fillStyle = '#122808';
+            foliageLobes.forEach(l => {
+                tCtx.beginPath();
+                tCtx.arc(cx + l.ox, cy + l.oy, l.rad + 1.8, 0, Math.PI * 2);
+                tCtx.fill();
+            });
+
+            // 2. Deep shade crescent (bottom-right of each lobe)
+            tCtx.fillStyle = '#285210';
+            foliageLobes.forEach(l => {
+                tCtx.beginPath();
+                tCtx.arc(cx + l.ox + 1, cy + l.oy + 1, l.rad, 0, Math.PI * 2);
+                tCtx.fill();
+            });
+
+            // 3. Authentic Xevious green body
+            tCtx.fillStyle = '#4c8c1e';
+            foliageLobes.forEach(l => {
+                tCtx.beginPath();
+                tCtx.arc(cx + l.ox - 1.5, cy + l.oy - 1.5, l.rad * 0.82, 0, Math.PI * 2);
+                tCtx.fill();
+            });
+
+            // 4. Bright sunlit leaf highlight (yellow-green)
+            tCtx.fillStyle = '#7ac828';
+            foliageLobes.forEach(l => {
+                tCtx.beginPath();
+                tCtx.arc(cx + l.ox - 3.5, cy + l.oy - 3.5, l.rad * 0.52, 0, Math.PI * 2);
+                tCtx.fill();
+            });
+
+            // 5. Specular crown dot
+            tCtx.fillStyle = '#bdf448';
+            foliageLobes.forEach(l => {
+                tCtx.beginPath();
+                tCtx.arc(cx + l.ox - 5, cy + l.oy - 5, l.rad * 0.25, 0, Math.PI * 2);
+                tCtx.fill();
+            });
+        }
 
         this.treeSpriteCanvas = tCanvas;
     }
