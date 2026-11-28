@@ -495,7 +495,8 @@
 
                 <!-- Floating UI Controls (Mute / Help / Toggle) -->
                 <div id="ui-controls">
-                    <button id="dev-warp-btn" class="control-icon-btn" title="開発用ステージワープ" style="color: #00f2fe; border-color: rgba(0, 242, 254, 0.4);">⚡</button>
+                    <!-- Developer Warp Button (Hidden by default; unlocked via ?dev=1 or 5 rapid taps on title) -->
+                    <button id="dev-warp-btn" class="control-icon-btn hidden" title="開発用ステージワープ" style="color: #00f2fe; border-color: rgba(0, 242, 254, 0.4); display: none;">⚡</button>
                     <button id="screen-mode-btn" class="control-icon-btn" title="画面サイズ切替">
                         <svg viewBox="0 0 24 24" fill="currentColor" width="20" height="20">
                             <path d="M4 4h6v2H6v4H4V4zm14 0h-6v2h4v4h2V4zM4 20h6v-2H6v-4H4v6zm14 0h-6v-2h4v-4h2v6z"/>

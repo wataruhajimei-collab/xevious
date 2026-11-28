@@ -99,6 +99,18 @@ class GameController {
             this.screenModeBtn.classList.add('active');
         }
 
+        // Developer Mode State (Private: hidden from general public)
+        // Activated if:
+        // 1. URL contains ?dev=1 or #dev
+        // 2. localStorage 'xevios_dev_mode' === 'true'
+        // 3. Secret action: tapping title 5 times
+        const urlParams = new URLSearchParams(window.location.search);
+        this.isDevMode = urlParams.has('dev') || window.location.hash.includes('dev') || localStorage.getItem('xevios_dev_mode') === 'true';
+        if (urlParams.has('dev')) {
+            localStorage.setItem('xevios_dev_mode', 'true');
+        }
+        this.updateDevModeVisibility();
+
         // Cache container dimensions & rendered canvas sizes to prevent layout-thrashing loops
         this.lastContainerWidth = 0;
         this.lastContainerHeight = 0;
@@ -166,7 +178,8 @@ class GameController {
             }
 
             // Developer Quick Shortcuts: 1..9, 0 (0 = Stage 10) (Stage Start), Shift+1..9, 0 (Stage Boss)
-            if (['1', '2', '3', '4', '5', '6', '7', '8', '9', '0'].includes(e.key)) {
+            // (Only active when developer mode is unlocked)
+            if (this.isDevMode && ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0'].includes(e.key)) {
                 const stageNum = e.key === '0' ? 10 : parseInt(e.key, 10);
                 this.warpToStage(stageNum, e.shiftKey);
             }
@@ -242,6 +255,22 @@ class GameController {
             closeDevWarpBtn.addEventListener('click', () => {
                 devWarpOverlay.classList.add('hidden');
                 devWarpOverlay.classList.remove('active');
+            });
+        }
+
+        // Secret Developer Mode Unlock: Tap title 5 times
+        const gameTitle = document.querySelector('.game-title');
+        let titleClickCount = 0;
+        let titleClickTimer = null;
+        if (gameTitle) {
+            gameTitle.addEventListener('click', () => {
+                titleClickCount++;
+                clearTimeout(titleClickTimer);
+                titleClickTimer = setTimeout(() => { titleClickCount = 0; }, 2000);
+                if (titleClickCount >= 5) {
+                    titleClickCount = 0;
+                    this.toggleDevMode();
+                }
             });
         }
 
@@ -488,6 +517,33 @@ class GameController {
     }
 
     // Developer Feature: Warp to Stage (Start or Boss)
+    toggleDevMode() {
+        this.isDevMode = !this.isDevMode;
+        localStorage.setItem('xevios_dev_mode', this.isDevMode ? 'true' : 'false');
+        this.updateDevModeVisibility();
+        
+        // Spawn feedback message
+        this.scoreTexts.push(new ScoreText(
+            this.virtualWidth / 2,
+            this.virtualHeight * 0.45,
+            this.isDevMode ? "⚡ DEV MODE ENABLED" : "🔒 DEV MODE DISABLED",
+            this.isDevMode ? '#00f2fe' : '#ff3b30'
+        ));
+    }
+
+    updateDevModeVisibility() {
+        const devWarpBtn = document.getElementById('dev-warp-btn');
+        if (devWarpBtn) {
+            if (this.isDevMode) {
+                devWarpBtn.style.display = 'flex';
+                devWarpBtn.classList.remove('hidden');
+            } else {
+                devWarpBtn.style.display = 'none';
+                devWarpBtn.classList.add('hidden');
+            }
+        }
+    }
+
     warpToStage(stageNum, isBoss = false) {
         this.difficultyLevel = stageNum;
         this.state = 'PLAYING';
