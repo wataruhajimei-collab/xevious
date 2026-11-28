@@ -34,18 +34,10 @@ class GameMap {
         // Save previous pattern for seamless textured transition between stages
         this.prevGrassPattern = this.grassPattern;
         this.grassPattern = null; // Invalidate textures for theme re-build
-        // ステージに応じたマップテーマを設定
-        let s = stage;
-        if (stage > 1) {
-            // 2面以降は全テーマ(1〜5)からランダムに選択（同じテーマが連続しないようにする）
-            const lastTheme = this.currentThemeIndex || 1;
-            const possibleThemes = [1, 2, 3, 4, 5].filter(idx => idx !== lastTheme);
-            this.currentThemeIndex = possibleThemes[Math.floor(Math.random() * possibleThemes.length)];
-            s = this.currentThemeIndex;
-        } else {
-            this.currentThemeIndex = 1;
-            s = 1;
-        }
+        // ステージに応じたマップテーマを設定 (ランダムを完全廃止し、1〜5の順番通りに固定)
+        // Stage 1: 南アメリカ (ナスカ) -> Stage 2: 中東 (砂漠) -> Stage 3: ヨーロッパ (雪原) -> Stage 4: 東南アジア (密林) -> Stage 5: 夜景 (サイバー)
+        let s = ((stage - 1) % 5) + 1;
+        this.currentThemeIndex = s;
         
         if (this.stageTheme && this.stageTheme.grassColor) {
             if (stage > 1) { 
