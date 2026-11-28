@@ -1362,9 +1362,6 @@ class RetroGraphics {
         ctx.restore();
     }
 
-        ctx.restore();
-    }
-
     // --- EFFECT AND PARTICLE DRAWINGS ---
 
     // --- NEW ENEMY DRAWING METHODS ---
