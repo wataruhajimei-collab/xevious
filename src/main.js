@@ -163,6 +163,12 @@ class GameController {
                     this.audio.startBGM('gameplay');
                 }
             }
+
+            // Developer Quick Shortcuts: 1..5 (Stage Start), Shift+1..5 (Stage Boss)
+            if (['1', '2', '3', '4', '5'].includes(e.key)) {
+                const stageNum = parseInt(e.key, 10);
+                this.warpToStage(stageNum, e.shiftKey);
+            }
             
             // Prevent scrolling on arrows/space
             if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' '].includes(key)) {
@@ -220,6 +226,34 @@ class GameController {
         this.canvas.addEventListener('touchcancel', endDrag, { passive: false });
 
         // Buttons
+        // Developer Stage Warp Event Listeners
+        const devWarpBtn = document.getElementById('dev-warp-btn');
+        const devWarpOverlay = document.getElementById('dev-warp-overlay');
+        const closeDevWarpBtn = document.getElementById('close-dev-warp-btn');
+
+        if (devWarpBtn && devWarpOverlay) {
+            devWarpBtn.addEventListener('click', () => {
+                devWarpOverlay.classList.remove('hidden');
+                devWarpOverlay.classList.add('active');
+            });
+        }
+        if (closeDevWarpBtn && devWarpOverlay) {
+            closeDevWarpBtn.addEventListener('click', () => {
+                devWarpOverlay.classList.add('hidden');
+                devWarpOverlay.classList.remove('active');
+            });
+        }
+
+        // Warp buttons clicks
+        document.querySelectorAll('.warp-btn').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                const target = e.currentTarget;
+                const stage = parseInt(target.getAttribute('data-stage'), 10) || 1;
+                const isBoss = target.getAttribute('data-boss') === 'true';
+                this.warpToStage(stage, isBoss);
+            });
+        });
+
         document.getElementById('start-btn').addEventListener('click', () => this.startGame());
         document.getElementById('restart-btn').addEventListener('click', () => this.startGame());
         document.getElementById('victory-restart-btn').addEventListener('click', () => this.startGame());
@@ -449,6 +483,72 @@ class GameController {
         // Reset score on continue (prevent infinite accumulation across continues)
         this.player.score = 0;
         document.getElementById('score-val').textContent = '000000';
+    }
+
+    // Developer Feature: Warp to Stage (Start or Boss)
+    warpToStage(stageNum, isBoss = false) {
+        this.difficultyLevel = stageNum;
+        this.state = 'PLAYING';
+        this.isPaused = false;
+
+        // Hide overlays
+        this.startScreen.classList.add('hidden');
+        this.startScreen.classList.remove('active');
+        this.gameOverScreen.classList.add('hidden');
+        this.victoryScreen.classList.add('hidden');
+        const devOverlay = document.getElementById('dev-warp-overlay');
+        if (devOverlay) {
+            devOverlay.classList.add('hidden');
+            devOverlay.classList.remove('active');
+        }
+
+        // Clean entity arrays
+        this.lasers = [];
+        this.bombs = [];
+        this.airEnemies = [];
+        this.groundEnemies = [];
+        this.enemyBullets = [];
+        this.explosions = [];
+        this.particles = [];
+        this.scoreTexts = [];
+        this.valchuras = [];
+        this.zorvals = [];
+
+        // Respawn player
+        this.player.isDead = false;
+        this.player.invulnerable = false;
+        this.player.respawn(this.virtualWidth / 2, this.virtualHeight * 0.75);
+
+        // Generate Stage
+        this.map.generateMap(stageNum);
+
+        if (isBoss) {
+            // Warp directly to boss area (scrollY = 600) and spawn boss!
+            this.scrollY = 600;
+            this.bossSpawned = true;
+            this.triggerBossBattle();
+            this.scoreTexts.push(new ScoreText(
+                this.virtualWidth / 2,
+                this.virtualHeight * 0.45,
+                `STAGE ${stageNum} BOSS`,
+                '#ff0055'
+            ));
+        } else {
+            // Start of stage (bottom of map)
+            this.scrollY = this.map.mapLength - this.virtualHeight;
+            this.bossActive = false;
+            this.bossSpawned = false;
+            this.boss = null;
+            this.scrollSpeed = Math.min(2.5, 1.0 + (stageNum - 1) * 0.15);
+            this.audio.stopBGM();
+            this.audio.startBGM('gameplay');
+            this.scoreTexts.push(new ScoreText(
+                this.virtualWidth / 2,
+                this.virtualHeight * 0.45,
+                `STAGE ${stageNum} START`,
+                '#00f2fe'
+            ));
+        }
     }
 
     loopStage() {
