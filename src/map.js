@@ -458,9 +458,13 @@ class GameMap {
             this.buildPatterns(ctx);
         }
 
-        // 1. Authentic Xevious Grass Background (Tiled GPU texture)
+        // 1. Authentic Xevious Grass Background (Synchronized World-Space Scrolling)
+        const patternOffsetY = (-scrollY) % 16;
+        ctx.save();
+        ctx.translate(0, patternOffsetY);
         ctx.fillStyle = this.grassPattern || T.grassColor;
-        ctx.fillRect(0, 0, this.width, this.height);
+        ctx.fillRect(0, -patternOffsetY, this.width, this.height + 16);
+        ctx.restore();
 
         // 履歴ステージの色オーバーレイ
         if (T.skyTint) {
@@ -518,8 +522,16 @@ class GameMap {
         if (dY1 < screenYEnd && dY2 > screenYStart) {
             const drawY1 = Math.max(0, dY1 - scrollY);
             const drawY2 = Math.min(this.height, dY2 - scrollY);
+            
+            ctx.save();
+            ctx.beginPath();
+            ctx.rect(0, drawY1, this.width, drawY2 - drawY1);
+            ctx.clip(); // Clip to desert area
+            
+            ctx.translate(0, patternOffsetY);
             ctx.fillStyle = this.sandPattern || T.sandColor;
-            ctx.fillRect(0, drawY1, this.width, drawY2 - drawY1);
+            ctx.fillRect(0, drawY1 - patternOffsetY, this.width, (drawY2 - drawY1) + 16);
+            ctx.restore();
 
             // Authentic desert embankment border line
             ctx.fillStyle = 'rgba(0, 0, 0, 0.22)';
