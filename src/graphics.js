@@ -803,14 +803,14 @@ class RetroGraphics {
             ctx.stroke();
 
         } else if (stageThemeIndex === 2) {
-            // ── STAGE 2: THUNDER CITADEL (Hexagon with 6 Jet Turbine Pods) ──
-            // Outer Turbine Pods with 3D cylindrical lighting
-            for (let i = 0; i < 6; i++) {
-                const ang = i * Math.PI / 3;
-                const px = Math.cos(ang) * w * 0.42;
-                const py = Math.sin(ang) * h * 0.42;
+            // ── STAGE 2: THUNDER CITADEL (Hexagon with 4 Symmetrical Jet Turbine Pods) ──
+            // Outer Turbine Pods with 3D cylindrical lighting - positioned at the 4 cardinal hatch points
+            for (let i = 0; i < hatches.length; i++) {
+                const hInfo = hatches[i];
+                if (!hInfo) continue;
+                const ang = Math.atan2(hInfo.ly, hInfo.lx);
                 ctx.save();
-                ctx.translate(px, py);
+                ctx.translate(hInfo.lx, hInfo.ly);
                 ctx.rotate(ang + Math.PI / 2);
 
                 // Turbine housing cylinder
@@ -919,33 +919,31 @@ class RetroGraphics {
 
         } else if (stageThemeIndex === 4) {
             // ── STAGE 4: BIO-COMMAND (Emerald Organo-Metallic Node) ──
-            // Bio-tendril conduit pipelines with 3D tube gradient
-            for (let i = 0; i < 6; i++) {
-                const ang = i * Math.PI / 3;
-                const px = Math.cos(ang) * w * 0.44;
-                const py = Math.sin(ang) * h * 0.44;
+            // Bio-tendril conduit pipelines with 3D tube gradient directly connecting center to the 5 bio-pod hatches
+            for (let i = 0; i < hatches.length; i++) {
+                const hInfo = hatches[i];
+                if (!hInfo) continue;
                 ctx.save();
                 ctx.strokeStyle = '#08250f';
                 ctx.lineWidth = 8;
                 ctx.beginPath();
-                ctx.moveTo(0, 0); ctx.lineTo(px, py);
+                ctx.moveTo(0, 0); ctx.lineTo(hInfo.lx, hInfo.ly);
                 ctx.stroke();
 
                 ctx.strokeStyle = trimColor;
                 ctx.lineWidth = 3.5;
                 ctx.beginPath();
-                ctx.moveTo(0, 0); ctx.lineTo(px, py);
+                ctx.moveTo(0, 0); ctx.lineTo(hInfo.lx, hInfo.ly);
                 ctx.stroke();
                 ctx.restore();
             }
 
-            // 6 Bio-Pod Spheres with 3D Spherical Shading
-            for (let i = 0; i < 6; i++) {
-                const ang = i * Math.PI / 3;
-                const px = Math.cos(ang) * w * 0.44;
-                const py = Math.sin(ang) * h * 0.44;
+            // Bio-Pod Spheres with 3D Spherical Shading at exactly each hatch's position
+            for (let i = 0; i < hatches.length; i++) {
+                const hInfo = hatches[i];
+                if (!hInfo) continue;
                 ctx.save();
-                ctx.translate(px, py);
+                ctx.translate(hInfo.lx, hInfo.ly);
                 const podGrad = ctx.createRadialGradient(-w * 0.03, -h * 0.03, 2, 0, 0, w * 0.12);
                 podGrad.addColorStop(0.0, hullLight);
                 podGrad.addColorStop(0.5, hullMid);

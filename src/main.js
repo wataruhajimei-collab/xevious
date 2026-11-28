@@ -1509,9 +1509,9 @@ class GameController {
                 });
             }
         } else if (stageTheme === 2) {
-            // Stage 2: Thunder Citadel (4 Turrets at cardinal turbine pod tips)
-            for (let i = 0; i < 4; i++) {
-                const ang = (i * Math.PI) / 2 + Math.PI / 6;
+            // Stage 2: Thunder Citadel (6 Turrets positioned at the 6 vertices of the Hexagon fortress)
+            for (let i = 0; i < 6; i++) {
+                const ang = i * Math.PI / 3;
                 bossHatches.push({
                     lx: Math.round(Math.cos(ang) * 92),
                     ly: Math.round(Math.sin(ang) * 92),
