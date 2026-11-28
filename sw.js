@@ -2,7 +2,7 @@
 // Service Worker - XEVIOS
 // バージョンを変えるだけで自動キャッシュ更新
 // ========================================
-const CACHE_VERSION = 'xevios-v4.70';
+const CACHE_VERSION = 'xevios-v5.00';
 const ASSETS = [
     './',
     './index.html',

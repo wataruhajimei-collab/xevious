@@ -519,7 +519,9 @@ class GameController {
         this.player.invulnerable = false;
         this.player.respawn(this.virtualWidth / 2, this.virtualHeight * 0.75);
 
-        // Generate Stage
+        // Generate Stage (Reset previous stage transition completely on warp)
+        this.map.prevStageTheme = null;
+        this.map.prevGrassPattern = null;
         this.map.generateMap(stageNum);
 
         if (isBoss) {

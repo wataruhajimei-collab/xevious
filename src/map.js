@@ -49,65 +49,71 @@ class GameMap {
         }
 
         if (s <= 1) {
-            // ステージ１: 南アメリカ (ナスカ・アマゾン)
+            // STAGE 1: 南アメリカ (ナスカ・アマゾン)
+            // 緑の草原ベース + 中央にナスカ砂漠帯 + 本物ゼビウスのモコモコ樹木
             Object.assign(this.stageTheme, {
                 grassColor: '#589b25', grassPatch: '#386b16',
                 sandColor: '#d4ae6e', sandRipple: '#b08848',
                 riverColor: '#1b5f9e', riverHighlight: '#2a82cc',
                 skyTint: null,
-                treeType: 'temperate', // 本物ゼビウスのモコモコ広葉樹
-                nazcaColor: 'rgba(242, 235, 218, 0.48)',
-                stageName: 'SOUTH AMERICA'
+                treeType: 'temperate',
+                hasNazca: true,
+                nazcaColor: 'rgba(242, 235, 218, 0.50)',
+                stageName: 'STAGE 1: SOUTH AMERICA'
             });
-            this.desertStartY = 1500; this.desertEndY = 6200;
+            this.desertStartY = 2000; this.desertEndY = 5800; // 砂漠地帯
         } else if (s === 2) {
-            // ステージ２: 中東・サハラ砂漠 (砂漠と乾燥帯・オアシスのナツメヤシ)
+            // STAGE 2: 中東・サハラ砂漠
+            // 全面がどこまでも続く広大な黄金の砂漠！+ オアシス池とナツメヤシ(Palm)
             Object.assign(this.stageTheme, {
-                grassColor: '#96814d', grassPatch: '#725e2e',
-                sandColor: '#e8c060', sandRipple: '#d4a030',
-                riverColor: '#3060a0', riverHighlight: '#4080c0',
-                skyTint: 'rgba(220,140,40,0.12)',
-                treeType: 'palm', // オアシスのヤシの木・砂漠の低木
-                nazcaColor: 'rgba(255, 240, 200, 0.45)',
-                stageName: 'MIDDLE EAST'
+                grassColor: '#e0b85c', grassPatch: '#c49638', // 全面砂漠ベース
+                sandColor: '#e0b85c', sandRipple: '#c49638',
+                riverColor: '#2868a8', riverHighlight: '#3c8cd8',
+                skyTint: 'rgba(220, 140, 30, 0.15)', // 砂漠の陽炎・熱気
+                treeType: 'palm', // ヤシの木
+                hasNazca: false,
+                stageName: 'STAGE 2: SAHARA DESERT'
             });
-            this.desertStartY = 600; this.desertEndY = 5800;
+            this.desertStartY = 0; this.desertEndY = 8000; // 全面砂漠！
         } else if (s === 3) {
-            // ステージ３: ヨーロッパ・雪原 (雪を冠した針葉樹・タイガ)
+            // STAGE 3: ヨーロッパ・シベリア雪原
+            // 一面銀世界の白銀・青白い雪原！+ 雪を厚くかぶったモミの木(Snow Pine) + 凍てつく氷河河川
             Object.assign(this.stageTheme, {
-                grassColor: '#dce8f0', grassPatch: '#b8d0e4',
-                sandColor: '#edf2f7', sandRipple: '#cddce8',
-                riverColor: '#3572a5', riverHighlight: '#5297d0',
-                skyTint: 'rgba(160,200,240,0.22)',
-                treeType: 'snow_pine', // 雪をかぶった三角・モコモコの針葉樹
-                nazcaColor: 'rgba(100, 130, 160, 0.55)',
-                stageName: 'EUROPE / SNOW'
+                grassColor: '#e8f2f8', grassPatch: '#c4d8e8', // 全面純白・雪原ベース
+                sandColor: '#d8e6f0', sandRipple: '#b8cedf',
+                riverColor: '#1e4870', riverHighlight: '#4080b0',
+                skyTint: 'rgba(140, 190, 240, 0.20)', // 極北の冷気
+                treeType: 'snow_pine', // 雪松
+                hasNazca: false,
+                stageName: 'STAGE 3: SIBERIA SNOW'
             });
-            this.desertStartY = 800; this.desertEndY = 5800;
+            this.desertStartY = -9999; this.desertEndY = -9999; // 砂漠なし
         } else if (s === 4) {
-            // ステージ４: 東南アジア・ジャングル (鬱蒼とした熱帯雨林・巨大クラスタ樹木)
+            // STAGE 4: 東南アジア・熱帯雨林ジャングル
+            // 鬱蒼とした濃い熱帯緑！+ 巨大な熱帯巨木キャノピー + 熱帯マングローブ泥河
             Object.assign(this.stageTheme, {
-                grassColor: '#165814', grassPatch: '#0a3808',
-                sandColor: '#3a5c1e', sandRipple: '#24420e',
-                riverColor: '#144c3c', riverHighlight: '#1c7860',
-                skyTint: 'rgba(0,35,8,0.18)',
-                treeType: 'jungle', // 葉がぎっしり詰まった重厚な熱帯樹
-                nazcaColor: 'rgba(140, 180, 100, 0.4)',
-                stageName: 'SOUTHEAST ASIA'
+                grassColor: '#0e420c', grassPatch: '#062604', // 濃密な深緑ジャングルベース
+                sandColor: '#224818', sandRipple: '#14300e',
+                riverColor: '#183828', riverHighlight: '#22583e',
+                skyTint: 'rgba(0, 40, 10, 0.22)', // 湿潤な熱帯雨林の霧
+                treeType: 'jungle', // 巨木ジャングル
+                hasNazca: false,
+                stageName: 'STAGE 4: JUNGLE'
             });
-            this.desertStartY = 2500; this.desertEndY = 5000;
+            this.desertStartY = -9999; this.desertEndY = -9999; // 砂漠なし
         } else {
-            // ステージ５+: サイバー・ナイトシティ (夜のバイオポッドタワー・ネオン樹)
+            // STAGE 5: サイバー・ナイトシティ
+            // 暗黒都市アスファルト＆ネオングリッド！+ 発光バイオタワー + 紫のエネルギー河
             Object.assign(this.stageTheme, {
-                grassColor: '#101820', grassPatch: '#080e14',
-                sandColor: '#1c142c', sandRipple: '#2d1b46',
-                riverColor: '#1e0840', riverHighlight: '#3c0a72',
-                skyTint: 'rgba(0,0,40,0.5)',
-                treeType: 'cyber', // 発光クリスタル／サイバー植物
-                nazcaColor: 'rgba(180, 120, 220, 0.45)',
-                stageName: 'NIGHT CITY'
+                grassColor: '#0c1018', grassPatch: '#182030', // メタリック・アスファルト基盤
+                sandColor: '#181226', sandRipple: '#2a1a40',
+                riverColor: '#2a0850', riverHighlight: '#5e0aa8',
+                skyTint: 'rgba(20, 0, 50, 0.45)', // ネオンの夜空
+                treeType: 'cyber', // ネオン樹
+                hasNazca: false,
+                stageName: 'STAGE 5: CYBER NIGHT'
             });
-            this.desertStartY = 600; this.desertEndY = 5800;
+            this.desertStartY = -9999; this.desertEndY = -9999; // 砂漠なし
         }
 
         // Clear old data
@@ -807,14 +813,15 @@ class GameMap {
         // 3. 地形は単色ベース（シンプルで軽量）
         // テクスチャは森・川・道路・橋が担当するため省略
 
-        // 4. Draw Nazca drawings (carved lines in desert)
-        ctx.save();
-        ctx.strokeStyle = T.nazcaColor || 'rgba(242, 235, 218, 0.48)'; 
-        ctx.lineWidth = 2.0;
-        ctx.lineCap = 'round';
-        ctx.lineJoin = 'round';
+        // 4. Draw Nazca drawings (STAGE 1 南アメリカ限定)
+        if (T.hasNazca && this.nazcaDrawings.length > 0) {
+            ctx.save();
+            ctx.strokeStyle = T.nazcaColor || 'rgba(242, 235, 218, 0.48)'; 
+            ctx.lineWidth = 2.0;
+            ctx.lineCap = 'round';
+            ctx.lineJoin = 'round';
 
-        this.nazcaDrawings.forEach(d => {
+            this.nazcaDrawings.forEach(d => {
             if (d.y + 150 >= screenYStart && d.y - 150 <= screenYEnd) {
                 const drawX = d.x;
                 const drawY = d.y - scrollY;
@@ -1004,6 +1011,7 @@ class GameMap {
             }
         });
         ctx.restore();
+        }
 
         // 5. Draw Roads
         ctx.strokeStyle = '#4e5052'; 
