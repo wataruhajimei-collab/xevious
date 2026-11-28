@@ -74,7 +74,7 @@ class GameMap {
                 hasNazca: false,
                 stageName: 'STAGE 2: SAHARA DESERT'
             });
-            this.desertStartY = 0; this.desertEndY = 8000; // 全面砂漠！
+            this.desertStartY = -9999; this.desertEndY = -9999; // ベース自体が砂漠のため二重描画を排除
         } else if (s === 3) {
             // STAGE 3: ヨーロッパ・シベリア雪原
             // 一面銀世界の白銀・青白い雪原！+ 雪を厚くかぶったモミの木(Snow Pine) + 凍てつく氷河河川
@@ -694,52 +694,6 @@ class GameMap {
             ctx.fillRect(0, 0, this.width, this.height);
         }
 
-        // 前のステージからのテクスチャ付きトランジション（ベタ塗り排除）
-        if (this.prevStageTheme) {
-            const transEndY = this.mapLength - this.height; // 境界線
-            const transStartY = transEndY - 600; // 600px幅のテクスチャクロスフェード
-            const prevPattern = this.prevGrassPattern || this.grassPattern;
-
-            // 境界線より下は完全に前のステージのテクスチャ
-            if (screenYEnd > transEndY) {
-                const drawY1 = Math.max(0, transEndY - scrollY);
-                const drawY2 = this.height;
-                
-                ctx.save();
-                ctx.translate(0, patternOffsetY);
-                ctx.fillStyle = prevPattern || this.prevStageTheme.grassColor;
-                ctx.fillRect(0, drawY1 - patternOffsetY, this.width, (drawY2 - drawY1) + 16);
-                ctx.restore();
-            }
-            
-            // 境界線付近は、テクスチャ同士を滑らかにクロスフェード（アルファブレンド）
-            if (screenYStart < transEndY && screenYEnd > transStartY) {
-                const drawY1 = Math.max(0, transStartY - scrollY);
-                const drawY2 = Math.min(this.height, transEndY - scrollY);
-                const overlapH = drawY2 - drawY1;
-                
-                if (overlapH > 0 && prevPattern) {
-                    ctx.save();
-                    for (let stepY = drawY1; stepY < drawY2; stepY += 24) {
-                        const stepH = Math.min(24, drawY2 - stepY);
-                        const worldY = scrollY + stepY;
-                        const progress = Math.max(0, Math.min(1, (worldY - transStartY) / 600));
-                        
-                        ctx.save();
-                        ctx.globalAlpha = progress;
-                        ctx.beginPath();
-                        ctx.rect(0, stepY, this.width, stepH);
-                        ctx.clip();
-                        ctx.translate(0, patternOffsetY);
-                        ctx.fillStyle = prevPattern;
-                        ctx.fillRect(0, stepY - patternOffsetY, this.width, stepH + 16);
-                        ctx.restore();
-                    }
-                    ctx.restore();
-                }
-            }
-        }
-
         // 2. 砂漠マップ対応
         const dY1 = this.desertStartY;
         const dY2 = this.desertEndY;
@@ -812,6 +766,52 @@ class GameMap {
 
         // 3. 地形は単色ベース（シンプルで軽量）
         // テクスチャは森・川・道路・橋が担当するため省略
+
+        // 前のステージからのテクスチャ付きトランジション（ベタ塗り排除）
+        if (this.prevStageTheme) {
+            const transEndY = this.mapLength - this.height; // 境界線
+            const transStartY = transEndY - 600; // 600px幅のテクスチャクロスフェード
+            const prevPattern = this.prevGrassPattern || this.grassPattern;
+
+            // 境界線より下は完全に前のステージのテクスチャ
+            if (screenYEnd > transEndY) {
+                const drawY1 = Math.max(0, transEndY - scrollY);
+                const drawY2 = this.height;
+                
+                ctx.save();
+                ctx.translate(0, patternOffsetY);
+                ctx.fillStyle = prevPattern || this.prevStageTheme.grassColor;
+                ctx.fillRect(0, drawY1 - patternOffsetY, this.width, (drawY2 - drawY1) + 16);
+                ctx.restore();
+            }
+            
+            // 境界線付近は、テクスチャ同士を滑らかにクロスフェード（アルファブレンド）
+            if (screenYStart < transEndY && screenYEnd > transStartY) {
+                const drawY1 = Math.max(0, transStartY - scrollY);
+                const drawY2 = Math.min(this.height, transEndY - scrollY);
+                const overlapH = drawY2 - drawY1;
+                
+                if (overlapH > 0 && prevPattern) {
+                    ctx.save();
+                    for (let stepY = drawY1; stepY < drawY2; stepY += 24) {
+                        const stepH = Math.min(24, drawY2 - stepY);
+                        const worldY = scrollY + stepY;
+                        const progress = Math.max(0, Math.min(1, (worldY - transStartY) / 600));
+                        
+                        ctx.save();
+                        ctx.globalAlpha = progress;
+                        ctx.beginPath();
+                        ctx.rect(0, stepY, this.width, stepH);
+                        ctx.clip();
+                        ctx.translate(0, patternOffsetY);
+                        ctx.fillStyle = prevPattern;
+                        ctx.fillRect(0, stepY - patternOffsetY, this.width, stepH + 16);
+                        ctx.restore();
+                    }
+                    ctx.restore();
+                }
+            }
+        }
 
         // 4. Draw Nazca drawings (STAGE 1 南アメリカ限定)
         if (T.hasNazca && this.nazcaDrawings.length > 0) {
