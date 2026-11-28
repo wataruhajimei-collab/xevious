@@ -125,6 +125,44 @@
                     </div>
                 </div>
 
+
+                <!-- Developer Stage Warp Overlay -->
+                <div id="dev-warp-overlay" class="screen-overlay hidden" style="z-index: 999; background: rgba(5, 10, 20, 0.95); backdrop-filter: blur(8px);">
+                    <div class="screen-content" style="max-width: 360px; padding: 20px;">
+                        <h2 style="font-family: 'Press Start 2P', monospace; font-size: 13px; color: #00f2fe; margin-bottom: 12px; text-shadow: 0 0 10px rgba(0,242,254,0.6);">
+                            ⚡ DEV STAGE WARP ⚡
+                        </h2>
+                        <p style="font-size: 9px; color: #aaa; margin-bottom: 15px; line-height: 1.5;">
+                            開発者用: 選択した面の「最初」または「ボス」にワープします
+                        </p>
+                        
+                        <div id="warp-stage-list" style="width: 100%; display: flex; flex-direction: column; gap: 8px;">
+                            <div class="warp-row" style="display: flex; gap: 8px; justify-content: center;">
+                                <button class="arcade-btn warp-btn" data-stage="1" data-boss="false" style="flex: 1; padding: 10px 4px; font-size: 8px; min-width: 0;">STAGE 1 (ナスカ) 開始</button>
+                                <button class="arcade-btn warp-btn" data-stage="1" data-boss="true" style="flex: 1; padding: 10px 4px; font-size: 8px; min-width: 0; background: linear-gradient(135deg, #ff0055 0%, #aa0033 100%);">STAGE 1 ボス</button>
+                            </div>
+                            <div class="warp-row" style="display: flex; gap: 8px; justify-content: center;">
+                                <button class="arcade-btn warp-btn" data-stage="2" data-boss="false" style="flex: 1; padding: 10px 4px; font-size: 8px; min-width: 0;">STAGE 2 (砂漠) 開始</button>
+                                <button class="arcade-btn warp-btn" data-stage="2" data-boss="true" style="flex: 1; padding: 10px 4px; font-size: 8px; min-width: 0; background: linear-gradient(135deg, #ff0055 0%, #aa0033 100%);">STAGE 2 ボス</button>
+                            </div>
+                            <div class="warp-row" style="display: flex; gap: 8px; justify-content: center;">
+                                <button class="arcade-btn warp-btn" data-stage="3" data-boss="false" style="flex: 1; padding: 10px 4px; font-size: 8px; min-width: 0;">STAGE 3 (雪原) 開始</button>
+                                <button class="arcade-btn warp-btn" data-stage="3" data-boss="true" style="flex: 1; padding: 10px 4px; font-size: 8px; min-width: 0; background: linear-gradient(135deg, #ff0055 0%, #aa0033 100%);">STAGE 3 ボス</button>
+                            </div>
+                            <div class="warp-row" style="display: flex; gap: 8px; justify-content: center;">
+                                <button class="arcade-btn warp-btn" data-stage="4" data-boss="false" style="flex: 1; padding: 10px 4px; font-size: 8px; min-width: 0;">STAGE 4 (密林) 開始</button>
+                                <button class="arcade-btn warp-btn" data-stage="4" data-boss="true" style="flex: 1; padding: 10px 4px; font-size: 8px; min-width: 0; background: linear-gradient(135deg, #ff0055 0%, #aa0033 100%);">STAGE 4 ボス</button>
+                            </div>
+                            <div class="warp-row" style="display: flex; gap: 8px; justify-content: center;">
+                                <button class="arcade-btn warp-btn" data-stage="5" data-boss="false" style="flex: 1; padding: 10px 4px; font-size: 8px; min-width: 0;">STAGE 5 (夜景) 開始</button>
+                                <button class="arcade-btn warp-btn" data-stage="5" data-boss="true" style="flex: 1; padding: 10px 4px; font-size: 8px; min-width: 0; background: linear-gradient(135deg, #ff0055 0%, #aa0033 100%);">STAGE 5 ボス</button>
+                            </div>
+                        </div>
+
+                        <button id="close-dev-warp-btn" class="arcade-btn" style="margin-top: 15px; width: 100%; padding: 10px; font-size: 9px; background: #333;">閉じる</button>
+                    </div>
+                </div>
+
                 <!-- Help Modal Overlay -->
                 <div id="help-modal" class="screen-overlay hidden">
                     <div id="help-content" class="glass-panel scroll-panel">
