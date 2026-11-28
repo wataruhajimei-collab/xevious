@@ -2489,6 +2489,10 @@ class GameController {
 
             // Render boss flashing when hit
             const flashExposed = (this.boss.hitFlash > 0);
+            
+            // Calculate gradual cleaving progress (0.0 to 1.0) as the crashing hull plummets toward ground
+            const cleaveProgress = this.boss.crashing ? Math.min(1.0, (190 - this.boss.crashTimer) / 160) : 0;
+
             this.graphics.drawBandoagenesis(
                 this.ctx, 
                 bx, 
@@ -2500,7 +2504,8 @@ class GameController {
                 this.boss.rotation || 0,
                 this.boss.scale || 1.0,
                 this.boss.hatches || [],
-                this.difficultyLevel
+                this.difficultyLevel,
+                cleaveProgress
             );
             
             // Draw burning internal fracture cracks directly on the falling hull

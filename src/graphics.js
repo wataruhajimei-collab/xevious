@@ -579,7 +579,7 @@ class RetroGraphics {
     }
 
     // Giant Boss (Stage-Specific Custom Silhouettes, Shapes & 3D Shading)
-    drawBandoagenesis(ctx, x, y, size, coreExposed, coreHealth, time, rotation = 0, scale = 1.0, hatches = [], stageThemeIndex = 1) {
+    drawBandoagenesis(ctx, x, y, size, coreExposed, coreHealth, time, rotation = 0, scale = 1.0, hatches = [], stageThemeIndex = 1, cleaveProgress = 0) {
         ctx.save();
         ctx.translate(x, y);
 
@@ -733,6 +733,9 @@ class RetroGraphics {
         ctx.strokeStyle = '#07090f';
         ctx.lineWidth = 2.2;
 
+        // Cleave Offset (When breaking apart as it crashes, the 4 quadrants drift outward slowly by 0~35px)
+        const cleaveDist = cleaveProgress * 32;
+
         // ── 3D HULL RENDERING PER STAGE ──
         if (stageThemeIndex === 1) {
             // ── STAGE 1: BANDOAGENESIS (3D Beveled Octagon Fortress) ──
@@ -741,6 +744,14 @@ class RetroGraphics {
             for (let i = 0; i < sides; i++) {
                 const a1 = (i * Math.PI * 2) / sides - Math.PI / 8;
                 const a2 = ((i + 1) * Math.PI * 2) / sides - Math.PI / 8;
+                const midAngle = (a1 + a2) / 2;
+
+                ctx.save();
+                if (cleaveDist > 0) {
+                    // Drifts outward along its facet normal angle
+                    ctx.translate(Math.cos(midAngle) * cleaveDist, Math.sin(midAngle) * cleaveDist);
+                }
+
                 const p1x = Math.cos(a1) * w * 0.5;
                 const p1y = Math.sin(a1) * h * 0.5;
                 const p2x = Math.cos(a2) * w * 0.5;
@@ -750,7 +761,6 @@ class RetroGraphics {
                 const in2x = Math.cos(a2) * w * 0.32;
                 const in2y = Math.sin(a2) * h * 0.32;
 
-                const midAngle = (a1 + a2) / 2;
                 // Facing top-left is illuminated
                 const isLit = Math.cos(midAngle + Math.PI * 0.75) > 0;
                 ctx.fillStyle = makeFacetGrad(p1x, p1y, in2x, in2y, isLit);
@@ -775,6 +785,7 @@ class RetroGraphics {
                     ctx.stroke();
                     ctx.restore();
                 }
+                ctx.restore();
             }
 
             // Recessed Inner Armor Deck (Concentric Octagon)
@@ -803,14 +814,16 @@ class RetroGraphics {
             ctx.stroke();
 
         } else if (stageThemeIndex === 2) {
-            // ── STAGE 2: THUNDER CITADEL (Hexagon with 4 Symmetrical Jet Turbine Pods) ──
-            // Outer Turbine Pods with 3D cylindrical lighting - positioned at the 4 cardinal hatch points
+            // ── STAGE 2: THUNDER CITADEL (Hexagon with 6 Symmetrical Jet Turbine Pods) ──
+            // Outer Turbine Pods with 3D cylindrical lighting - positioned at the hatch points
             for (let i = 0; i < hatches.length; i++) {
                 const hInfo = hatches[i];
                 if (!hInfo) continue;
                 const ang = Math.atan2(hInfo.ly, hInfo.lx);
                 ctx.save();
-                ctx.translate(hInfo.lx, hInfo.ly);
+                const driftX = hInfo.lx + (cleaveDist > 0 ? Math.cos(ang) * cleaveDist : 0);
+                const driftY = hInfo.ly + (cleaveDist > 0 ? Math.sin(ang) * cleaveDist : 0);
+                ctx.translate(driftX, driftY);
                 ctx.rotate(ang + Math.PI / 2);
 
                 // Turbine housing cylinder
@@ -841,11 +854,18 @@ class RetroGraphics {
             for (let i = 0; i < 6; i++) {
                 const a1 = i * Math.PI / 3;
                 const a2 = (i + 1) * Math.PI / 3;
+                const midAng = (a1 + a2) / 2;
+
+                ctx.save();
+                if (cleaveDist > 0) {
+                    ctx.translate(Math.cos(midAng) * cleaveDist * 0.6, Math.sin(midAng) * cleaveDist * 0.6);
+                }
+
                 const p1x = Math.cos(a1) * w * 0.38;
                 const p1y = Math.sin(a1) * h * 0.38;
                 const p2x = Math.cos(a2) * w * 0.38;
                 const p2y = Math.sin(a2) * h * 0.38;
-                const isLit = Math.cos(((a1 + a2) / 2) + Math.PI * 0.75) > 0;
+                const isLit = Math.cos(midAng + Math.PI * 0.75) > 0;
                 ctx.fillStyle = makeFacetGrad(p1x, p1y, 0, 0, isLit);
 
                 ctx.beginPath();
@@ -855,6 +875,7 @@ class RetroGraphics {
                 ctx.closePath();
                 ctx.fill();
                 ctx.stroke();
+                ctx.restore();
             }
 
             // Center raised citadel disk
@@ -871,8 +892,15 @@ class RetroGraphics {
 
         } else if (stageThemeIndex === 3) {
             // ── STAGE 3: SUB-ZERO DREAD (Ice Blue Diamond Arrow Carrier) ──
-            // Diamond Hull 4-Facet 3D Wedge Shading
+            // Diamond Hull 4-Facet 3D Wedge Shading (Drifts slowly along 4 quadrant vectors)
+            const dTL = cleaveDist > 0 ? { x: -cleaveDist * 0.7, y: -cleaveDist * 0.7 } : { x: 0, y: 0 };
+            const dTR = cleaveDist > 0 ? { x: cleaveDist * 0.7, y: -cleaveDist * 0.7 } : { x: 0, y: 0 };
+            const dBL = cleaveDist > 0 ? { x: -cleaveDist * 0.6, y: cleaveDist * 0.6 } : { x: 0, y: 0 };
+            const dBR = cleaveDist > 0 ? { x: cleaveDist * 0.6, y: cleaveDist * 0.6 } : { x: 0, y: 0 };
+
             // Top-Left Facet (Bright)
+            ctx.save();
+            ctx.translate(dTL.x, dTL.y);
             ctx.fillStyle = makeFacetGrad(0, -h * 0.58, -w * 0.54, 0, true);
             ctx.beginPath();
             ctx.moveTo(0, -h * 0.58);
@@ -880,8 +908,11 @@ class RetroGraphics {
             ctx.lineTo(0, 0);
             ctx.closePath();
             ctx.fill(); ctx.stroke();
+            ctx.restore();
 
             // Top-Right Facet (Mid)
+            ctx.save();
+            ctx.translate(dTR.x, dTR.y);
             ctx.fillStyle = makeFacetGrad(0, -h * 0.58, w * 0.54, 0, false);
             ctx.beginPath();
             ctx.moveTo(0, -h * 0.58);
@@ -889,8 +920,11 @@ class RetroGraphics {
             ctx.lineTo(0, 0);
             ctx.closePath();
             ctx.fill(); ctx.stroke();
+            ctx.restore();
 
             // Bottom-Left Facet (Mid-Dark)
+            ctx.save();
+            ctx.translate(dBL.x, dBL.y);
             ctx.fillStyle = makeFacetGrad(-w * 0.54, 0, 0, h * 0.38, true);
             ctx.beginPath();
             ctx.moveTo(-w * 0.54, 0);
@@ -899,8 +933,11 @@ class RetroGraphics {
             ctx.lineTo(0, 0);
             ctx.closePath();
             ctx.fill(); ctx.stroke();
+            ctx.restore();
 
             // Bottom-Right Facet (Deep Shadow)
+            ctx.save();
+            ctx.translate(dBR.x, dBR.y);
             ctx.fillStyle = makeFacetGrad(w * 0.54, 0, 0, h * 0.38, false);
             ctx.beginPath();
             ctx.moveTo(w * 0.54, 0);
@@ -909,12 +946,19 @@ class RetroGraphics {
             ctx.lineTo(0, 0);
             ctx.closePath();
             ctx.fill(); ctx.stroke();
+            ctx.restore();
 
             // Ice-crystal swept fins
             ctx.fillStyle = trimColor;
             ctx.beginPath();
-            ctx.moveTo(-w * 0.54, 0); ctx.lineTo(-w * 0.64, -h * 0.16); ctx.lineTo(-w * 0.36, -h * 0.26); ctx.closePath();
-            ctx.moveTo(w * 0.54, 0);  ctx.lineTo(w * 0.64, -h * 0.16);  ctx.lineTo(w * 0.36, -h * 0.26);  ctx.closePath();
+            ctx.moveTo(-w * 0.54 + dTL.x, dTL.y); 
+            ctx.lineTo(-w * 0.64 + dTL.x, -h * 0.16 + dTL.y); 
+            ctx.lineTo(-w * 0.36 + dTL.x, -h * 0.26 + dTL.y); 
+            ctx.closePath();
+            ctx.moveTo(w * 0.54 + dTR.x, dTR.y);  
+            ctx.lineTo(w * 0.64 + dTR.x, -h * 0.16 + dTR.y);  
+            ctx.lineTo(w * 0.36 + dTR.x, -h * 0.26 + dTR.y);  
+            ctx.closePath();
             ctx.fill(); ctx.stroke();
 
         } else if (stageThemeIndex === 4) {
@@ -923,27 +967,35 @@ class RetroGraphics {
             for (let i = 0; i < hatches.length; i++) {
                 const hInfo = hatches[i];
                 if (!hInfo) continue;
+                const ang = Math.atan2(hInfo.ly, hInfo.lx);
+                const driftX = hInfo.lx + (cleaveDist > 0 ? Math.cos(ang) * cleaveDist : 0);
+                const driftY = hInfo.ly + (cleaveDist > 0 ? Math.sin(ang) * cleaveDist : 0);
+
                 ctx.save();
                 ctx.strokeStyle = '#08250f';
                 ctx.lineWidth = 8;
                 ctx.beginPath();
-                ctx.moveTo(0, 0); ctx.lineTo(hInfo.lx, hInfo.ly);
+                ctx.moveTo(0, 0); ctx.lineTo(driftX, driftY);
                 ctx.stroke();
 
                 ctx.strokeStyle = trimColor;
                 ctx.lineWidth = 3.5;
                 ctx.beginPath();
-                ctx.moveTo(0, 0); ctx.lineTo(hInfo.lx, hInfo.ly);
+                ctx.moveTo(0, 0); ctx.lineTo(driftX, driftY);
                 ctx.stroke();
                 ctx.restore();
             }
 
-            // Bio-Pod Spheres with 3D Spherical Shading at exactly each hatch's position
+            // Bio-Pod Spheres with 3D Spherical Shading at each hatch's position (drifting outward)
             for (let i = 0; i < hatches.length; i++) {
                 const hInfo = hatches[i];
                 if (!hInfo) continue;
+                const ang = Math.atan2(hInfo.ly, hInfo.lx);
+                const driftX = hInfo.lx + (cleaveDist > 0 ? Math.cos(ang) * cleaveDist : 0);
+                const driftY = hInfo.ly + (cleaveDist > 0 ? Math.sin(ang) * cleaveDist : 0);
+
                 ctx.save();
-                ctx.translate(hInfo.lx, hInfo.ly);
+                ctx.translate(driftX, driftY);
                 const podGrad = ctx.createRadialGradient(-w * 0.03, -h * 0.03, 2, 0, 0, w * 0.12);
                 podGrad.addColorStop(0.0, hullLight);
                 podGrad.addColorStop(0.5, hullMid);
@@ -972,10 +1024,13 @@ class RetroGraphics {
 
         } else if (stageThemeIndex === 5) {
             // ── STAGE 5: VOID DESTROYER (Violet X-Wing Star Fortress) ──
-            // 4 Massive Diagonal 3D Beveled Wings
+            // 4 Massive Diagonal 3D Beveled Wings (drifting outwards along diagonal pylons)
             for (let i = 0; i < 4; i++) {
                 const ang = (i * Math.PI / 2) + Math.PI / 4;
                 ctx.save();
+                if (cleaveDist > 0) {
+                    ctx.translate(Math.cos(ang) * cleaveDist, Math.sin(ang) * cleaveDist);
+                }
                 ctx.rotate(ang);
 
                 // Upper wing bevel (lit)
@@ -1028,11 +1083,17 @@ class RetroGraphics {
 
         } else if (stageThemeIndex === 6) {
             // ── STAGE 6: VOLCANIX (Basalt & Obsidian Magma Fortress) ──
-            // Heavy jagged basalt outer armor plates (Hexagonal volcanic crag)
+            // Heavy jagged basalt outer armor plates (Hexagonal volcanic crag - drifts slightly outward)
             const pts = 6;
             for (let i = 0; i < pts; i++) {
                 const a1 = i * Math.PI / 3;
                 const a2 = (i + 1) * Math.PI / 3;
+                const midAng = (a1 + a2) / 2;
+                ctx.save();
+                if (cleaveDist > 0) {
+                    ctx.translate(Math.cos(midAng) * cleaveDist * 0.7, Math.sin(midAng) * cleaveDist * 0.7);
+                }
+
                 const rOuter = (i % 2 === 0) ? w * 0.52 : w * 0.44;
                 const rNext = ((i + 1) % 2 === 0) ? w * 0.52 : w * 0.44;
                 const p1x = Math.cos(a1) * rOuter;
@@ -1040,7 +1101,7 @@ class RetroGraphics {
                 const p2x = Math.cos(a2) * rNext;
                 const p2y = Math.sin(a2) * rNext;
 
-                const isLit = Math.cos(((a1 + a2) / 2) + Math.PI * 0.75) > 0;
+                const isLit = Math.cos(midAng + Math.PI * 0.75) > 0;
                 ctx.fillStyle = makeFacetGrad(p1x, p1y, 0, 0, isLit);
                 ctx.beginPath();
                 ctx.moveTo(0, 0);
@@ -1048,6 +1109,7 @@ class RetroGraphics {
                 ctx.lineTo(p2x, p2y);
                 ctx.closePath();
                 ctx.fill(); ctx.stroke();
+                ctx.restore();
             }
 
             // Glowing magma cooling vents (Red / Orange fissures)
@@ -1082,10 +1144,10 @@ class RetroGraphics {
 
             ctx.beginPath();
             ctx.moveTo(0, -h * 0.55); // Streamlined nose
-            ctx.bezierCurveTo(w * 0.25, -h * 0.45, w * 0.6, -h * 0.1, w * 0.58, h * 0.22); // Right wing tip
+            ctx.bezierCurveTo(w * 0.25, -h * 0.45, w * 0.6, -h * 0.1, w * 0.58 + cleaveDist, h * 0.22); // Right wing tip drifts right
             ctx.bezierCurveTo(w * 0.35, h * 0.15, w * 0.18, h * 0.35, w * 0.08, h * 0.52); // Right tail
             ctx.lineTo(-w * 0.08, h * 0.52); // Center tail cleft
-            ctx.bezierCurveTo(-w * 0.18, h * 0.35, -w * 0.35, h * 0.15, -w * 0.58, h * 0.22); // Left wing tip
+            ctx.bezierCurveTo(-w * 0.18, h * 0.35, -w * 0.35, h * 0.15, -w * 0.58 - cleaveDist, h * 0.22); // Left wing tip drifts left
             ctx.bezierCurveTo(-w * 0.6, -h * 0.1, -w * 0.25, -h * 0.45, 0, -h * 0.55); // Left flank to nose
             ctx.closePath();
             ctx.fill(); ctx.stroke();
@@ -1109,12 +1171,11 @@ class RetroGraphics {
 
         } else if (stageThemeIndex === 8) {
             // ── STAGE 8: OSIRIS APEX (3-Tier Gilded Step Pyramid Fortress) ──
-            // Tier 1 (Base Step - 4 beveled facets)
+            // Tier 1 (Base Step - 4 beveled facets, drifting outward along 4 corners)
             const r1 = w * 0.44;
             const r2 = w * 0.30;
             const r3 = w * 0.18;
 
-            // Tier 1 Facets
             const drawSquareFacet = (outerR, innerR, colorLit, colorDark) => {
                 const corners = [
                     { x: -outerR, y: -outerR }, { x: outerR, y: -outerR },
@@ -1126,6 +1187,14 @@ class RetroGraphics {
                 ];
                 for (let i = 0; i < 4; i++) {
                     const next = (i + 1) % 4;
+                    const cX = (corners[i].x + corners[next].x) / 2;
+                    const cY = (corners[i].y + corners[next].y) / 2;
+                    const distLen = Math.sqrt(cX * cX + cY * cY) || 1;
+
+                    ctx.save();
+                    if (cleaveDist > 0) {
+                        ctx.translate((cX / distLen) * cleaveDist * 0.6, (cY / distLen) * cleaveDist * 0.6);
+                    }
                     ctx.fillStyle = (i === 0 || i === 3) ? colorLit : colorDark;
                     ctx.beginPath();
                     ctx.moveTo(corners[i].x, corners[i].y);
@@ -1134,6 +1203,7 @@ class RetroGraphics {
                     ctx.lineTo(inner[i].x, inner[i].y);
                     ctx.closePath();
                     ctx.fill(); ctx.stroke();
+                    ctx.restore();
                 }
             };
 
@@ -1160,8 +1230,10 @@ class RetroGraphics {
 
         } else if (stageThemeIndex === 9) {
             // ── STAGE 9: STRATO ZEPHYR (Swept-Wing White & Cyan Cloud Sovereign) ──
-            // Aerodynamic Supersonic Delta Hull
-            // Left Wing (Lit specular reflection)
+            // Aerodynamic Supersonic Delta Hull - left and right wings split and drift apart
+            // Left Wing (Lit specular reflection, drifting left)
+            ctx.save();
+            if (cleaveDist > 0) ctx.translate(-cleaveDist * 0.8, 0);
             const deltaLit = ctx.createLinearGradient(-w * 0.55, 0, 0, 0);
             deltaLit.addColorStop(0.0, '#e8f4fc');
             deltaLit.addColorStop(0.5, hullLight);
@@ -1174,8 +1246,11 @@ class RetroGraphics {
             ctx.lineTo(0, h * 0.3);
             ctx.closePath();
             ctx.fill(); ctx.stroke();
+            ctx.restore();
 
-            // Right Wing (Shadowed underside)
+            // Right Wing (Shadowed underside, drifting right)
+            ctx.save();
+            if (cleaveDist > 0) ctx.translate(cleaveDist * 0.8, 0);
             const deltaShad = ctx.createLinearGradient(0, 0, w * 0.55, 0);
             deltaShad.addColorStop(0.0, hullMid);
             deltaShad.addColorStop(0.6, hullDark);
@@ -1188,14 +1263,15 @@ class RetroGraphics {
             ctx.lineTo(0, h * 0.3);
             ctx.closePath();
             ctx.fill(); ctx.stroke();
+            ctx.restore();
 
             // Forward Wing Canards
             ctx.fillStyle = trimColor;
             ctx.beginPath();
             ctx.moveTo(0, -h * 0.42);
-            ctx.lineTo(-w * 0.32, -h * 0.18);
+            ctx.lineTo(-w * 0.32 - cleaveDist * 0.5, -h * 0.18);
             ctx.lineTo(0, -h * 0.22);
-            ctx.lineTo(w * 0.32, -h * 0.18);
+            ctx.lineTo(w * 0.32 + cleaveDist * 0.5, -h * 0.18);
             ctx.closePath();
             ctx.fill(); ctx.stroke();
 
@@ -1211,12 +1287,18 @@ class RetroGraphics {
 
         } else if (stageThemeIndex === 10) {
             // ── STAGE 10: OMEGA GENESIS (Concentric Armored Cyber Citadel) ──
-            // Outer Ring 12-Segment Fortress Wall
+            // Outer Ring 12-Segment Fortress Wall (each segment slowly cleaves outward)
             const segs = 12;
             for (let i = 0; i < segs; i++) {
                 const a1 = (i * Math.PI * 2) / segs;
                 const a2 = ((i + 1) * Math.PI * 2) / segs;
-                const isLit = Math.cos(((a1 + a2) / 2) + Math.PI * 0.75) > 0;
+                const midAng = (a1 + a2) / 2;
+                ctx.save();
+                if (cleaveDist > 0) {
+                    ctx.translate(Math.cos(midAng) * cleaveDist, Math.sin(midAng) * cleaveDist);
+                }
+
+                const isLit = Math.cos(midAng + Math.PI * 0.75) > 0;
                 ctx.fillStyle = makeFacetGrad(Math.cos(a1) * w * 0.5, Math.sin(a1) * h * 0.5, 0, 0, isLit);
 
                 ctx.beginPath();
@@ -1224,6 +1306,7 @@ class RetroGraphics {
                 ctx.arc(0, 0, w * 0.36, a2, a1, true);
                 ctx.closePath();
                 ctx.fill(); ctx.stroke();
+                ctx.restore();
             }
 
             // Middle Armor Ring with High-Tech Circuit Traces
