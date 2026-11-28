@@ -36,7 +36,7 @@ class GameMap {
         this.grassPattern = null; // Invalidate textures for theme re-build
         // ステージに応じたマップテーマを設定 (ランダムを完全廃止し、1〜5の順番通りに固定)
         // Stage 1: 南アメリカ (ナスカ) -> Stage 2: 中東 (砂漠) -> Stage 3: ヨーロッパ (雪原) -> Stage 4: 東南アジア (密林) -> Stage 5: 夜景 (サイバー)
-        let s = ((stage - 1) % 5) + 1;
+        let s = ((stage - 1) % 10) + 1;
         this.currentThemeIndex = s;
         
         if (this.stageTheme && this.stageTheme.grassColor) {
@@ -101,7 +101,7 @@ class GameMap {
                 stageName: 'STAGE 4: JUNGLE'
             });
             this.desertStartY = -9999; this.desertEndY = -9999; // 砂漠なし
-        } else {
+        } else if (s === 5) {
             // STAGE 5: サイバー・ナイトシティ
             // 暗黒都市アスファルト＆ネオングリッド！+ 発光バイオタワー + 紫のエネルギー河
             Object.assign(this.stageTheme, {
@@ -113,7 +113,72 @@ class GameMap {
                 hasNazca: false,
                 stageName: 'STAGE 5: CYBER NIGHT'
             });
-            this.desertStartY = -9999; this.desertEndY = -9999; // 砂漠なし
+            this.desertStartY = -9999; this.desertEndY = -9999;
+        } else if (s === 6) {
+            // STAGE 6: 火山・溶岩地帯 (Magma Caldera)
+            // 漆黒の玄武岩・溶岩石 + 脈打つ赤熱マグマ河 + 炭化樹
+            Object.assign(this.stageTheme, {
+                grassColor: '#1c1412', grassPatch: '#381610',
+                sandColor: '#301814', sandRipple: '#482018',
+                riverColor: '#d63412', riverHighlight: '#ff8820', // 灼熱の溶岩河
+                skyTint: 'rgba(180, 40, 10, 0.22)',
+                treeType: 'volcanic', // 炭化樹・溶岩柱
+                hasNazca: false,
+                stageName: 'STAGE 6: MAGMA CALDERA'
+            });
+            this.desertStartY = -9999; this.desertEndY = -9999;
+        } else if (s === 7) {
+            // STAGE 7: 深海・海底神殿 (Abyssal Trench)
+            // 紺碧の深海ブルー砂地 + 古代の蒼光る海溝 + 巨大サンゴ樹
+            Object.assign(this.stageTheme, {
+                grassColor: '#081a2e', grassPatch: '#0d2844',
+                sandColor: '#0f3256', sandRipple: '#164878',
+                riverColor: '#040d1a', riverHighlight: '#0a88aa', // 深海の超海溝
+                skyTint: 'rgba(0, 80, 140, 0.26)',
+                treeType: 'coral', // 深海サンゴ樹
+                hasNazca: false,
+                stageName: 'STAGE 7: ABYSSAL TRENCH'
+            });
+            this.desertStartY = -9999; this.desertEndY = -9999;
+        } else if (s === 8) {
+            // STAGE 8: 黄金古代遺跡 (Gilded Necropolis)
+            // 白大理石の石畳・黄金スラブ + 聖なるオリーブ古樹 + 黄金の神殿水路
+            Object.assign(this.stageTheme, {
+                grassColor: '#d8c494', grassPatch: '#bfa46e', // 黄金の大理石石畳
+                sandColor: '#f2e8cc', sandRipple: '#dfcf9f',
+                riverColor: '#185068', riverHighlight: '#40a0b8',
+                skyTint: 'rgba(230, 200, 100, 0.16)', // 神聖な金光
+                treeType: 'olive_ruin', // 古代オリーブ樹・装飾柱
+                hasNazca: false,
+                stageName: 'STAGE 8: GILDED NECROPOLIS'
+            });
+            this.desertStartY = -9999; this.desertEndY = -9999;
+        } else if (s === 9) {
+            // STAGE 9: 浮遊天空島・雲海 (Sky Sanctuary)
+            // 白く輝く立体雲海ベース + 浮遊空中庭園 + 天空樹
+            Object.assign(this.stageTheme, {
+                grassColor: '#e4f4fc', grassPatch: '#bce4f8', // 雲海テクスチャ
+                sandColor: '#d0ecfa', sandRipple: '#a4dcf6',
+                riverColor: '#2888d8', riverHighlight: '#68c8ff', // 空中流れる光の河
+                skyTint: 'rgba(100, 200, 255, 0.18)',
+                treeType: 'sky_tree', // 天空樹
+                hasNazca: false,
+                stageName: 'STAGE 9: SKY SANCTUARY'
+            });
+            this.desertStartY = -9999; this.desertEndY = -9999;
+        } else {
+            // STAGE 10: 最終防衛中枢・機械惑星 (Xevious Core Hive)
+            // ゼビウス中枢メカニカル・回路基板 + エネルギー伝送路 + サイバー冷却タワー
+            Object.assign(this.stageTheme, {
+                grassColor: '#12161f', grassPatch: '#1c2434', // 高密度の回路基板
+                sandColor: '#1a1f2c', sandRipple: '#283246',
+                riverColor: '#00ffee', riverHighlight: '#ffffff', // プラズマ導光路
+                skyTint: 'rgba(0, 255, 230, 0.14)',
+                treeType: 'hive_core', // 冷却ポッド・中枢パイプ
+                hasNazca: false,
+                stageName: 'STAGE 10: XEVIOUS CORE HIVE'
+            });
+            this.desertStartY = -9999; this.desertEndY = -9999;
         }
 
         // Clear old data
@@ -571,11 +636,9 @@ class GameMap {
             tCtx.arc(cx + 6, cy + 8, r * 0.9, 0, Math.PI * 2);
             tCtx.fill();
 
-            // Metallic dark pylon
             tCtx.fillStyle = '#1a1824';
             tCtx.fillRect(cx - 3, cy - 8, 6, 28);
 
-            // Glowing core nodes (cyan & magenta)
             tCtx.fillStyle = '#00f2fe';
             tCtx.beginPath();
             tCtx.arc(cx, cy - 4, 8, 0, Math.PI * 2);
@@ -584,6 +647,109 @@ class GameMap {
             tCtx.fillStyle = '#ffffff';
             tCtx.beginPath();
             tCtx.arc(cx - 2, cy - 6, 3.5, 0, Math.PI * 2);
+            tCtx.fill();
+
+        } else if (treeType === 'volcanic') {
+            // --- STAGE 6 (Magma): Charred Basalt Column & Glowing Magma Tree (炭化樹・玄武岩) ---
+            const r = 18;
+            tCtx.fillStyle = 'rgba(20, 0, 0, 0.65)';
+            tCtx.beginPath();
+            tCtx.arc(cx + 6, cy + 8, r * 0.9, 0, Math.PI * 2);
+            tCtx.fill();
+
+            tCtx.fillStyle = '#120c0a';
+            tCtx.fillRect(cx - 5, cy - 10, 10, 32);
+
+            tCtx.fillStyle = '#ff3300';
+            tCtx.beginPath();
+            tCtx.arc(cx - 1, cy - 2, 6, 0, Math.PI * 2);
+            tCtx.fill();
+            tCtx.fillStyle = '#ffcc00';
+            tCtx.beginPath();
+            tCtx.arc(cx - 2, cy - 3, 3, 0, Math.PI * 2);
+            tCtx.fill();
+
+        } else if (treeType === 'coral') {
+            // --- STAGE 7 (Abyssal): Deep-Sea Bioluminescent Giant Coral (深海巨大サンゴ) ---
+            tCtx.fillStyle = 'rgba(2, 8, 20, 0.6)';
+            tCtx.beginPath();
+            tCtx.ellipse(cx + 6, cy + 8, 18, 12, 0, 0, Math.PI * 2);
+            tCtx.fill();
+
+            const coralColors = ['#0a3860', '#12689c', '#18a8d8', '#78f0ff'];
+            for (let i = 0; i < 4; i++) {
+                tCtx.fillStyle = coralColors[i];
+                const cr = 16 - i * 3.5;
+                tCtx.beginPath();
+                tCtx.arc(cx - 6 + i * 4, cy - 4 - i * 2, cr, 0, Math.PI * 2);
+                tCtx.fill();
+            }
+
+        } else if (treeType === 'olive_ruin') {
+            // --- STAGE 8 (Gilded Necropolis): Ancient Sacred Olive Tree & Ruin Column (聖樹) ---
+            const r = 19;
+            tCtx.fillStyle = 'rgba(40, 30, 10, 0.45)';
+            tCtx.beginPath();
+            tCtx.arc(cx + 7, cy + 9, r * 0.95, 0, Math.PI * 2);
+            tCtx.fill();
+
+            tCtx.fillStyle = '#e8dec4';
+            tCtx.fillRect(cx - 4, cy + 4, 8, 16);
+
+            tCtx.fillStyle = '#4a5438';
+            tCtx.beginPath();
+            tCtx.arc(cx, cy - 4, r * 0.85, 0, Math.PI * 2);
+            tCtx.fill();
+            tCtx.fillStyle = '#7a8c58';
+            tCtx.beginPath();
+            tCtx.arc(cx - 2, cy - 6, r * 0.65, 0, Math.PI * 2);
+            tCtx.fill();
+            tCtx.fillStyle = '#c4d898';
+            tCtx.beginPath();
+            tCtx.arc(cx - 4, cy - 8, r * 0.35, 0, Math.PI * 2);
+            tCtx.fill();
+
+        } else if (treeType === 'sky_tree') {
+            // --- STAGE 9 (Sky Sanctuary): Cloud Peak Floating Tree (天空樹) ---
+            const r = 18;
+            tCtx.fillStyle = 'rgba(60, 120, 180, 0.25)';
+            tCtx.beginPath();
+            tCtx.arc(cx + 6, cy + 8, r, 0, Math.PI * 2);
+            tCtx.fill();
+
+            tCtx.fillStyle = '#8ab4ce';
+            tCtx.fillRect(cx - 3, cy + 4, 6, 16);
+
+            tCtx.fillStyle = '#4898c8';
+            tCtx.beginPath();
+            tCtx.arc(cx, cy - 4, r * 0.85, 0, Math.PI * 2);
+            tCtx.fill();
+            tCtx.fillStyle = '#88d0f8';
+            tCtx.beginPath();
+            tCtx.arc(cx - 2, cy - 6, r * 0.65, 0, Math.PI * 2);
+            tCtx.fill();
+            tCtx.fillStyle = '#ffffff';
+            tCtx.beginPath();
+            tCtx.arc(cx - 4, cy - 8, r * 0.32, 0, Math.PI * 2);
+            tCtx.fill();
+
+        } else if (treeType === 'hive_core') {
+            // --- STAGE 10 (Xevious Hive Core): Power Generator Tower (中枢冷却タワー) ---
+            tCtx.fillStyle = 'rgba(0, 0, 0, 0.75)';
+            tCtx.beginPath();
+            tCtx.arc(cx + 6, cy + 8, 16, 0, Math.PI * 2);
+            tCtx.fill();
+
+            tCtx.fillStyle = '#1c2432';
+            tCtx.fillRect(cx - 8, cy - 8, 16, 24);
+
+            tCtx.fillStyle = '#00ffee';
+            tCtx.beginPath();
+            tCtx.arc(cx, cy - 2, 7, 0, Math.PI * 2);
+            tCtx.fill();
+            tCtx.fillStyle = '#ffffff';
+            tCtx.beginPath();
+            tCtx.arc(cx - 1, cy - 3, 3, 0, Math.PI * 2);
             tCtx.fill();
 
         } else {

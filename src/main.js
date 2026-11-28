@@ -164,9 +164,9 @@ class GameController {
                 }
             }
 
-            // Developer Quick Shortcuts: 1..5 (Stage Start), Shift+1..5 (Stage Boss)
-            if (['1', '2', '3', '4', '5'].includes(e.key)) {
-                const stageNum = parseInt(e.key, 10);
+            // Developer Quick Shortcuts: 1..9, 0 (0 = Stage 10) (Stage Start), Shift+1..9, 0 (Stage Boss)
+            if (['1', '2', '3', '4', '5', '6', '7', '8', '9', '0'].includes(e.key)) {
+                const stageNum = e.key === '0' ? 10 : parseInt(e.key, 10);
                 this.warpToStage(stageNum, e.shiftKey);
             }
             
@@ -1494,13 +1494,24 @@ class GameController {
         }, 400);
         
         // Spawn the Stage Boss with stage-specific hatch turret positions
-        const stageTheme = this.difficultyLevel || 1;
+        const stageTheme = ((this.difficultyLevel - 1) % 10) + 1;
         const bossHatches = [];
 
-        if (stageTheme === 2) {
-            // Stage 2: Thunder Citadel (6 Turrets at turbine pod tips)
-            for (let i = 0; i < 6; i++) {
-                const ang = i * Math.PI / 3;
+        if (stageTheme === 1) {
+            // Stage 1: Bandoagenesis (4 Turrets: Cross layout around core - gentle starting difficulty)
+            const hatchDist = 58;
+            for (let i = 0; i < 4; i++) {
+                const ang = (i * Math.PI) / 2;
+                bossHatches.push({
+                    lx: Math.round(Math.cos(ang) * hatchDist),
+                    ly: Math.round(Math.sin(ang) * hatchDist),
+                    destroyed: false
+                });
+            }
+        } else if (stageTheme === 2) {
+            // Stage 2: Thunder Citadel (4 Turrets at cardinal turbine pod tips)
+            for (let i = 0; i < 4; i++) {
+                const ang = (i * Math.PI) / 2 + Math.PI / 6;
                 bossHatches.push({
                     lx: Math.round(Math.cos(ang) * 92),
                     ly: Math.round(Math.sin(ang) * 92),
@@ -1508,52 +1519,103 @@ class GameController {
                 });
             }
         } else if (stageTheme === 3) {
-            // Stage 3: Sub-Zero Dread (6 Turrets along diamond arrow layout)
+            // Stage 3: Sub-Zero Dread (5 Turrets: Nose, Left Wing, Right Wing, and dual rear flanks)
             const coords = [
-                { lx: 0, ly: -70 },    // Nose Tip Front
-                { lx: 0, ly: -35 },    // Mid Nose
-                { lx: -80, ly: 0 },    // Left Wing Tip
-                { lx: 80, ly: 0 },     // Right Wing Tip
-                { lx: -48, ly: 52 },   // Left Rear Flank
-                { lx: 48, ly: 52 }     // Right Rear Flank
+                { lx: 0, ly: -65 },
+                { lx: -78, ly: 0 },
+                { lx: 78, ly: 0 },
+                { lx: -40, ly: 48 },
+                { lx: 40, ly: 48 }
             ];
             coords.forEach(c => bossHatches.push({ ...c, destroyed: false }));
         } else if (stageTheme === 4) {
-            // Stage 4: Bio-Command (6 Turrets in 6 bio-pod nodes)
-            for (let i = 0; i < 6; i++) {
-                const ang = i * Math.PI / 3;
+            // Stage 4: Bio-Command (5 Turrets in bio-pod nodes)
+            for (let i = 0; i < 5; i++) {
+                const ang = (i * Math.PI * 2) / 5 - Math.PI / 2;
                 bossHatches.push({
-                    lx: Math.round(Math.cos(ang) * 968) / 10,
-                    ly: Math.round(Math.sin(ang) * 968) / 10,
+                    lx: Math.round(Math.cos(ang) * 96),
+                    ly: Math.round(Math.sin(ang) * 96),
                     destroyed: false
                 });
             }
-        } else if (stageTheme >= 5) {
-            // Stage 5+: Void Destroyer (8 Turrets: 4 on wingtips, 4 on inner hull)
+        } else if (stageTheme === 5) {
+            // Stage 5: Void Destroyer (6 Turrets: 4 on diagonal wingtips, 2 lateral inner)
             for (let i = 0; i < 4; i++) {
                 const ang = (i * Math.PI / 2) + Math.PI / 4;
                 bossHatches.push({
-                    lx: Math.round(Math.cos(ang) * 114),
-                    ly: Math.round(Math.sin(ang) * 114),
+                    lx: Math.round(Math.cos(ang) * 110),
+                    ly: Math.round(Math.sin(ang) * 110),
+                    destroyed: false
+                });
+            }
+            bossHatches.push({ lx: -46, ly: 0, destroyed: false });
+            bossHatches.push({ lx: 46, ly: 0, destroyed: false });
+        } else if (stageTheme === 6) {
+            // Stage 6: Volcanix (6 Turrets along hexagonal crag perimeter)
+            for (let i = 0; i < 6; i++) {
+                const ang = (i * Math.PI) / 3;
+                bossHatches.push({
+                    lx: Math.round(Math.cos(ang) * 90),
+                    ly: Math.round(Math.sin(ang) * 90),
+                    destroyed: false
+                });
+            }
+        } else if (stageTheme === 7) {
+            // Stage 7: Poseidon Leviathan (7 Turrets: Nose, 2 Mid-Wings, 2 Wingtips, 2 Tail Fins)
+            const coords = [
+                { lx: 0, ly: -75 },
+                { lx: -60, ly: -20 },
+                { lx: 60, ly: -20 },
+                { lx: -105, ly: 30 },
+                { lx: 105, ly: 30 },
+                { lx: -35, ly: 68 },
+                { lx: 35, ly: 68 }
+            ];
+            coords.forEach(c => bossHatches.push({ ...c, destroyed: false }));
+        } else if (stageTheme === 8) {
+            // Stage 8: Osiris Apex (7 Turrets: 4 on outer Tier 1 corners, 3 around Apex)
+            const r1 = 80;
+            const corners = [
+                { lx: -r1, ly: -r1 }, { lx: r1, ly: -r1 },
+                { lx: r1, ly: r1 },   { lx: -r1, ly: r1 }
+            ];
+            corners.forEach(c => bossHatches.push({ ...c, destroyed: false }));
+            for (let i = 0; i < 3; i++) {
+                const ang = (i * Math.PI * 2) / 3 - Math.PI / 2;
+                bossHatches.push({
+                    lx: Math.round(Math.cos(ang) * 44),
+                    ly: Math.round(Math.sin(ang) * 44),
+                    destroyed: false
+                });
+            }
+        } else if (stageTheme === 9) {
+            // Stage 9: Strato Zephyr (8 Turrets: Forward canards, wings & fuselage)
+            const coords = [
+                { lx: 0, ly: -85 },
+                { lx: -50, ly: -35 },
+                { lx: 50, ly: -35 },
+                { lx: -100, ly: 45 },
+                { lx: 100, ly: 45 },
+                { lx: -40, ly: 35 },
+                { lx: 40, ly: 35 },
+                { lx: 0, ly: 50 }
+            ];
+            coords.forEach(c => bossHatches.push({ ...c, destroyed: false }));
+        } else {
+            // Stage 10: Omega Genesis (8 Turrets: 4 on outer fortress wall, 4 on inner cyber ring)
+            for (let i = 0; i < 4; i++) {
+                const ang = (i * Math.PI / 2) + Math.PI / 4;
+                bossHatches.push({
+                    lx: Math.round(Math.cos(ang) * 98),
+                    ly: Math.round(Math.sin(ang) * 98),
                     destroyed: false
                 });
             }
             for (let i = 0; i < 4; i++) {
                 const ang = i * Math.PI / 2;
                 bossHatches.push({
-                    lx: Math.round(Math.cos(ang) * 48),
-                    ly: Math.round(Math.sin(ang) * 48),
-                    destroyed: false
-                });
-            }
-        } else {
-            // Stage 1: Bandoagenesis (8 Turrets at 45° around core)
-            const hatchDist = 58;
-            for (let i = 0; i < 8; i++) {
-                const ang = (i * Math.PI) / 4;
-                bossHatches.push({
-                    lx: Math.round(Math.cos(ang) * hatchDist * 10) / 10,
-                    ly: Math.round(Math.sin(ang) * hatchDist * 10) / 10,
+                    lx: Math.round(Math.cos(ang) * 52),
+                    ly: Math.round(Math.sin(ang) * 52),
                     destroyed: false
                 });
             }
@@ -1573,10 +1635,10 @@ class GameController {
         };
         this.boss.entered = false;
 
-        // ゾルバルの初期ウェーブ数を難易度でスケーリング（1面は1/10の1ウェーブ=4体に制限）
+        // ゾルバルのウェーブ数を緩やかにスケーリング（1面は1ウェーブ、10面で元5面相当の3ウェーブ程度）
         const midX = this.virtualWidth / 2;
         const midY = 160;
-        const wavesCount = Math.max(1, 1 + (this.difficultyLevel - 1) * 3);
+        const wavesCount = Math.max(1, Math.min(4, Math.floor(1 + (this.difficultyLevel - 1) * 0.3)));
         this.zorvals.spawnCount = wavesCount * 4;
         const spawnWave = (waveIndex) => {
             if (!this.bossActive || (this.boss && this.boss.destroyed)) return;
@@ -1700,9 +1762,9 @@ class GameController {
                 const allDestroyed = this.boss.hatches.every(h => h.destroyed);
                 this.boss.coreExposed = allDestroyed;
 
-                // 弾数スケーリング: より緩やかに増加
-                // （Stage 1: 120F, Stage 2: 100F, Stage 3: 80F, Stage 4: 65F, Stage 5+: 50F）
-                const bossFireInterval = Math.max(40, Math.round(120 - (this.difficultyLevel - 1) * 10));
+                // 弾数スケーリング: 1面から10面へ極めて緩やかに増加
+                // （Stage 1: 130F, Stage 5: 90F, Stage 10: 60F）
+                const bossFireInterval = Math.max(50, Math.round(130 - (this.difficultyLevel - 1) * 7.5));
                 if (this.time % bossFireInterval === 0 && !this.player.isDead) {
                     const activeTurrets = [];
                     this.boss.hatches.forEach(hatch => {
@@ -1715,14 +1777,14 @@ class GameController {
                     });
 
                     if (activeTurrets.length > 0) {
-                        // 同時発射数を上限2発に抑える（ステージに応じて増加はしない）
+                        // 同時発射数: 1〜5面は1発、6面以降は2発に緩やかに制限
                         let maxFire = 1;
-                        if (this.difficultyLevel >= 3) {
+                        if (this.difficultyLevel >= 6) {
                             maxFire = 2;
                         }
                         const fireCount = Math.min(maxFire, activeTurrets.length);
-                        // 弾速をやや遅くする
-                        const bSpeed = 2.0 + (this.difficultyLevel - 1) * 0.2;
+                        // 弾速も10面で元5面相当の緩やかな増加に調整
+                        const bSpeed = 2.0 + (this.difficultyLevel - 1) * 0.1;
                         for (let j = 0; j < fireCount; j++) {
                             const idx = Math.floor(Math.random() * activeTurrets.length);
                             const t = activeTurrets[idx];

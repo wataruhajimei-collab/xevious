@@ -578,7 +578,7 @@ class RetroGraphics {
         return canvas;
     }
 
-    // Giant Boss (Stage-Specific Custom Silhouettes & Shapes)
+    // Giant Boss (Stage-Specific Custom Silhouettes, Shapes & 3D Shading)
     drawBandoagenesis(ctx, x, y, size, coreExposed, coreHealth, time, rotation = 0, scale = 1.0, hatches = [], stageThemeIndex = 1) {
         ctx.save();
         ctx.translate(x, y);
@@ -586,64 +586,126 @@ class RetroGraphics {
         const w = size;
         const h = size;
 
-        // Stage 1 default: Bandoagenesis (Silver Octagon)
-        let hullDark = '#2b313d';
-        let hullMid = '#626d83';
-        let hullLight = '#bcc3d4';
+        // Stage-specific themes & 3D lighting colors
+        let hullDark = '#1c202a';
+        let hullMid = '#586278';
+        let hullLight = '#d0d8e8';
         let trimColor = '#ff3b30';
-        let coreProtectedColor = 'rgba(0, 180, 255, ';
+        let coreProtectedColor = 'rgba(0, 200, 255, ';
         let coreExposedColor = 'rgba(255, 30, 30, ';
+        let bossName = 'BANDOAGENESIS';
 
         if (stageThemeIndex === 2) {
-            // Stage 2: Thunder Citadel (Gold & Amber Hexagon with 6 Sand Turbine Pods)
-            hullDark = '#3d2e0a';
-            hullMid = '#8c7028';
-            hullLight = '#e8c060';
-            trimColor = '#ff6600';
-            coreProtectedColor = 'rgba(0, 242, 254, ';
-            coreExposedColor = 'rgba(255, 120, 0, ';
+            // Stage 2: Thunder Citadel (Desert / Gold Sand Hexagon with dual angled turbines)
+            hullDark = '#382808';
+            hullMid = '#8a6e25';
+            hullLight = '#f5d57a';
+            trimColor = '#ff8800';
+            coreProtectedColor = 'rgba(0, 240, 255, ';
+            coreExposedColor = 'rgba(255, 110, 0, ';
+            bossName = 'THUNDER CITADEL';
         } else if (stageThemeIndex === 3) {
-            // Stage 3: Sub-Zero Dread (Ice Blue Steel Elongated Diamond Carrier)
-            hullDark = '#142538';
-            hullMid = '#3a78aa';
-            hullLight = '#dce8f0';
+            // Stage 3: Sub-Zero Dread (Snow / Angular Ice-Steel Stealth Diamond)
+            hullDark = '#0e1e30';
+            hullMid = '#2e5b88';
+            hullLight = '#dff0fc';
             trimColor = '#00f2fe';
-            coreProtectedColor = 'rgba(30, 120, 255, ';
+            coreProtectedColor = 'rgba(0, 160, 255, ';
             coreExposedColor = 'rgba(255, 255, 255, ';
+            bossName = 'SUB-ZERO DREAD';
         } else if (stageThemeIndex === 4) {
-            // Stage 4: Bio-Command Vessel (Emerald Bio-Metal 6-Pod Node)
-            hullDark = '#0a260d';
-            hullMid = '#22541c';
-            hullLight = '#50a838';
+            // Stage 4: Bio-Command Node (Jungle / Deep Emerald Organo-Metallic Node)
+            hullDark = '#08200d';
+            hullMid = '#1c5520';
+            hullLight = '#5cd062';
             trimColor = '#39ff14';
-            coreProtectedColor = 'rgba(180, 0, 255, ';
+            coreProtectedColor = 'rgba(190, 0, 255, ';
             coreExposedColor = 'rgba(57, 255, 20, ';
-        } else if (stageThemeIndex >= 5) {
-            // Stage 5+: Void Destroyer (Dark Purple & Neon Magenta X-Wing Star Fortress)
-            hullDark = '#10061e';
-            hullMid = '#301440';
-            hullLight = '#783890';
+            bossName = 'BIO-COMMAND';
+        } else if (stageThemeIndex === 5) {
+            // Stage 5: Void Destroyer (Night / Dark Violet X-Wing Star Cruiser)
+            hullDark = '#120524';
+            hullMid = '#3d165c';
+            hullLight = '#a255dd';
             trimColor = '#ff007f';
             coreProtectedColor = 'rgba(0, 242, 254, ';
             coreExposedColor = 'rgba(255, 0, 127, ';
+            bossName = 'VOID DESTROYER';
+        } else if (stageThemeIndex === 6) {
+            // Stage 6: Volcanix Fortress (Magma / Basalt & Obsidian Caldera Fortress)
+            hullDark = '#1e0a05';
+            hullMid = '#4a1e12';
+            hullLight = '#9e462b';
+            trimColor = '#ff3300';
+            coreProtectedColor = 'rgba(255, 180, 0, ';
+            coreExposedColor = 'rgba(255, 30, 0, ';
+            bossName = 'VOLCANIX';
+        } else if (stageThemeIndex === 7) {
+            // Stage 7: Poseidon Leviathan (Abyss / Deep Sea Manta-Wing Stealth Sub-Cruiser)
+            hullDark = '#041624';
+            hullMid = '#0d3c5e';
+            hullLight = '#2ee5d0';
+            trimColor = '#00ffff';
+            coreProtectedColor = 'rgba(0, 255, 180, ';
+            coreExposedColor = 'rgba(0, 140, 255, ';
+            bossName = 'LEVIATHAN';
+        } else if (stageThemeIndex === 8) {
+            // Stage 8: Osiris Apex (Necropolis / Gilded 3-Tier Step Pyramid Fortress)
+            hullDark = '#2b2410';
+            hullMid = '#706028';
+            hullLight = '#ffe070';
+            trimColor = '#ffd700';
+            coreProtectedColor = 'rgba(100, 220, 255, ';
+            coreExposedColor = 'rgba(255, 60, 20, ';
+            bossName = 'OSIRIS APEX';
+        } else if (stageThemeIndex === 9) {
+            // Stage 9: Strato Zephyr (Sky / Swept-Wing White & Cyan Cloud Sovereign)
+            hullDark = '#202a3a';
+            hullMid = '#60789a';
+            hullLight = '#ffffff';
+            trimColor = '#00e1ff';
+            coreProtectedColor = 'rgba(255, 220, 0, ';
+            coreExposedColor = 'rgba(0, 220, 255, ';
+            bossName = 'STRATO ZEPHYR';
+        } else if (stageThemeIndex === 10) {
+            // Stage 10: Omega Genesis (Xevious Hive Core / Concentric Cyber Fortress)
+            hullDark = '#0d0d14';
+            hullMid = '#282b3d';
+            hullLight = '#7e88b0';
+            trimColor = '#ff003c';
+            coreProtectedColor = 'rgba(0, 255, 200, ';
+            coreExposedColor = 'rgba(255, 0, 60, ';
+            bossName = 'OMEGA GENESIS';
         }
 
-        // 1. Draw Mothership Shadow
+        // 1. Realistic Directional Drop Shadow (Offset Down-Right)
         ctx.save();
         ctx.scale(scale, scale);
-        ctx.fillStyle = 'rgba(0, 0, 0, 0.4)';
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.42)';
         ctx.beginPath();
         if (stageThemeIndex === 3) {
             // Diamond Shadow
-            ctx.moveTo(30, -h * 0.58 + 30);
-            ctx.lineTo(w * 0.54 + 30, 30);
-            ctx.lineTo(30, h * 0.48 + 30);
-            ctx.lineTo(-w * 0.54 + 30, 30);
-        } else if (stageThemeIndex >= 5) {
+            ctx.moveTo(35, -h * 0.58 + 35);
+            ctx.lineTo(w * 0.54 + 35, 35);
+            ctx.lineTo(35, h * 0.48 + 35);
+            ctx.lineTo(-w * 0.54 + 35, 35);
+        } else if (stageThemeIndex === 5) {
             // X-Wing Star Shadow
-            ctx.arc(30, 30, w * 0.55, 0, Math.PI * 2);
+            ctx.arc(35, 35, w * 0.58, 0, Math.PI * 2);
+        } else if (stageThemeIndex === 7) {
+            // Manta Wing Shadow
+            ctx.ellipse(35, 35, w * 0.58, h * 0.38, 0, 0, Math.PI * 2);
+        } else if (stageThemeIndex === 8) {
+            // Pyramid Square Shadow
+            ctx.rect(-w * 0.42 + 35, -h * 0.42 + 35, w * 0.84, h * 0.84);
+        } else if (stageThemeIndex === 9) {
+            // Swept Delta Wing Shadow
+            ctx.moveTo(35, -h * 0.52 + 35);
+            ctx.lineTo(w * 0.58 + 35, h * 0.4 + 35);
+            ctx.lineTo(35, h * 0.2 + 35);
+            ctx.lineTo(-w * 0.58 + 35, h * 0.4 + 35);
         } else {
-            ctx.arc(30, 30, w * 0.5, 0, Math.PI * 2);
+            ctx.arc(35, 35, w * 0.5, 0, Math.PI * 2);
         }
         ctx.closePath();
         ctx.fill();
@@ -653,13 +715,96 @@ class RetroGraphics {
         ctx.rotate(rotation);
         ctx.scale(scale, scale);
 
-        ctx.strokeStyle = '#050508';
-        ctx.lineWidth = 2.5;
+        // Helper for 3D Bevel Linear Gradients (Simulates sun light from top-left: -w*0.5, -h*0.5 to w*0.5, h*0.5)
+        const makeFacetGrad = (x1, y1, x2, y2, isLit) => {
+            const g = ctx.createLinearGradient(x1, y1, x2, y2);
+            if (isLit) {
+                g.addColorStop(0.0, hullLight);
+                g.addColorStop(0.35, hullMid);
+                g.addColorStop(1.0, hullDark);
+            } else {
+                g.addColorStop(0.0, hullMid);
+                g.addColorStop(0.65, hullDark);
+                g.addColorStop(1.0, '#05070a');
+            }
+            return g;
+        };
 
-        // ── RENDER SPECIFIC SILHOUETTE GEOMETRY PER STAGE ──
-        if (stageThemeIndex === 2) {
-            // ── STAGE 2: THUNDER CITADEL (Hexagon + 6 Outer Turbine Pods) ──
-            // Draw 6 Outer Turbine Pods protruding from vertices
+        ctx.strokeStyle = '#07090f';
+        ctx.lineWidth = 2.2;
+
+        // ── 3D HULL RENDERING PER STAGE ──
+        if (stageThemeIndex === 1) {
+            // ── STAGE 1: BANDOAGENESIS (3D Beveled Octagon Fortress) ──
+            const sides = 8;
+            // Outer 8-facet beveled ring
+            for (let i = 0; i < sides; i++) {
+                const a1 = (i * Math.PI * 2) / sides - Math.PI / 8;
+                const a2 = ((i + 1) * Math.PI * 2) / sides - Math.PI / 8;
+                const p1x = Math.cos(a1) * w * 0.5;
+                const p1y = Math.sin(a1) * h * 0.5;
+                const p2x = Math.cos(a2) * w * 0.5;
+                const p2y = Math.sin(a2) * h * 0.5;
+                const in1x = Math.cos(a1) * w * 0.32;
+                const in1y = Math.sin(a1) * h * 0.32;
+                const in2x = Math.cos(a2) * w * 0.32;
+                const in2y = Math.sin(a2) * h * 0.32;
+
+                const midAngle = (a1 + a2) / 2;
+                // Facing top-left is illuminated
+                const isLit = Math.cos(midAngle + Math.PI * 0.75) > 0;
+                ctx.fillStyle = makeFacetGrad(p1x, p1y, in2x, in2y, isLit);
+
+                ctx.beginPath();
+                ctx.moveTo(p1x, p1y);
+                ctx.lineTo(p2x, p2y);
+                ctx.lineTo(in2x, in2y);
+                ctx.lineTo(in1x, in1y);
+                ctx.closePath();
+                ctx.fill();
+                ctx.stroke();
+
+                // Specular edge highlight on lit facets
+                if (isLit) {
+                    ctx.save();
+                    ctx.strokeStyle = 'rgba(255, 255, 255, 0.45)';
+                    ctx.lineWidth = 1.2;
+                    ctx.beginPath();
+                    ctx.moveTo(p1x, p1y);
+                    ctx.lineTo(p2x, p2y);
+                    ctx.stroke();
+                    ctx.restore();
+                }
+            }
+
+            // Recessed Inner Armor Deck (Concentric Octagon)
+            const deckGrad = ctx.createRadialGradient(-w * 0.1, -h * 0.1, 5, 0, 0, w * 0.32);
+            deckGrad.addColorStop(0.0, hullMid);
+            deckGrad.addColorStop(0.7, hullDark);
+            deckGrad.addColorStop(1.0, '#0a0d14');
+            ctx.fillStyle = deckGrad;
+            ctx.beginPath();
+            for (let i = 0; i < sides; i++) {
+                const a = (i * Math.PI * 2) / sides - Math.PI / 8;
+                const px = Math.cos(a) * w * 0.32;
+                const py = Math.sin(a) * h * 0.32;
+                if (i === 0) ctx.moveTo(px, py);
+                else ctx.lineTo(px, py);
+            }
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+
+            // Beveled Inner Ring Trench
+            ctx.strokeStyle = trimColor;
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.arc(0, 0, w * 0.22, 0, Math.PI * 2);
+            ctx.stroke();
+
+        } else if (stageThemeIndex === 2) {
+            // ── STAGE 2: THUNDER CITADEL (Hexagon with 6 Jet Turbine Pods) ──
+            // Outer Turbine Pods with 3D cylindrical lighting
             for (let i = 0; i < 6; i++) {
                 const ang = i * Math.PI / 3;
                 const px = Math.cos(ang) * w * 0.42;
@@ -667,18 +812,24 @@ class RetroGraphics {
                 ctx.save();
                 ctx.translate(px, py);
                 ctx.rotate(ang + Math.PI / 2);
-                
-                // Jet turbine engine shell
-                ctx.fillStyle = hullDark;
+
+                // Turbine housing cylinder
+                const cylGrad = ctx.createLinearGradient(-18, 0, 18, 0);
+                cylGrad.addColorStop(0.0, hullLight);
+                cylGrad.addColorStop(0.4, hullMid);
+                cylGrad.addColorStop(1.0, hullDark);
+                ctx.fillStyle = cylGrad;
                 ctx.fillRect(-18, -24, 36, 48);
                 ctx.strokeRect(-18, -24, 36, 48);
 
+                // Intake cowl
                 ctx.fillStyle = hullLight;
                 ctx.beginPath();
                 ctx.arc(0, -18, 14, Math.PI, 0);
-                ctx.fill(); ctx.stroke();
+                ctx.fill();
+                ctx.stroke();
 
-                // Glowing orange turbine intake
+                // Turbine core glow
                 ctx.fillStyle = trimColor;
                 ctx.beginPath();
                 ctx.arc(0, 0, 8, 0, Math.PI * 2);
@@ -686,40 +837,43 @@ class RetroGraphics {
                 ctx.restore();
             }
 
-            // Central Hexagon Body
-            ctx.fillStyle = hullMid;
-            ctx.beginPath();
+            // Hexagon Hull with 6-facet 3D Beveling
             for (let i = 0; i < 6; i++) {
-                const ang = i * Math.PI / 3;
-                const px = Math.cos(ang) * w * 0.38;
-                const py = Math.sin(ang) * h * 0.38;
-                if (i === 0) ctx.moveTo(px, py);
-                else ctx.lineTo(px, py);
-            }
-            ctx.closePath();
-            ctx.fill(); ctx.stroke();
+                const a1 = i * Math.PI / 3;
+                const a2 = (i + 1) * Math.PI / 3;
+                const p1x = Math.cos(a1) * w * 0.38;
+                const p1y = Math.sin(a1) * h * 0.38;
+                const p2x = Math.cos(a2) * w * 0.38;
+                const p2y = Math.sin(a2) * h * 0.38;
+                const isLit = Math.cos(((a1 + a2) / 2) + Math.PI * 0.75) > 0;
+                ctx.fillStyle = makeFacetGrad(p1x, p1y, 0, 0, isLit);
 
-            // Inner trim
+                ctx.beginPath();
+                ctx.moveTo(0, 0);
+                ctx.lineTo(p1x, p1y);
+                ctx.lineTo(p2x, p2y);
+                ctx.closePath();
+                ctx.fill();
+                ctx.stroke();
+            }
+
+            // Center raised citadel disk
+            const diskGrad = ctx.createRadialGradient(-w * 0.05, -h * 0.05, 2, 0, 0, w * 0.18);
+            diskGrad.addColorStop(0.0, hullLight);
+            diskGrad.addColorStop(0.8, hullDark);
+            ctx.fillStyle = diskGrad;
+            ctx.beginPath();
+            ctx.arc(0, 0, w * 0.18, 0, Math.PI * 2);
+            ctx.fill();
             ctx.strokeStyle = trimColor;
-            ctx.lineWidth = 3;
+            ctx.lineWidth = 2.5;
             ctx.stroke();
 
         } else if (stageThemeIndex === 3) {
-            // ── STAGE 3: SUB-ZERO DREAD (Elongated Diamond Arrow Carrier) ──
-            // Main Diamond Hull
-            ctx.fillStyle = hullMid;
-            ctx.beginPath();
-            ctx.moveTo(0, -h * 0.58);          // Sharp Nose Top
-            ctx.lineTo(w * 0.54, 0);            // Right Wing
-            ctx.lineTo(w * 0.22, h * 0.42);     // Right Tail
-            ctx.lineTo(0, h * 0.26);            // Notched Rear Center
-            ctx.lineTo(-w * 0.22, h * 0.42);    // Left Tail
-            ctx.lineTo(-w * 0.54, 0);           // Left Wing
-            ctx.closePath();
-            ctx.fill(); ctx.stroke();
-
-            // Facet Lines & Shading
-            ctx.fillStyle = hullLight;
+            // ── STAGE 3: SUB-ZERO DREAD (Ice Blue Diamond Arrow Carrier) ──
+            // Diamond Hull 4-Facet 3D Wedge Shading
+            // Top-Left Facet (Bright)
+            ctx.fillStyle = makeFacetGrad(0, -h * 0.58, -w * 0.54, 0, true);
             ctx.beginPath();
             ctx.moveTo(0, -h * 0.58);
             ctx.lineTo(-w * 0.54, 0);
@@ -727,7 +881,8 @@ class RetroGraphics {
             ctx.closePath();
             ctx.fill(); ctx.stroke();
 
-            ctx.fillStyle = hullDark;
+            // Top-Right Facet (Mid)
+            ctx.fillStyle = makeFacetGrad(0, -h * 0.58, w * 0.54, 0, false);
             ctx.beginPath();
             ctx.moveTo(0, -h * 0.58);
             ctx.lineTo(w * 0.54, 0);
@@ -735,75 +890,124 @@ class RetroGraphics {
             ctx.closePath();
             ctx.fill(); ctx.stroke();
 
-            // Forward Wing Fins
+            // Bottom-Left Facet (Mid-Dark)
+            ctx.fillStyle = makeFacetGrad(-w * 0.54, 0, 0, h * 0.38, true);
+            ctx.beginPath();
+            ctx.moveTo(-w * 0.54, 0);
+            ctx.lineTo(-w * 0.22, h * 0.42);
+            ctx.lineTo(0, h * 0.24);
+            ctx.lineTo(0, 0);
+            ctx.closePath();
+            ctx.fill(); ctx.stroke();
+
+            // Bottom-Right Facet (Deep Shadow)
+            ctx.fillStyle = makeFacetGrad(w * 0.54, 0, 0, h * 0.38, false);
+            ctx.beginPath();
+            ctx.moveTo(w * 0.54, 0);
+            ctx.lineTo(w * 0.22, h * 0.42);
+            ctx.lineTo(0, h * 0.24);
+            ctx.lineTo(0, 0);
+            ctx.closePath();
+            ctx.fill(); ctx.stroke();
+
+            // Ice-crystal swept fins
             ctx.fillStyle = trimColor;
             ctx.beginPath();
-            ctx.moveTo(-w * 0.54, 0); ctx.lineTo(-w * 0.62, -h * 0.15); ctx.lineTo(-w * 0.38, -h * 0.25); ctx.closePath();
-            ctx.moveTo(w * 0.54, 0);  ctx.lineTo(w * 0.62, -h * 0.15);  ctx.lineTo(w * 0.38, -h * 0.25);  ctx.closePath();
+            ctx.moveTo(-w * 0.54, 0); ctx.lineTo(-w * 0.64, -h * 0.16); ctx.lineTo(-w * 0.36, -h * 0.26); ctx.closePath();
+            ctx.moveTo(w * 0.54, 0);  ctx.lineTo(w * 0.64, -h * 0.16);  ctx.lineTo(w * 0.36, -h * 0.26);  ctx.closePath();
             ctx.fill(); ctx.stroke();
 
         } else if (stageThemeIndex === 4) {
-            // ── STAGE 4: BIO-COMMAND (Central Dome + 6 Bio-Pod Nodes) ──
-            // Connective Tendril Conduit Pipes
-            ctx.strokeStyle = trimColor;
-            ctx.lineWidth = 6;
-            ctx.beginPath();
+            // ── STAGE 4: BIO-COMMAND (Emerald Organo-Metallic Node) ──
+            // Bio-tendril conduit pipelines with 3D tube gradient
             for (let i = 0; i < 6; i++) {
                 const ang = i * Math.PI / 3;
-                ctx.moveTo(0, 0);
-                ctx.lineTo(Math.cos(ang) * w * 0.44, Math.sin(ang) * h * 0.44);
-            }
-            ctx.stroke();
+                const px = Math.cos(ang) * w * 0.44;
+                const py = Math.sin(ang) * h * 0.44;
+                ctx.save();
+                ctx.strokeStyle = '#08250f';
+                ctx.lineWidth = 8;
+                ctx.beginPath();
+                ctx.moveTo(0, 0); ctx.lineTo(px, py);
+                ctx.stroke();
 
-            // 6 Bio-Pod Nodes
+                ctx.strokeStyle = trimColor;
+                ctx.lineWidth = 3.5;
+                ctx.beginPath();
+                ctx.moveTo(0, 0); ctx.lineTo(px, py);
+                ctx.stroke();
+                ctx.restore();
+            }
+
+            // 6 Bio-Pod Spheres with 3D Spherical Shading
             for (let i = 0; i < 6; i++) {
                 const ang = i * Math.PI / 3;
                 const px = Math.cos(ang) * w * 0.44;
                 const py = Math.sin(ang) * h * 0.44;
                 ctx.save();
                 ctx.translate(px, py);
-                ctx.fillStyle = hullMid;
-                ctx.strokeStyle = hullLight;
-                ctx.lineWidth = 2.5;
+                const podGrad = ctx.createRadialGradient(-w * 0.03, -h * 0.03, 2, 0, 0, w * 0.12);
+                podGrad.addColorStop(0.0, hullLight);
+                podGrad.addColorStop(0.5, hullMid);
+                podGrad.addColorStop(1.0, hullDark);
+                ctx.fillStyle = podGrad;
                 ctx.beginPath();
                 ctx.arc(0, 0, w * 0.12, 0, Math.PI * 2);
                 ctx.fill(); ctx.stroke();
 
                 ctx.fillStyle = trimColor;
                 ctx.beginPath();
-                ctx.arc(0, 0, w * 0.05, 0, Math.PI * 2);
+                ctx.arc(0, 0, w * 0.045, 0, Math.PI * 2);
                 ctx.fill();
                 ctx.restore();
             }
 
-            // Central Bio Dome Body
-            ctx.fillStyle = hullDark;
-            ctx.strokeStyle = hullLight;
-            ctx.lineWidth = 3;
+            // Central Bio-Core Dome (3D Sphere)
+            const domeGrad = ctx.createRadialGradient(-w * 0.08, -h * 0.08, 4, 0, 0, w * 0.26);
+            domeGrad.addColorStop(0.0, hullLight);
+            domeGrad.addColorStop(0.6, hullMid);
+            domeGrad.addColorStop(1.0, hullDark);
+            ctx.fillStyle = domeGrad;
             ctx.beginPath();
-            ctx.arc(0, 0, w * 0.28, 0, Math.PI * 2);
+            ctx.arc(0, 0, w * 0.26, 0, Math.PI * 2);
             ctx.fill(); ctx.stroke();
 
-        } else if (stageThemeIndex >= 5) {
-            // ── STAGE 5+: VOID DESTROYER (X-Wing Star Destroyer) ──
-            // 4 Massive Diagonal Energy Wing Pylons
+        } else if (stageThemeIndex === 5) {
+            // ── STAGE 5: VOID DESTROYER (Violet X-Wing Star Fortress) ──
+            // 4 Massive Diagonal 3D Beveled Wings
             for (let i = 0; i < 4; i++) {
-                const ang = (i * Math.PI / 2) + Math.PI / 4; // 45, 135, 225, 315 deg
+                const ang = (i * Math.PI / 2) + Math.PI / 4;
                 ctx.save();
                 ctx.rotate(ang);
 
-                // Wing Blade
-                ctx.fillStyle = hullMid;
+                // Upper wing bevel (lit)
+                const wGradLit = ctx.createLinearGradient(0, -16, w * 0.62, 0);
+                wGradLit.addColorStop(0.0, hullLight);
+                wGradLit.addColorStop(0.6, hullMid);
+                wGradLit.addColorStop(1.0, hullDark);
+                ctx.fillStyle = wGradLit;
                 ctx.beginPath();
-                ctx.moveTo(0, -14);
+                ctx.moveTo(0, -16);
                 ctx.lineTo(w * 0.58, -6);
                 ctx.lineTo(w * 0.62, 0);
-                ctx.lineTo(w * 0.58, 6);
-                ctx.lineTo(0, 14);
+                ctx.lineTo(0, 0);
                 ctx.closePath();
                 ctx.fill(); ctx.stroke();
 
-                // Wing Energy Crystal Tip
+                // Lower wing bevel (shadow)
+                const wGradShad = ctx.createLinearGradient(0, 16, w * 0.62, 0);
+                wGradShad.addColorStop(0.0, hullDark);
+                wGradShad.addColorStop(0.7, '#08020f');
+                ctx.fillStyle = wGradShad;
+                ctx.beginPath();
+                ctx.moveTo(0, 0);
+                ctx.lineTo(w * 0.62, 0);
+                ctx.lineTo(w * 0.58, 6);
+                ctx.lineTo(0, 16);
+                ctx.closePath();
+                ctx.fill(); ctx.stroke();
+
+                // Wingtip crystal
                 ctx.fillStyle = trimColor;
                 ctx.beginPath();
                 ctx.arc(w * 0.52, 0, 7, 0, Math.PI * 2);
@@ -811,44 +1015,252 @@ class RetroGraphics {
                 ctx.restore();
             }
 
-            // Central Dark Star Body
-            ctx.fillStyle = hullDark;
+            // Central Dark Star Armored Citadel
+            const coreDiscGrad = ctx.createRadialGradient(-w * 0.08, -h * 0.08, 4, 0, 0, w * 0.26);
+            coreDiscGrad.addColorStop(0.0, hullLight);
+            coreDiscGrad.addColorStop(0.7, hullDark);
+            coreDiscGrad.addColorStop(1.0, '#0a0212');
+            ctx.fillStyle = coreDiscGrad;
+            ctx.beginPath();
+            ctx.arc(0, 0, w * 0.26, 0, Math.PI * 2);
+            ctx.fill();
             ctx.strokeStyle = trimColor;
             ctx.lineWidth = 3;
-            ctx.beginPath();
-            ctx.arc(0, 0, w * 0.28, 0, Math.PI * 2);
-            ctx.fill(); ctx.stroke();
+            ctx.stroke();
 
-        } else {
-            // ── STAGE 1: BANDOAGENESIS (Classic Silver Octagon) ──
-            const numSides = 8;
-            for (let i = 0; i < numSides; i++) {
-                const angle = (i * Math.PI * 2) / numSides + Math.PI / numSides;
-                const nextAng = ((i + 1) * Math.PI * 2) / numSides + Math.PI / numSides;
-                ctx.fillStyle = (i % 2 === 0) ? hullLight : (i % 3 === 0 ? hullMid : hullDark);
+        } else if (stageThemeIndex === 6) {
+            // ── STAGE 6: VOLCANIX (Basalt & Obsidian Magma Fortress) ──
+            // Heavy jagged basalt outer armor plates (Hexagonal volcanic crag)
+            const pts = 6;
+            for (let i = 0; i < pts; i++) {
+                const a1 = i * Math.PI / 3;
+                const a2 = (i + 1) * Math.PI / 3;
+                const rOuter = (i % 2 === 0) ? w * 0.52 : w * 0.44;
+                const rNext = ((i + 1) % 2 === 0) ? w * 0.52 : w * 0.44;
+                const p1x = Math.cos(a1) * rOuter;
+                const p1y = Math.sin(a1) * rOuter;
+                const p2x = Math.cos(a2) * rNext;
+                const p2y = Math.sin(a2) * rNext;
+
+                const isLit = Math.cos(((a1 + a2) / 2) + Math.PI * 0.75) > 0;
+                ctx.fillStyle = makeFacetGrad(p1x, p1y, 0, 0, isLit);
                 ctx.beginPath();
                 ctx.moveTo(0, 0);
-                ctx.lineTo(Math.cos(angle) * w * 0.5, Math.sin(angle) * h * 0.5);
-                ctx.lineTo(Math.cos(nextAng) * w * 0.5, Math.sin(nextAng) * h * 0.5);
+                ctx.lineTo(p1x, p1y);
+                ctx.lineTo(p2x, p2y);
                 ctx.closePath();
                 ctx.fill(); ctx.stroke();
             }
 
-            // Inner metallic ring & neon trim
-            ctx.fillStyle = '#101218';
+            // Glowing magma cooling vents (Red / Orange fissures)
+            ctx.strokeStyle = trimColor;
+            ctx.lineWidth = 4;
             ctx.beginPath();
-            ctx.arc(0, 0, w * 0.34, 0, Math.PI * 2);
+            for (let i = 0; i < 6; i++) {
+                const ang = i * Math.PI / 3;
+                ctx.moveTo(Math.cos(ang) * w * 0.18, Math.sin(ang) * h * 0.18);
+                ctx.lineTo(Math.cos(ang) * w * 0.42, Math.sin(ang) * h * 0.42);
+            }
+            ctx.stroke();
+
+            // Central obsidian caldera ring
+            const calderaGrad = ctx.createRadialGradient(-w * 0.05, -h * 0.05, 3, 0, 0, w * 0.22);
+            calderaGrad.addColorStop(0.0, '#4a1e12');
+            calderaGrad.addColorStop(0.7, '#150603');
+            calderaGrad.addColorStop(1.0, '#ff3300');
+            ctx.fillStyle = calderaGrad;
+            ctx.beginPath();
+            ctx.arc(0, 0, w * 0.22, 0, Math.PI * 2);
             ctx.fill(); ctx.stroke();
 
+        } else if (stageThemeIndex === 7) {
+            // ── STAGE 7: POSEIDON LEVIATHAN (Manta-Wing Deep Sea Abyssal Cruiser) ──
+            // Sleek curved organic manta wings with 3D gradient
+            const mantaGrad = ctx.createRadialGradient(-w * 0.1, -h * 0.2, 10, 0, 0, w * 0.58);
+            mantaGrad.addColorStop(0.0, hullLight);
+            mantaGrad.addColorStop(0.5, hullMid);
+            mantaGrad.addColorStop(1.0, hullDark);
+            ctx.fillStyle = mantaGrad;
+
+            ctx.beginPath();
+            ctx.moveTo(0, -h * 0.55); // Streamlined nose
+            ctx.bezierCurveTo(w * 0.25, -h * 0.45, w * 0.6, -h * 0.1, w * 0.58, h * 0.22); // Right wing tip
+            ctx.bezierCurveTo(w * 0.35, h * 0.15, w * 0.18, h * 0.35, w * 0.08, h * 0.52); // Right tail
+            ctx.lineTo(-w * 0.08, h * 0.52); // Center tail cleft
+            ctx.bezierCurveTo(-w * 0.18, h * 0.35, -w * 0.35, h * 0.15, -w * 0.58, h * 0.22); // Left wing tip
+            ctx.bezierCurveTo(-w * 0.6, -h * 0.1, -w * 0.25, -h * 0.45, 0, -h * 0.55); // Left flank to nose
+            ctx.closePath();
+            ctx.fill(); ctx.stroke();
+
+            // Bioluminescent gill lines
             ctx.strokeStyle = trimColor;
             ctx.lineWidth = 2.5;
+            for (let g = 0; g < 3; g++) {
+                const offY = -h * 0.2 + g * 22;
+                ctx.beginPath();
+                ctx.moveTo(-w * 0.32, offY);
+                ctx.quadraticCurveTo(0, offY + 12, w * 0.32, offY);
+                ctx.stroke();
+            }
+
+            // Central abyssal eye socket
+            ctx.fillStyle = hullDark;
             ctx.beginPath();
-            ctx.arc(0, 0, w * 0.34, 0, Math.PI * 2);
+            ctx.ellipse(0, 0, w * 0.2, h * 0.14, 0, 0, Math.PI * 2);
+            ctx.fill(); ctx.stroke();
+
+        } else if (stageThemeIndex === 8) {
+            // ── STAGE 8: OSIRIS APEX (3-Tier Gilded Step Pyramid Fortress) ──
+            // Tier 1 (Base Step - 4 beveled facets)
+            const r1 = w * 0.44;
+            const r2 = w * 0.30;
+            const r3 = w * 0.18;
+
+            // Tier 1 Facets
+            const drawSquareFacet = (outerR, innerR, colorLit, colorDark) => {
+                const corners = [
+                    { x: -outerR, y: -outerR }, { x: outerR, y: -outerR },
+                    { x: outerR, y: outerR },   { x: -outerR, y: outerR }
+                ];
+                const inner = [
+                    { x: -innerR, y: -innerR }, { x: innerR, y: -innerR },
+                    { x: innerR, y: innerR },   { x: -innerR, y: innerR }
+                ];
+                for (let i = 0; i < 4; i++) {
+                    const next = (i + 1) % 4;
+                    ctx.fillStyle = (i === 0 || i === 3) ? colorLit : colorDark;
+                    ctx.beginPath();
+                    ctx.moveTo(corners[i].x, corners[i].y);
+                    ctx.lineTo(corners[next].x, corners[next].y);
+                    ctx.lineTo(inner[next].x, inner[next].y);
+                    ctx.lineTo(inner[i].x, inner[i].y);
+                    ctx.closePath();
+                    ctx.fill(); ctx.stroke();
+                }
+            };
+
+            // Tier 1 (Dark sandstone & gold trim)
+            drawSquareFacet(r1, r2, hullMid, hullDark);
+            // Tier 2 (Polished gold step)
+            drawSquareFacet(r2, r3, hullLight, hullMid);
+
+            // Tier 3: Golden Apex Capstone (Pyramidion)
+            const apexGrad = ctx.createLinearGradient(-r3, -r3, r3, r3);
+            apexGrad.addColorStop(0.0, '#fff5a0');
+            apexGrad.addColorStop(0.5, '#ffd700');
+            apexGrad.addColorStop(1.0, '#8c7010');
+            ctx.fillStyle = apexGrad;
+            ctx.fillRect(-r3, -r3, r3 * 2, r3 * 2);
+            ctx.strokeRect(-r3, -r3, r3 * 2, r3 * 2);
+
+            // Eye of Ra golden bezel
+            ctx.strokeStyle = trimColor;
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.arc(0, 0, w * 0.12, 0, Math.PI * 2);
+            ctx.stroke();
+
+        } else if (stageThemeIndex === 9) {
+            // ── STAGE 9: STRATO ZEPHYR (Swept-Wing White & Cyan Cloud Sovereign) ──
+            // Aerodynamic Supersonic Delta Hull
+            // Left Wing (Lit specular reflection)
+            const deltaLit = ctx.createLinearGradient(-w * 0.55, 0, 0, 0);
+            deltaLit.addColorStop(0.0, '#e8f4fc');
+            deltaLit.addColorStop(0.5, hullLight);
+            deltaLit.addColorStop(1.0, hullMid);
+            ctx.fillStyle = deltaLit;
+            ctx.beginPath();
+            ctx.moveTo(0, -h * 0.54);
+            ctx.lineTo(-w * 0.56, h * 0.36);
+            ctx.lineTo(-w * 0.18, h * 0.22);
+            ctx.lineTo(0, h * 0.3);
+            ctx.closePath();
+            ctx.fill(); ctx.stroke();
+
+            // Right Wing (Shadowed underside)
+            const deltaShad = ctx.createLinearGradient(0, 0, w * 0.55, 0);
+            deltaShad.addColorStop(0.0, hullMid);
+            deltaShad.addColorStop(0.6, hullDark);
+            deltaShad.addColorStop(1.0, '#101622');
+            ctx.fillStyle = deltaShad;
+            ctx.beginPath();
+            ctx.moveTo(0, -h * 0.54);
+            ctx.lineTo(w * 0.56, h * 0.36);
+            ctx.lineTo(w * 0.18, h * 0.22);
+            ctx.lineTo(0, h * 0.3);
+            ctx.closePath();
+            ctx.fill(); ctx.stroke();
+
+            // Forward Wing Canards
+            ctx.fillStyle = trimColor;
+            ctx.beginPath();
+            ctx.moveTo(0, -h * 0.42);
+            ctx.lineTo(-w * 0.32, -h * 0.18);
+            ctx.lineTo(0, -h * 0.22);
+            ctx.lineTo(w * 0.32, -h * 0.18);
+            ctx.closePath();
+            ctx.fill(); ctx.stroke();
+
+            // Central Aero Fuselage Dome
+            const aeroGrad = ctx.createLinearGradient(-w * 0.1, 0, w * 0.1, 0);
+            aeroGrad.addColorStop(0.0, '#ffffff');
+            aeroGrad.addColorStop(0.5, '#b0c4de');
+            aeroGrad.addColorStop(1.0, '#304258');
+            ctx.fillStyle = aeroGrad;
+            ctx.beginPath();
+            ctx.ellipse(0, 0, w * 0.14, h * 0.24, 0, 0, Math.PI * 2);
+            ctx.fill(); ctx.stroke();
+
+        } else if (stageThemeIndex === 10) {
+            // ── STAGE 10: OMEGA GENESIS (Concentric Armored Cyber Citadel) ──
+            // Outer Ring 12-Segment Fortress Wall
+            const segs = 12;
+            for (let i = 0; i < segs; i++) {
+                const a1 = (i * Math.PI * 2) / segs;
+                const a2 = ((i + 1) * Math.PI * 2) / segs;
+                const isLit = Math.cos(((a1 + a2) / 2) + Math.PI * 0.75) > 0;
+                ctx.fillStyle = makeFacetGrad(Math.cos(a1) * w * 0.5, Math.sin(a1) * h * 0.5, 0, 0, isLit);
+
+                ctx.beginPath();
+                ctx.arc(0, 0, w * 0.5, a1, a2);
+                ctx.arc(0, 0, w * 0.36, a2, a1, true);
+                ctx.closePath();
+                ctx.fill(); ctx.stroke();
+            }
+
+            // Middle Armor Ring with High-Tech Circuit Traces
+            const midRingGrad = ctx.createRadialGradient(-w * 0.08, -h * 0.08, 5, 0, 0, w * 0.36);
+            midRingGrad.addColorStop(0.0, hullLight);
+            midRingGrad.addColorStop(0.6, hullMid);
+            midRingGrad.addColorStop(1.0, hullDark);
+            ctx.fillStyle = midRingGrad;
+            ctx.beginPath();
+            ctx.arc(0, 0, w * 0.36, 0, Math.PI * 2);
+            ctx.fill(); ctx.stroke();
+
+            // Cyber Circuit Channels
+            ctx.strokeStyle = trimColor;
+            ctx.lineWidth = 3;
+            for (let i = 0; i < 8; i++) {
+                const ang = (i * Math.PI) / 4;
+                ctx.beginPath();
+                ctx.moveTo(Math.cos(ang) * w * 0.22, Math.sin(ang) * h * 0.22);
+                ctx.lineTo(Math.cos(ang) * w * 0.35, Math.sin(ang) * h * 0.35);
+                ctx.stroke();
+            }
+
+            // Inner Armored Containment Ring
+            ctx.fillStyle = '#0a0a10';
+            ctx.beginPath();
+            ctx.arc(0, 0, w * 0.22, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.strokeStyle = hullLight;
+            ctx.lineWidth = 2;
             ctx.stroke();
         }
 
-        // 3. Draw Gun hatches dynamically at their specific layout positions
-        const hatchRadius = w * 0.06;
+        // 3. Draw Gun hatches with 3D Beveled Turret Rings
+        const hatchRadius = w * 0.058;
         for (let i = 0; i < hatches.length; i++) {
             const hInfo = hatches[i];
             if (!hInfo) continue;
@@ -857,32 +1269,41 @@ class RetroGraphics {
             ctx.translate(hInfo.lx, hInfo.ly);
 
             if (!hInfo.destroyed) {
-                ctx.fillStyle = '#222631';
-                ctx.strokeStyle = hullLight;
+                // 3D Outer Turret Bezel (Top-left lit gradient)
+                const tGrad = ctx.createLinearGradient(-hatchRadius, -hatchRadius, hatchRadius, hatchRadius);
+                tGrad.addColorStop(0.0, '#f0f3fa');
+                tGrad.addColorStop(0.4, '#80899e');
+                tGrad.addColorStop(1.0, '#1a1d26');
+                ctx.fillStyle = tGrad;
+                ctx.strokeStyle = '#0a0c10';
                 ctx.lineWidth = 1.8;
                 ctx.beginPath();
                 ctx.arc(0, 0, hatchRadius, 0, Math.PI * 2);
                 ctx.fill(); ctx.stroke();
 
-                ctx.fillStyle = '#050508';
+                // Recessed Gun Well (Dark)
+                ctx.fillStyle = '#080a0f';
                 ctx.beginPath();
-                ctx.arc(0, 0, hatchRadius * 0.6, 0, Math.PI * 2);
+                ctx.arc(0, 0, hatchRadius * 0.62, 0, Math.PI * 2);
                 ctx.fill();
 
+                // Turret targeting optics / LED indicator
                 ctx.fillStyle = trimColor;
                 ctx.beginPath();
-                ctx.arc(0, 0, 3, 0, Math.PI * 2);
+                ctx.arc(0, 0, 3.2, 0, Math.PI * 2);
                 ctx.fill();
             } else {
-                ctx.fillStyle = '#0a0a0f';
-                ctx.strokeStyle = '#3a3a45';
-                ctx.lineWidth = 2.5;
+                // Destroyed hatch: cratered ruins with scorch marks
+                ctx.fillStyle = '#090a0f';
+                ctx.strokeStyle = '#2b2d38';
+                ctx.lineWidth = 2.4;
                 ctx.beginPath();
                 ctx.arc(0, 0, hatchRadius * 0.9, 0, Math.PI * 2);
                 ctx.fill(); ctx.stroke();
 
-                ctx.strokeStyle = '#111';
-                ctx.lineWidth = 1.0;
+                // Scorch cross
+                ctx.strokeStyle = '#15151c';
+                ctx.lineWidth = 1.5;
                 ctx.beginPath();
                 ctx.moveTo(-hatchRadius * 0.5, -hatchRadius * 0.5);
                 ctx.lineTo(hatchRadius * 0.5, hatchRadius * 0.5);
@@ -893,39 +1314,53 @@ class RetroGraphics {
             ctx.restore();
         }
 
-        // 4. Central core
+        // 4. Central Power Core with Pulsating Multi-layer Radial Shield
         ctx.save();
         const pulse = 0.5 + 0.5 * Math.sin(time * 25);
-        
+
         if (coreHealth <= 0) {
-            ctx.fillStyle = '#0a0a0d';
+            // Extinguished / Destroyed Core Hole
+            ctx.fillStyle = '#05070a';
             ctx.beginPath();
-            ctx.arc(0, 0, w * 0.1, 0, Math.PI * 2);
+            ctx.arc(0, 0, w * 0.11, 0, Math.PI * 2);
             ctx.fill();
         } else if (coreExposed) {
-            ctx.fillStyle = `${coreExposedColor}${0.8 + pulse * 0.2})`;
-            ctx.strokeStyle = `${coreExposedColor}${0.5 + pulse * 0.3})`;
-            ctx.lineWidth = 3;
+            // Exposed Core: Intense glowing reactor (Critical Red/Orange)
+            const expCore = ctx.createRadialGradient(0, 0, 2, 0, 0, w * 0.15);
+            expCore.addColorStop(0.0, '#ffffff');
+            expCore.addColorStop(0.3, `${coreExposedColor}1.0)`);
+            expCore.addColorStop(0.8, `${coreExposedColor}${0.6 + pulse * 0.4})`);
+            expCore.addColorStop(1.0, 'rgba(0,0,0,0)');
+            ctx.fillStyle = expCore;
+            ctx.beginPath();
+            ctx.arc(0, 0, w * 0.15, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Inner oscillating energy ring
+            ctx.strokeStyle = '#ffffff';
+            ctx.lineWidth = 2.2;
+            ctx.beginPath();
+            ctx.arc(0, 0, w * (0.07 + pulse * 0.02), 0, Math.PI * 2);
+            ctx.stroke();
+        } else {
+            // Shield Protected Core: Force field barrier with hexagonal micro-mesh
+            const shieldGrad = ctx.createRadialGradient(0, 0, 2, 0, 0, w * 0.14);
+            shieldGrad.addColorStop(0.0, `${coreProtectedColor}0.95)`);
+            shieldGrad.addColorStop(0.6, `${coreProtectedColor}${0.5 + pulse * 0.3})`);
+            shieldGrad.addColorStop(1.0, `${coreProtectedColor}0.1)`);
+            ctx.fillStyle = shieldGrad;
             ctx.beginPath();
             ctx.arc(0, 0, w * 0.14, 0, Math.PI * 2);
-            ctx.stroke();
-
-            ctx.beginPath();
-            ctx.arc(0, 0, w * 0.1, 0, Math.PI * 2);
             ctx.fill();
-        } else {
-            ctx.fillStyle = `${coreProtectedColor}${0.6 + pulse * 0.2})`;
-            ctx.strokeStyle = `${coreProtectedColor}${0.4 + pulse * 0.2})`;
+
+            ctx.strokeStyle = `${coreProtectedColor}0.9)`;
             ctx.lineWidth = 2;
-            ctx.beginPath();
-            ctx.arc(0, 0, w * 0.13, 0, Math.PI * 2);
             ctx.stroke();
-
-            ctx.beginPath();
-            ctx.arc(0, 0, w * 0.1, 0, Math.PI * 2);
-            ctx.fill();
         }
         ctx.restore();
+
+        ctx.restore();
+    }
 
         ctx.restore();
     }
