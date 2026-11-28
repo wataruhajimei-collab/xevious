@@ -31,6 +31,8 @@ class GameMap {
     }
 
     generateMap(stage = 1) {
+        // Save previous pattern for seamless textured transition between stages
+        this.prevGrassPattern = this.grassPattern;
         this.grassPattern = null; // Invalidate textures for theme re-build
         // ステージに応じたマップテーマを設定
         let s = stage;
@@ -46,7 +48,12 @@ class GameMap {
         }
         
         if (this.stageTheme && this.stageTheme.grassColor) {
-            if (stage > 1) { this.prevStageTheme = Object.assign({}, this.stageTheme); } else { this.prevStageTheme = null; }
+            if (stage > 1) { 
+                this.prevStageTheme = Object.assign({}, this.stageTheme); 
+            } else { 
+                this.prevStageTheme = null; 
+                this.prevGrassPattern = null;
+            }
         }
 
         if (s <= 1) {
@@ -472,44 +479,48 @@ class GameMap {
             ctx.fillRect(0, 0, this.width, this.height);
         }
 
-        // 前のステージからの滑らかなトランジション
-        // loopStage直後、画面上端は this.mapLength - this.height (6700) になります。
-        // これより下(Y > 6700)は以前の景色のままとし、上にスクロールするにつれて新しい景色が降りてくるようにします。
+        // 前のステージからのテクスチャ付きトランジション（ベタ塗り排除）
         if (this.prevStageTheme) {
-            const transEndY = this.mapLength - this.height; // 境界線 (6700)
-            const transStartY = transEndY - 600; // 600pxのグラデーション幅
-            
-            // 境界線より下 (Y > 6700) は完全に前のステージの色
+            const transEndY = this.mapLength - this.height; // 境界線
+            const transStartY = transEndY - 600; // 600px幅のテクスチャクロスフェード
+            const prevPattern = this.prevGrassPattern || this.grassPattern;
+
+            // 境界線より下は完全に前のステージのテクスチャ
             if (screenYEnd > transEndY) {
                 const drawY1 = Math.max(0, transEndY - scrollY);
                 const drawY2 = this.height;
                 
-                ctx.fillStyle = this.prevStageTheme.grassColor;
-                ctx.fillRect(0, drawY1, this.width, drawY2 - drawY1);
-                
-                if (this.prevStageTheme.skyTint) {
-                    ctx.fillStyle = this.prevStageTheme.skyTint;
-                    ctx.fillRect(0, drawY1, this.width, drawY2 - drawY1);
-                }
+                ctx.save();
+                ctx.translate(0, patternOffsetY);
+                ctx.fillStyle = prevPattern || this.prevStageTheme.grassColor;
+                ctx.fillRect(0, drawY1 - patternOffsetY, this.width, (drawY2 - drawY1) + 16);
+                ctx.restore();
             }
             
-            // 境界線付近 (Y = 6100 〜 6700) のグラデーション領域 (境界線をぼかす)
+            // 境界線付近は、テクスチャ同士を滑らかにクロスフェード（アルファブレンド）
             if (screenYStart < transEndY && screenYEnd > transStartY) {
                 const drawY1 = Math.max(0, transStartY - scrollY);
                 const drawY2 = Math.min(this.height, transEndY - scrollY);
+                const overlapH = drawY2 - drawY1;
                 
-                const grad = ctx.createLinearGradient(0, transStartY - scrollY, 0, transEndY - scrollY);
-                grad.addColorStop(0.0, T.grassColor);
-                grad.addColorStop(1.0, this.prevStageTheme.grassColor);
-                ctx.fillStyle = grad;
-                ctx.fillRect(0, drawY1, this.width, drawY2 - drawY1);
-                
-                if (this.prevStageTheme.skyTint || T.skyTint) {
-                    const tintGrad = ctx.createLinearGradient(0, transStartY - scrollY, 0, transEndY - scrollY);
-                    tintGrad.addColorStop(0.0, T.skyTint || 'rgba(0,0,0,0)');
-                    tintGrad.addColorStop(1.0, this.prevStageTheme.skyTint || 'rgba(0,0,0,0)');
-                    ctx.fillStyle = tintGrad;
-                    ctx.fillRect(0, drawY1, this.width, drawY2 - drawY1);
+                if (overlapH > 0 && prevPattern) {
+                    ctx.save();
+                    for (let stepY = drawY1; stepY < drawY2; stepY += 24) {
+                        const stepH = Math.min(24, drawY2 - stepY);
+                        const worldY = scrollY + stepY;
+                        const progress = Math.max(0, Math.min(1, (worldY - transStartY) / 600));
+                        
+                        ctx.save();
+                        ctx.globalAlpha = progress;
+                        ctx.beginPath();
+                        ctx.rect(0, stepY, this.width, stepH);
+                        ctx.clip();
+                        ctx.translate(0, patternOffsetY);
+                        ctx.fillStyle = prevPattern;
+                        ctx.fillRect(0, stepY - patternOffsetY, this.width, stepH + 16);
+                        ctx.restore();
+                    }
+                    ctx.restore();
                 }
             }
         }
@@ -540,26 +551,48 @@ class GameMap {
             ctx.fillRect(0, drawY2 - 3, this.width, 3);
         }
 
-        // 草地→砂漠 トランジション
+        // 草地→砂漠のテクスチャクロスフェード（ベタ塗りを完全排除）
         if (dY1 - fadeLen < screenYEnd && dY1 > screenYStart) {
-            const startY = dY1 - fadeLen - scrollY;
-            const endY = dY1 - scrollY;
-            const grad = ctx.createLinearGradient(0, startY, 0, endY);
-            grad.addColorStop(0.0, T.grassColor);
-            grad.addColorStop(1.0, T.sandColor);
-            ctx.fillStyle = grad;
-            ctx.fillRect(0, Math.max(0, startY), this.width, Math.min(this.height, endY) - Math.max(0, startY));
+            const startY = Math.max(0, dY1 - fadeLen - scrollY);
+            const endY = Math.min(this.height, dY1 - scrollY);
+            if (endY > startY) {
+                for (let sy = startY; sy < endY; sy += 24) {
+                    const sh = Math.min(24, endY - sy);
+                    const worldY = scrollY + sy;
+                    const progress = Math.max(0, Math.min(1, (worldY - (dY1 - fadeLen)) / fadeLen));
+                    ctx.save();
+                    ctx.globalAlpha = progress;
+                    ctx.beginPath();
+                    ctx.rect(0, sy, this.width, sh);
+                    ctx.clip();
+                    ctx.translate(0, patternOffsetY);
+                    ctx.fillStyle = this.sandPattern || T.sandColor;
+                    ctx.fillRect(0, sy - patternOffsetY, this.width, sh + 16);
+                    ctx.restore();
+                }
+            }
         }
 
-        // 砂漠→草地 トランジション
+        // 砂漠→草地のテクスチャクロスフェード（ベタ塗りを完全排除）
         if (dY2 < screenYEnd && dY2 + fadeLen > screenYStart) {
-            const startY = dY2 - scrollY;
-            const endY = dY2 + fadeLen - scrollY;
-            const grad = ctx.createLinearGradient(0, startY, 0, endY);
-            grad.addColorStop(0.0, T.sandColor);
-            grad.addColorStop(1.0, T.grassColor);
-            ctx.fillStyle = grad;
-            ctx.fillRect(0, Math.max(0, startY), this.width, Math.min(this.height, endY) - Math.max(0, startY));
+            const startY = Math.max(0, dY2 - scrollY);
+            const endY = Math.min(this.height, dY2 + fadeLen - scrollY);
+            if (endY > startY) {
+                for (let sy = startY; sy < endY; sy += 24) {
+                    const sh = Math.min(24, endY - sy);
+                    const worldY = scrollY + sy;
+                    const progress = Math.max(0, Math.min(1, (worldY - dY2) / fadeLen));
+                    ctx.save();
+                    ctx.globalAlpha = 1.0 - progress;
+                    ctx.beginPath();
+                    ctx.rect(0, sy, this.width, sh);
+                    ctx.clip();
+                    ctx.translate(0, patternOffsetY);
+                    ctx.fillStyle = this.sandPattern || T.sandColor;
+                    ctx.fillRect(0, sy - patternOffsetY, this.width, sh + 16);
+                    ctx.restore();
+                }
+            }
         }
 
         // 3. 地形は単色ベース（シンプルで軽量）
