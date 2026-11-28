@@ -50,7 +50,6 @@ class GameMap {
 
         if (s <= 1) {
             // STAGE 1: 南アメリカ (ナスカ・アマゾン)
-            // 緑の草原ベース + 中央にナスカ砂漠帯 + 本物ゼビウスのモコモコ樹木
             Object.assign(this.stageTheme, {
                 grassColor: '#589b25', grassPatch: '#386b16',
                 sandColor: '#d4ae6e', sandRipple: '#b08848',
@@ -63,119 +62,119 @@ class GameMap {
             });
             this.desertStartY = 2000; this.desertEndY = 5800; // 砂漠地帯
         } else if (s === 2) {
-            // STAGE 2: 中東・サハラ砂漠
-            // 全面がどこまでも続く広大な黄金の砂漠！+ オアシス池とナツメヤシ(Palm)
+            // STAGE 2: サハラ砂漠 (エジプト・古代太陽神話)
             Object.assign(this.stageTheme, {
-                grassColor: '#e0b85c', grassPatch: '#c49638', // 全面砂漠ベース
+                grassColor: '#e0b85c', grassPatch: '#c49638',
                 sandColor: '#e0b85c', sandRipple: '#c49638',
                 riverColor: '#2868a8', riverHighlight: '#3c8cd8',
-                skyTint: 'rgba(220, 140, 30, 0.15)', // 砂漠の陽炎・熱気
-                treeType: 'palm', // ヤシの木
-                hasNazca: false,
+                skyTint: 'rgba(220, 140, 30, 0.15)',
+                treeType: 'palm',
+                hasNazca: true,
+                nazcaColor: 'rgba(120, 75, 20, 0.55)',
                 stageName: 'STAGE 2: SAHARA DESERT'
             });
-            this.desertStartY = -9999; this.desertEndY = -9999; // ベース自体が砂漠のため二重描画を排除
+            this.desertStartY = -9999; this.desertEndY = -9999;
         } else if (s === 3) {
-            // STAGE 3: ヨーロッパ・シベリア雪原
-            // 一面銀世界の白銀・青白い雪原！+ 雪を厚くかぶったモミの木(Snow Pine) + 凍てつく氷河河川
+            // STAGE 3: シベリア雪原 (ルーン・氷晶魔方陣)
             Object.assign(this.stageTheme, {
-                grassColor: '#e8f2f8', grassPatch: '#c4d8e8', // 全面純白・雪原ベース
+                grassColor: '#e8f2f8', grassPatch: '#c4d8e8',
                 sandColor: '#d8e6f0', sandRipple: '#b8cedf',
                 riverColor: '#1e4870', riverHighlight: '#4080b0',
-                skyTint: 'rgba(140, 190, 240, 0.20)', // 極北の冷気
-                treeType: 'snow_pine', // 雪松
-                hasNazca: false,
+                skyTint: 'rgba(140, 190, 240, 0.20)',
+                treeType: 'snow_pine',
+                hasNazca: true,
+                nazcaColor: 'rgba(60, 130, 220, 0.60)',
                 stageName: 'STAGE 3: SIBERIA SNOW'
             });
-            this.desertStartY = -9999; this.desertEndY = -9999; // 砂漠なし
+            this.desertStartY = -9999; this.desertEndY = -9999;
         } else if (s === 4) {
-            // STAGE 4: 東南アジア・熱帯雨林ジャングル
-            // 鬱蒼とした濃い熱帯緑！+ 巨大な熱帯巨木キャノピー + 熱帯マングローブ泥河
+            // STAGE 4: 太古密林 (マヤ・インカ石刻線画)
             Object.assign(this.stageTheme, {
-                grassColor: '#0e420c', grassPatch: '#062604', // 濃密な深緑ジャングルベース
+                grassColor: '#0e420c', grassPatch: '#062604',
                 sandColor: '#224818', sandRipple: '#14300e',
                 riverColor: '#183828', riverHighlight: '#22583e',
-                skyTint: 'rgba(0, 40, 10, 0.22)', // 湿潤な熱帯雨林の霧
-                treeType: 'jungle', // 巨木ジャングル
-                hasNazca: false,
+                skyTint: 'rgba(0, 40, 10, 0.22)',
+                treeType: 'jungle',
+                hasNazca: true,
+                nazcaColor: 'rgba(80, 240, 100, 0.55)',
                 stageName: 'STAGE 4: JUNGLE'
             });
-            this.desertStartY = -9999; this.desertEndY = -9999; // 砂漠なし
+            this.desertStartY = -9999; this.desertEndY = -9999;
         } else if (s === 5) {
-            // STAGE 5: サイバー・ナイトシティ
-            // 暗黒都市アスファルト＆ネオングリッド！+ 発光バイオタワー + 紫のエネルギー河
+            // STAGE 5: サイバー・ナイトシティ (電子基板・光回路トレース)
             Object.assign(this.stageTheme, {
-                grassColor: '#0c1018', grassPatch: '#182030', // メタリック・アスファルト基盤
+                grassColor: '#0c1018', grassPatch: '#182030',
                 sandColor: '#181226', sandRipple: '#2a1a40',
                 riverColor: '#2a0850', riverHighlight: '#5e0aa8',
-                skyTint: 'rgba(20, 0, 50, 0.45)', // ネオンの夜空
-                treeType: 'cyber', // ネオン樹
-                hasNazca: false,
+                skyTint: 'rgba(20, 0, 50, 0.45)',
+                treeType: 'cyber',
+                hasNazca: true,
+                nazcaColor: 'rgba(255, 0, 130, 0.65)',
                 stageName: 'STAGE 5: CYBER NIGHT'
             });
             this.desertStartY = -9999; this.desertEndY = -9999;
         } else if (s === 6) {
-            // STAGE 6: 火山・溶岩地帯 (Magma Caldera)
-            // 漆黒の玄武岩・溶岩石 + 脈打つ赤熱マグマ河 + 炭化樹
+            // STAGE 6: 溶岩カルデラ (マグマ亀裂・火龍の紋章)
             Object.assign(this.stageTheme, {
                 grassColor: '#1c1412', grassPatch: '#381610',
                 sandColor: '#301814', sandRipple: '#482018',
-                riverColor: '#d63412', riverHighlight: '#ff8820', // 灼熱の溶岩河
+                riverColor: '#d63412', riverHighlight: '#ff8820',
                 skyTint: 'rgba(180, 40, 10, 0.22)',
-                treeType: 'volcanic', // 炭化樹・溶岩柱
-                hasNazca: false,
+                treeType: 'volcanic',
+                hasNazca: true,
+                nazcaColor: 'rgba(255, 100, 20, 0.65)',
                 stageName: 'STAGE 6: MAGMA CALDERA'
             });
             this.desertStartY = -9999; this.desertEndY = -9999;
         } else if (s === 7) {
-            // STAGE 7: 深海・海底神殿 (Abyssal Trench)
-            // 紺碧の深海ブルー砂地 + 古代の蒼光る海溝 + 巨大サンゴ樹
+            // STAGE 7: 深海海溝 (発光海流・古代深海生物紋様)
             Object.assign(this.stageTheme, {
                 grassColor: '#081a2e', grassPatch: '#0d2844',
                 sandColor: '#0f3256', sandRipple: '#164878',
-                riverColor: '#040d1a', riverHighlight: '#0a88aa', // 深海の超海溝
+                riverColor: '#040d1a', riverHighlight: '#0a88aa',
                 skyTint: 'rgba(0, 80, 140, 0.26)',
-                treeType: 'coral', // 深海サンゴ樹
-                hasNazca: false,
+                treeType: 'coral',
+                hasNazca: true,
+                nazcaColor: 'rgba(0, 255, 230, 0.65)',
                 stageName: 'STAGE 7: ABYSSAL TRENCH'
             });
             this.desertStartY = -9999; this.desertEndY = -9999;
         } else if (s === 8) {
-            // STAGE 8: 黄金古代遺跡 (Gilded Necropolis)
-            // 白大理石の石畳・黄金スラブ + 聖なるオリーブ古樹 + 黄金の神殿水路
+            // STAGE 8: 黄金古代遺跡 (ホルスの目・アンク・黄金象形文字)
             Object.assign(this.stageTheme, {
-                grassColor: '#d8c494', grassPatch: '#bfa46e', // 黄金の大理石石畳
+                grassColor: '#d8c494', grassPatch: '#bfa46e',
                 sandColor: '#f2e8cc', sandRipple: '#dfcf9f',
                 riverColor: '#185068', riverHighlight: '#40a0b8',
-                skyTint: 'rgba(230, 200, 100, 0.16)', // 神聖な金光
-                treeType: 'olive_ruin', // 古代オリーブ樹・装飾柱
-                hasNazca: false,
+                skyTint: 'rgba(230, 200, 100, 0.16)',
+                treeType: 'olive_ruin',
+                hasNazca: true,
+                nazcaColor: 'rgba(170, 130, 25, 0.65)',
                 stageName: 'STAGE 8: GILDED NECROPOLIS'
             });
             this.desertStartY = -9999; this.desertEndY = -9999;
         } else if (s === 9) {
-            // STAGE 9: 浮遊天空島・雲海 (Sky Sanctuary)
-            // 白く輝く立体雲海ベース + 浮遊空中庭園 + 天空樹
+            // STAGE 9: 浮遊天空島・雲海 (風と翼・天馬ペガサス紋章)
             Object.assign(this.stageTheme, {
-                grassColor: '#e4f4fc', grassPatch: '#bce4f8', // 雲海テクスチャ
+                grassColor: '#e4f4fc', grassPatch: '#bce4f8',
                 sandColor: '#d0ecfa', sandRipple: '#a4dcf6',
-                riverColor: '#2888d8', riverHighlight: '#68c8ff', // 空中流れる光の河
+                riverColor: '#2888d8', riverHighlight: '#68c8ff',
                 skyTint: 'rgba(100, 200, 255, 0.18)',
-                treeType: 'sky_tree', // 天空樹
-                hasNazca: false,
+                treeType: 'sky_tree',
+                hasNazca: true,
+                nazcaColor: 'rgba(30, 130, 220, 0.55)',
                 stageName: 'STAGE 9: SKY SANCTUARY'
             });
             this.desertStartY = -9999; this.desertEndY = -9999;
         } else {
-            // STAGE 10: 最終防衛中枢・機械惑星 (Xevious Core Hive)
-            // ゼビウス中枢メカニカル・回路基板 + エネルギー伝送路 + サイバー冷却タワー
+            // STAGE 10: 最終防衛中枢・機械惑星 (ゼビウス・オメガ紋章・ヘキサコア)
             Object.assign(this.stageTheme, {
-                grassColor: '#12161f', grassPatch: '#1c2434', // 高密度の回路基板
+                grassColor: '#12161f', grassPatch: '#1c2434',
                 sandColor: '#1a1f2c', sandRipple: '#283246',
-                riverColor: '#00ffee', riverHighlight: '#ffffff', // プラズマ導光路
+                riverColor: '#00ffee', riverHighlight: '#ffffff',
                 skyTint: 'rgba(0, 255, 230, 0.14)',
-                treeType: 'hive_core', // 冷却ポッド・中枢パイプ
-                hasNazca: false,
+                treeType: 'hive_core',
+                hasNazca: true,
+                nazcaColor: 'rgba(0, 255, 200, 0.70)',
                 stageName: 'STAGE 10: XEVIOUS CORE HIVE'
             });
             this.desertStartY = -9999; this.desertEndY = -9999;
@@ -305,23 +304,125 @@ class GameMap {
         }
         this.groundEnemySpawns.sort((a, b) => b.y - a.y);
 
-        // 5. ナスカ線画 (様々なキャラクターを追加)
-        this.nazcaDrawings = [
-            { type: 'spiral', x: 130, y: 1200 },
-            { type: 'squid', x: 320, y: 1800, scale: 1.2 },
-            { type: 'dog', x: 120, y: 2400, scale: 1.1 },
-            { type: 'runway', x: 230, y: 3000, points: [{x: -80, y: -90}, {x: 80, y: -90}, {x: 120, y: 90}, {x: -120, y: 90}] },
-            { type: 'tree', x: 340, y: 3500, scale: 1.3 },
-            { type: 'star', x: 120, y: 4000, scale: 1.5 },
-            { type: 'moon', x: 340, y: 4500, scale: 1.3 },
-            { type: 'monkey', x: 140, y: 5100, scale: 1.2 },
-            { type: 'hummingbird', x: 280, y: 5700, scale: 0.95 },
-            { type: 'octopus', x: 150, y: 6200, scale: 1.2 },
-            { type: 'ufo', x: 300, y: 6300, scale: 1.4 },
-            { type: 'condor', x: 220, y: 6400, scale: 1.4 },
-            { type: 'spider', x: 130, y: 6550, scale: 0.85 },
-            { type: 'whale', x: 280, y: 6600, scale: 1.2 }
-        ];
+        // 5. ステージ別の専用地上絵（各面のテーマに即した象徴的な地上絵を生成）
+        if (s <= 1) {
+            // STAGE 1: 南米ナスカ（コンドル・ハチドリ・クモ・サル・滑走路など原作忠実＋ナスカ地上絵）
+            this.nazcaDrawings = [
+                { type: 'spiral', x: 130, y: 1200 },
+                { type: 'squid', x: 320, y: 1800, scale: 1.2 },
+                { type: 'dog', x: 120, y: 2400, scale: 1.1 },
+                { type: 'runway', x: 230, y: 3000, points: [{x: -80, y: -90}, {x: 80, y: -90}, {x: 120, y: 90}, {x: -120, y: 90}] },
+                { type: 'tree', x: 340, y: 3500, scale: 1.3 },
+                { type: 'star', x: 120, y: 4000, scale: 1.5 },
+                { type: 'moon', x: 340, y: 4500, scale: 1.3 },
+                { type: 'monkey', x: 140, y: 5100, scale: 1.2 },
+                { type: 'hummingbird', x: 280, y: 5700, scale: 0.95 },
+                { type: 'octopus', x: 150, y: 6200, scale: 1.2 },
+                { type: 'ufo', x: 300, y: 6300, scale: 1.4 },
+                { type: 'condor', x: 220, y: 6400, scale: 1.4 },
+                { type: 'spider', x: 130, y: 6550, scale: 0.85 },
+                { type: 'whale', x: 280, y: 6600, scale: 1.2 }
+            ];
+        } else if (s === 2) {
+            // STAGE 2: 黄金砂漠（ピラミッド・スフィンクス・黄金のサソリ・太陽神ラー）
+            this.nazcaDrawings = [
+                { type: 'sun_ra', x: 220, y: 1400, scale: 1.3 },
+                { type: 'scorpion', x: 120, y: 2200, scale: 1.2 },
+                { type: 'pyramid_geo', x: 320, y: 3000, scale: 1.4 },
+                { type: 'scarab', x: 140, y: 3800, scale: 1.2 },
+                { type: 'ankh', x: 300, y: 4600, scale: 1.3 },
+                { type: 'sphinx_geo', x: 130, y: 5400, scale: 1.3 },
+                { type: 'sun_ra', x: 310, y: 6200, scale: 1.2 }
+            ];
+        } else if (s === 3) {
+            // STAGE 3: 極寒雪原（氷晶スノーフレーク・ルーン魔方陣・マンモス）
+            this.nazcaDrawings = [
+                { type: 'snowflake', x: 130, y: 1300, scale: 1.4 },
+                { type: 'ice_rune', x: 320, y: 2100, scale: 1.3 },
+                { type: 'mammoth', x: 140, y: 2900, scale: 1.2 },
+                { type: 'snowflake', x: 300, y: 3700, scale: 1.5 },
+                { type: 'frost_dragon', x: 220, y: 4600, scale: 1.3 },
+                { type: 'ice_rune', x: 130, y: 5400, scale: 1.4 },
+                { type: 'snowflake', x: 310, y: 6200, scale: 1.3 }
+            ];
+        } else if (s === 4) {
+            // STAGE 4: 太古密林（マヤの蛇羽神ケツァルコアトル・ジャガー・古代トーテム）
+            this.nazcaDrawings = [
+                { type: 'feathered_serpent', x: 230, y: 1400, scale: 1.4 },
+                { type: 'jaguar', x: 120, y: 2200, scale: 1.2 },
+                { type: 'maya_totem', x: 330, y: 3100, scale: 1.3 },
+                { type: 'jungle_lizard', x: 140, y: 4000, scale: 1.2 },
+                { type: 'feathered_serpent', x: 310, y: 4900, scale: 1.3 },
+                { type: 'maya_totem', x: 130, y: 5800, scale: 1.4 },
+                { type: 'jaguar', x: 280, y: 6400, scale: 1.2 }
+            ];
+        } else if (s === 5) {
+            // STAGE 5: 宵闇サイバー（電脳マイクロチップ・光サーキット・デジタルグリッド）
+            this.nazcaDrawings = [
+                { type: 'cpu_chip', x: 220, y: 1300, scale: 1.4 },
+                { type: 'circuit_tree', x: 120, y: 2100, scale: 1.3 },
+                { type: 'cyber_reticle', x: 320, y: 3000, scale: 1.4 },
+                { type: 'cpu_chip', x: 140, y: 3900, scale: 1.3 },
+                { type: 'circuit_tree', x: 310, y: 4800, scale: 1.4 },
+                { type: 'cyber_reticle', x: 130, y: 5600, scale: 1.3 },
+                { type: 'cpu_chip', x: 300, y: 6300, scale: 1.4 }
+            ];
+        } else if (s === 6) {
+            // STAGE 6: 溶岩カルデラ（火龍フェニックス・マグマ亀裂眼・溶岩スパイラル）
+            this.nazcaDrawings = [
+                { type: 'phoenix', x: 230, y: 1400, scale: 1.4 },
+                { type: 'magma_eye', x: 120, y: 2300, scale: 1.3 },
+                { type: 'volcano_crack', x: 320, y: 3200, scale: 1.5 },
+                { type: 'phoenix', x: 140, y: 4100, scale: 1.3 },
+                { type: 'magma_eye', x: 300, y: 5000, scale: 1.4 },
+                { type: 'volcano_crack', x: 130, y: 5800, scale: 1.4 },
+                { type: 'phoenix', x: 280, y: 6400, scale: 1.3 }
+            ];
+        } else if (s === 7) {
+            // STAGE 7: 深海海溝（古代クジラ・オウムガイ・発光クラゲ・巨大アンモナイト）
+            this.nazcaDrawings = [
+                { type: 'ammonite', x: 130, y: 1400, scale: 1.3 },
+                { type: 'deep_manta', x: 320, y: 2200, scale: 1.4 },
+                { type: 'jellyfish', x: 140, y: 3100, scale: 1.3 },
+                { type: 'ammonite', x: 300, y: 4000, scale: 1.4 },
+                { type: 'deep_manta', x: 120, y: 4900, scale: 1.3 },
+                { type: 'jellyfish', x: 320, y: 5700, scale: 1.3 },
+                { type: 'ammonite', x: 210, y: 6300, scale: 1.4 }
+            ];
+        } else if (s === 8) {
+            // STAGE 8: 黄金古代遺跡（ホルスの目・アンク十字・黄金スカラベ・ファラオ冠）
+            this.nazcaDrawings = [
+                { type: 'eye_of_horus', x: 220, y: 1300, scale: 1.4 },
+                { type: 'ankh', x: 120, y: 2200, scale: 1.4 },
+                { type: 'winged_sun', x: 320, y: 3100, scale: 1.4 },
+                { type: 'eye_of_horus', x: 140, y: 4000, scale: 1.3 },
+                { type: 'ankh', x: 300, y: 4900, scale: 1.3 },
+                { type: 'winged_sun', x: 130, y: 5700, scale: 1.4 },
+                { type: 'eye_of_horus', x: 310, y: 6300, scale: 1.4 }
+            ];
+        } else if (s === 9) {
+            // STAGE 9: 浮遊天空島（天馬ペガサス・天使の翼・気流コンパス・天空の星）
+            this.nazcaDrawings = [
+                { type: 'pegasus', x: 230, y: 1400, scale: 1.4 },
+                { type: 'sky_wings', x: 120, y: 2200, scale: 1.4 },
+                { type: 'wind_compass', x: 320, y: 3100, scale: 1.3 },
+                { type: 'pegasus', x: 140, y: 4000, scale: 1.3 },
+                { type: 'sky_wings', x: 300, y: 4900, scale: 1.4 },
+                { type: 'wind_compass', x: 130, y: 5700, scale: 1.4 },
+                { type: 'pegasus', x: 280, y: 6400, scale: 1.3 }
+            ];
+        } else {
+            // STAGE 10: ゼビウス防衛中枢（ゼビウス超文明紋章・オメガシタデル・ヘキサグリッド）
+            this.nazcaDrawings = [
+                { type: 'xevious_emblem', x: 220, y: 1300, scale: 1.5 },
+                { type: 'hexa_circuit', x: 120, y: 2100, scale: 1.4 },
+                { type: 'omega_glyph', x: 320, y: 3000, scale: 1.5 },
+                { type: 'xevious_emblem', x: 140, y: 3900, scale: 1.4 },
+                { type: 'hexa_circuit', x: 310, y: 4800, scale: 1.4 },
+                { type: 'omega_glyph', x: 130, y: 5600, scale: 1.5 },
+                { type: 'xevious_emblem', x: 280, y: 6300, scale: 1.5 }
+            ];
+        }
 
         // 位置調整: 川と重ならないように地上絵をシフト
         this.nazcaDrawings.forEach(d => {
@@ -1172,6 +1273,546 @@ class GameMap {
                     ctx.lineTo(drawX - 60 * d.scale, drawY + 20 * d.scale);
                     ctx.moveTo(drawX + 10 * d.scale, drawY + 13 * d.scale);
                     ctx.lineTo(drawX - 10 * d.scale, drawY + 30 * d.scale);
+                    ctx.stroke();
+                }
+                // --- STAGE 2: DESERT GEOGLYPHS ---
+                else if (d.type === 'sun_ra') {
+                    // 太陽神ラーの光輪地上絵
+                    const r = 24 * d.scale;
+                    ctx.beginPath();
+                    ctx.arc(drawX, drawY, r, 0, Math.PI * 2);
+                    ctx.moveTo(drawX + r * 0.5, drawY);
+                    ctx.arc(drawX, drawY, r * 0.5, 0, Math.PI * 2);
+                    // 12本の放射線
+                    for (let a = 0; a < 12; a++) {
+                        const ang = a * Math.PI / 6;
+                        const p1x = drawX + Math.cos(ang) * (r + 4);
+                        const p1y = drawY + Math.sin(ang) * (r + 4);
+                        const p2x = drawX + Math.cos(ang) * (r + (a % 2 === 0 ? 22 : 12) * d.scale);
+                        const p2y = drawY + Math.sin(ang) * (r + (a % 2 === 0 ? 22 : 12) * d.scale);
+                        ctx.moveTo(p1x, p1y);
+                        ctx.lineTo(p2x, p2y);
+                    }
+                    ctx.stroke();
+                }
+                else if (d.type === 'scorpion') {
+                    // 黄金のサソリ地上絵
+                    const s = d.scale;
+                    ctx.beginPath();
+                    // 胴体
+                    ctx.ellipse(drawX, drawY, 14 * s, 22 * s, 0, 0, Math.PI * 2);
+                    // 鋏 (両腕)
+                    ctx.moveTo(drawX - 8 * s, drawY - 18 * s);
+                    ctx.lineTo(drawX - 25 * s, drawY - 32 * s);
+                    ctx.lineTo(drawX - 35 * s, drawY - 24 * s);
+                    ctx.moveTo(drawX - 25 * s, drawY - 32 * s);
+                    ctx.lineTo(drawX - 20 * s, drawY - 42 * s);
+                    ctx.moveTo(drawX + 8 * s, drawY - 18 * s);
+                    ctx.lineTo(drawX + 25 * s, drawY - 32 * s);
+                    ctx.lineTo(drawX + 35 * s, drawY - 24 * s);
+                    ctx.moveTo(drawX + 25 * s, drawY - 32 * s);
+                    ctx.lineTo(drawX + 20 * s, drawY - 42 * s);
+                    // 尾と毒針（螺旋状）
+                    ctx.moveTo(drawX, drawY + 22 * s);
+                    ctx.quadraticCurveTo(drawX - 22 * s, drawY + 45 * s, drawX, drawY + 58 * s);
+                    ctx.quadraticCurveTo(drawX + 24 * s, drawY + 52 * s, drawX + 16 * s, drawY + 34 * s);
+                    // 脚
+                    for (let l = 0; l < 4; l++) {
+                        const ly = drawY - 8 * s + l * 8 * s;
+                        ctx.moveTo(drawX - 12 * s, ly);
+                        ctx.lineTo(drawX - 30 * s, ly + 6 * s);
+                        ctx.moveTo(drawX + 12 * s, ly);
+                        ctx.lineTo(drawX + 30 * s, ly + 6 * s);
+                    }
+                    ctx.stroke();
+                }
+                else if (d.type === 'pyramid_geo') {
+                    // ピラミッド上空投影幾何学図形
+                    const s = d.scale * 36;
+                    ctx.beginPath();
+                    // 四角形ベース
+                    ctx.rect(drawX - s, drawY - s, s * 2, s * 2);
+                    // 頂点対角線
+                    ctx.moveTo(drawX - s, drawY - s); ctx.lineTo(drawX + s, drawY + s);
+                    ctx.moveTo(drawX + s, drawY - s); ctx.lineTo(drawX - s, drawY + s);
+                    // 内接同心四角
+                    ctx.rect(drawX - s * 0.45, drawY - s * 0.45, s * 0.9, s * 0.9);
+                    ctx.stroke();
+                }
+                else if (d.type === 'scarab') {
+                    // スカラベ（聖甲虫）地上絵
+                    const s = d.scale;
+                    ctx.beginPath();
+                    ctx.arc(drawX, drawY, 18 * s, 0, Math.PI * 2);
+                    ctx.moveTo(drawX, drawY - 18 * s); ctx.lineTo(drawX, drawY + 18 * s);
+                    ctx.moveTo(drawX - 18 * s, drawY); ctx.lineTo(drawX + 18 * s, drawY);
+                    // 太陽球
+                    ctx.moveTo(drawX + 8 * s, drawY - 28 * s);
+                    ctx.arc(drawX, drawY - 28 * s, 8 * s, 0, Math.PI * 2);
+                    // 脚
+                    for (let a = -1; a <= 1; a += 2) {
+                        ctx.moveTo(drawX + a * 16 * s, drawY - 10 * s);
+                        ctx.lineTo(drawX + a * 30 * s, drawY - 22 * s);
+                        ctx.moveTo(drawX + a * 18 * s, drawY);
+                        ctx.lineTo(drawX + a * 34 * s, drawY);
+                        ctx.moveTo(drawX + a * 16 * s, drawY + 10 * s);
+                        ctx.lineTo(drawX + a * 30 * s, drawY + 22 * s);
+                    }
+                    ctx.stroke();
+                }
+                else if (d.type === 'sphinx_geo') {
+                    // スフィンクス横貌の地上絵
+                    const s = d.scale;
+                    ctx.beginPath();
+                    ctx.moveTo(drawX - 40 * s, drawY + 20 * s);
+                    ctx.lineTo(drawX + 30 * s, drawY + 20 * s); // 前足
+                    ctx.lineTo(drawX + 45 * s, drawY + 20 * s);
+                    ctx.lineTo(drawX + 30 * s, drawY + 5 * s);
+                    ctx.lineTo(drawX + 22 * s, drawY - 25 * s); // 頭部
+                    ctx.lineTo(drawX + 8 * s, drawY - 28 * s);
+                    ctx.lineTo(drawX - 10 * s, drawY - 10 * s); // 背中
+                    ctx.lineTo(drawX - 35 * s, drawY);
+                    ctx.lineTo(drawX - 40 * s, drawY + 20 * s);
+                    ctx.stroke();
+                }
+                // --- STAGE 3: SNOW RUNE & FROST GEOGLYPHS ---
+                else if (d.type === 'snowflake') {
+                    // 6花弁の雪晶地上絵
+                    const s = d.scale * 32;
+                    ctx.beginPath();
+                    for (let i = 0; i < 6; i++) {
+                        const ang = i * Math.PI / 3;
+                        const ex = drawX + Math.cos(ang) * s;
+                        const ey = drawY + Math.sin(ang) * s;
+                        ctx.moveTo(drawX, drawY);
+                        ctx.lineTo(ex, ey);
+                        // 小枝
+                        const bx = drawX + Math.cos(ang) * s * 0.6;
+                        const by = drawY + Math.sin(ang) * s * 0.6;
+                        ctx.moveTo(bx, by);
+                        ctx.lineTo(bx + Math.cos(ang + Math.PI/4) * s * 0.35, by + Math.sin(ang + Math.PI/4) * s * 0.35);
+                        ctx.moveTo(bx, by);
+                        ctx.lineTo(bx + Math.cos(ang - Math.PI/4) * s * 0.35, by + Math.sin(ang - Math.PI/4) * s * 0.35);
+                    }
+                    ctx.stroke();
+                }
+                else if (d.type === 'ice_rune') {
+                    // 北欧古代ルーン魔方陣
+                    const s = d.scale * 28;
+                    ctx.beginPath();
+                    ctx.arc(drawX, drawY, s, 0, Math.PI * 2);
+                    ctx.arc(drawX, drawY, s * 0.7, 0, Math.PI * 2);
+                    // 8芒星
+                    for (let i = 0; i < 8; i++) {
+                        const a1 = i * Math.PI / 4;
+                        const a2 = (i + 3) * Math.PI / 4;
+                        ctx.moveTo(drawX + Math.cos(a1) * s * 0.7, drawY + Math.sin(a1) * s * 0.7);
+                        ctx.lineTo(drawX + Math.cos(a2) * s * 0.7, drawY + Math.sin(a2) * s * 0.7);
+                    }
+                    ctx.stroke();
+                }
+                else if (d.type === 'mammoth') {
+                    // 氷河期マンモス地上絵
+                    const s = d.scale;
+                    ctx.beginPath();
+                    ctx.moveTo(drawX - 35 * s, drawY + 22 * s);
+                    ctx.lineTo(drawX - 25 * s, drawY); // 後脚
+                    ctx.lineTo(drawX - 30 * s, drawY - 20 * s); // 丸い背中
+                    ctx.lineTo(drawX, drawY - 30 * s); // 巨大な肩コブ
+                    ctx.lineTo(drawX + 25 * s, drawY - 22 * s); // 頭部
+                    ctx.lineTo(drawX + 32 * s, drawY + 15 * s); // 鼻
+                    ctx.lineTo(drawX + 22 * s, drawY + 12 * s);
+                    ctx.lineTo(drawX + 18 * s, drawY - 5 * s);
+                    ctx.lineTo(drawX + 10 * s, drawY + 22 * s); // 前脚
+                    ctx.lineTo(drawX - 10 * s, drawY + 8 * s);
+                    ctx.lineTo(drawX - 20 * s, drawY + 22 * s);
+                    ctx.closePath();
+                    // 巨大な湾曲した牙
+                    ctx.moveTo(drawX + 20 * s, drawY - 8 * s);
+                    ctx.quadraticCurveTo(drawX + 45 * s, drawY + 5 * s, drawX + 38 * s, drawY - 25 * s);
+                    ctx.stroke();
+                }
+                else if (d.type === 'frost_dragon') {
+                    // 氷龍の頭部紋章
+                    const s = d.scale;
+                    ctx.beginPath();
+                    ctx.moveTo(drawX + 40 * s, drawY);
+                    ctx.lineTo(drawX + 10 * s, drawY - 15 * s);
+                    ctx.lineTo(drawX - 20 * s, drawY - 35 * s); // 龍角
+                    ctx.lineTo(drawX - 10 * s, drawY - 10 * s);
+                    ctx.lineTo(drawX - 35 * s, drawY - 20 * s); // 第2角
+                    ctx.lineTo(drawX - 15 * s, drawY);
+                    ctx.lineTo(drawX - 30 * s, drawY + 20 * s);
+                    ctx.lineTo(drawX, drawY + 12 * s);
+                    ctx.lineTo(drawX + 30 * s, drawY + 8 * s);
+                    ctx.closePath();
+                    ctx.stroke();
+                }
+                // --- STAGE 4: JUNGLE & MAYAN GEOGLYPHS ---
+                else if (d.type === 'feathered_serpent') {
+                    // 羽毛ある蛇（ケツァルコアトル）地上絵
+                    const s = d.scale;
+                    ctx.beginPath();
+                    ctx.moveTo(drawX + 35 * s, drawY - 20 * s);
+                    ctx.quadraticCurveTo(drawX + 10 * s, drawY - 40 * s, drawX - 15 * s, drawY - 20 * s);
+                    ctx.quadraticCurveTo(drawX - 40 * s, drawY, drawX - 15 * s, drawY + 20 * s);
+                    ctx.quadraticCurveTo(drawX + 10 * s, drawY + 40 * s, drawX + 35 * s, drawY + 20 * s);
+                    // 蛇頭
+                    ctx.moveTo(drawX + 35 * s, drawY - 20 * s);
+                    ctx.lineTo(drawX + 50 * s, drawY - 25 * s);
+                    ctx.lineTo(drawX + 45 * s, drawY - 12 * s);
+                    // 羽根
+                    for (let f = -1; f <= 1; f++) {
+                        ctx.moveTo(drawX - 15 * s, drawY + f * 18 * s);
+                        ctx.lineTo(drawX - 42 * s, drawY + f * 26 * s);
+                    }
+                    ctx.stroke();
+                }
+                else if (d.type === 'jaguar') {
+                    // マヤの聖獣ジャガー地上絵
+                    const s = d.scale;
+                    ctx.beginPath();
+                    ctx.moveTo(drawX - 35 * s, drawY);
+                    ctx.lineTo(drawX - 10 * s, drawY - 12 * s);
+                    ctx.lineTo(drawX + 20 * s, drawY - 12 * s);
+                    ctx.lineTo(drawX + 32 * s, drawY - 24 * s); // 頭
+                    ctx.lineTo(drawX + 40 * s, drawY - 10 * s); // 顎
+                    ctx.lineTo(drawX + 25 * s, drawY + 18 * s); // 前脚
+                    ctx.lineTo(drawX + 12 * s, drawY + 5 * s);
+                    ctx.lineTo(drawX - 15 * s, drawY + 5 * s);
+                    ctx.lineTo(drawX - 25 * s, drawY + 18 * s); // 後脚
+                    ctx.lineTo(drawX - 35 * s, drawY);
+                    // 上向きの長い尾
+                    ctx.quadraticCurveTo(drawX - 45 * s, drawY - 15 * s, drawX - 38 * s, drawY - 28 * s);
+                    ctx.stroke();
+                }
+                else if (d.type === 'maya_totem') {
+                    // マヤ・トーテムフェイス
+                    const s = d.scale * 24;
+                    ctx.beginPath();
+                    ctx.rect(drawX - s, drawY - s * 1.3, s * 2, s * 2.6);
+                    // 巨大な目と口の幾何学彫刻
+                    ctx.rect(drawX - s * 0.7, drawY - s * 0.6, s * 0.5, s * 0.4);
+                    ctx.rect(drawX + s * 0.2, drawY - s * 0.6, s * 0.5, s * 0.4);
+                    ctx.rect(drawX - s * 0.6, drawY + s * 0.3, s * 1.2, s * 0.5);
+                    ctx.stroke();
+                }
+                else if (d.type === 'jungle_lizard') {
+                    // トカゲの地上絵
+                    const s = d.scale;
+                    ctx.beginPath();
+                    ctx.ellipse(drawX, drawY, 8 * s, 26 * s, 0, 0, Math.PI * 2);
+                    ctx.moveTo(drawX, drawY - 26 * s); ctx.lineTo(drawX, drawY - 40 * s); // 頭
+                    ctx.moveTo(drawX, drawY + 26 * s);
+                    ctx.quadraticCurveTo(drawX + 25 * s, drawY + 45 * s, drawX, drawY + 60 * s); // 尾
+                    // 4本足
+                    ctx.moveTo(drawX - 6 * s, drawY - 14 * s); ctx.lineTo(drawX - 28 * s, drawY - 24 * s);
+                    ctx.moveTo(drawX + 6 * s, drawY - 14 * s); ctx.lineTo(drawX + 28 * s, drawY - 24 * s);
+                    ctx.moveTo(drawX - 6 * s, drawY + 14 * s); ctx.lineTo(drawX - 28 * s, drawY + 24 * s);
+                    ctx.moveTo(drawX + 6 * s, drawY + 14 * s); ctx.lineTo(drawX + 28 * s, drawY + 24 * s);
+                    ctx.stroke();
+                }
+                // --- STAGE 5: CYBER DIGITAL GEOGLYPHS ---
+                else if (d.type === 'cpu_chip') {
+                    // マイクロプロセッサ・回路地上絵
+                    const s = d.scale * 24;
+                    ctx.beginPath();
+                    ctx.rect(drawX - s, drawY - s, s * 2, s * 2);
+                    ctx.rect(drawX - s * 0.5, drawY - s * 0.5, s, s);
+                    // 4辺のピン配線
+                    for (let p = -2; p <= 2; p++) {
+                        const off = p * s * 0.35;
+                        ctx.moveTo(drawX + off, drawY - s); ctx.lineTo(drawX + off, drawY - s - 14 * d.scale);
+                        ctx.moveTo(drawX + off, drawY + s); ctx.lineTo(drawX + off, drawY + s + 14 * d.scale);
+                        ctx.moveTo(drawX - s, drawY + off); ctx.lineTo(drawX - s - 14 * d.scale, drawY + off);
+                        ctx.moveTo(drawX + s, drawY + off); ctx.lineTo(drawX + s + 14 * d.scale, drawY + off);
+                    }
+                    ctx.stroke();
+                }
+                else if (d.type === 'circuit_tree') {
+                    // 電脳基板ツリー
+                    const s = d.scale;
+                    ctx.beginPath();
+                    ctx.moveTo(drawX, drawY + 45 * s);
+                    ctx.lineTo(drawX, drawY - 15 * s);
+                    // 45度分岐
+                    ctx.lineTo(drawX - 28 * s, drawY - 42 * s);
+                    ctx.moveTo(drawX, drawY - 15 * s);
+                    ctx.lineTo(drawX + 28 * s, drawY - 42 * s);
+                    // 末端ノード丸
+                    ctx.moveTo(drawX - 24 * s, drawY - 42 * s);
+                    ctx.arc(drawX - 28 * s, drawY - 42 * s, 4 * s, 0, Math.PI * 2);
+                    ctx.moveTo(drawX + 32 * s, drawY - 42 * s);
+                    ctx.arc(drawX + 28 * s, drawY - 42 * s, 4 * s, 0, Math.PI * 2);
+                    ctx.stroke();
+                }
+                else if (d.type === 'cyber_reticle') {
+                    // サイバーターゲティング照準サークル
+                    const s = d.scale * 32;
+                    ctx.beginPath();
+                    ctx.arc(drawX, drawY, s, 0, Math.PI * 2);
+                    ctx.arc(drawX, drawY, s * 0.5, 0, Math.PI * 2);
+                    ctx.moveTo(drawX - s * 1.3, drawY); ctx.lineTo(drawX + s * 1.3, drawY);
+                    ctx.moveTo(drawX, drawY - s * 1.3); ctx.lineTo(drawX, drawY + s * 1.3);
+                    ctx.stroke();
+                }
+                // --- STAGE 6: VOLCANO & MAGMA GEOGLYPHS ---
+                else if (d.type === 'phoenix') {
+                    // 火の鳥フェニックスの地上絵
+                    const s = d.scale;
+                    ctx.beginPath();
+                    ctx.moveTo(drawX, drawY - 35 * s); // 嘴頭
+                    ctx.lineTo(drawX, drawY + 25 * s); // 胴体
+                    // 雄大な火焔翼
+                    ctx.moveTo(drawX, drawY - 15 * s);
+                    ctx.quadraticCurveTo(drawX + 50 * s, drawY - 40 * s, drawX + 70 * s, drawY - 10 * s);
+                    ctx.lineTo(drawX + 45 * s, drawY);
+                    ctx.lineTo(drawX + 60 * s, drawY + 15 * s);
+                    ctx.lineTo(drawX + 30 * s, drawY + 12 * s);
+                    ctx.lineTo(drawX, drawY + 10 * s);
+                    // 左翼
+                    ctx.moveTo(drawX, drawY - 15 * s);
+                    ctx.quadraticCurveTo(drawX - 50 * s, drawY - 40 * s, drawX - 70 * s, drawY - 10 * s);
+                    ctx.lineTo(drawX - 45 * s, drawY);
+                    ctx.lineTo(drawX - 60 * s, drawY + 15 * s);
+                    ctx.lineTo(drawX - 30 * s, drawY + 12 * s);
+                    ctx.lineTo(drawX, drawY + 10 * s);
+                    // 炎の尾羽
+                    ctx.moveTo(drawX, drawY + 25 * s);
+                    ctx.lineTo(drawX - 18 * s, drawY + 55 * s);
+                    ctx.moveTo(drawX, drawY + 25 * s);
+                    ctx.lineTo(drawX, drawY + 62 * s);
+                    ctx.moveTo(drawX, drawY + 25 * s);
+                    ctx.lineTo(drawX + 18 * s, drawY + 55 * s);
+                    ctx.stroke();
+                }
+                else if (d.type === 'magma_eye') {
+                    // 溶岩の大目玉・カルデラ眼
+                    const s = d.scale;
+                    ctx.beginPath();
+                    ctx.moveTo(drawX - 45 * s, drawY);
+                    ctx.quadraticCurveTo(drawX, drawY - 30 * s, drawX + 45 * s, drawY);
+                    ctx.quadraticCurveTo(drawX, drawY + 30 * s, drawX - 45 * s, drawY);
+                    ctx.moveTo(drawX + 16 * s, drawY);
+                    ctx.arc(drawX, drawY, 16 * s, 0, Math.PI * 2);
+                    ctx.stroke();
+                }
+                else if (d.type === 'volcano_crack') {
+                    // ジグザグに広がるマグマ亀裂紋
+                    const s = d.scale;
+                    ctx.beginPath();
+                    ctx.moveTo(drawX, drawY - 50 * s);
+                    ctx.lineTo(drawX - 25 * s, drawY - 20 * s);
+                    ctx.lineTo(drawX + 15 * s, drawY);
+                    ctx.lineTo(drawX - 30 * s, drawY + 30 * s);
+                    ctx.lineTo(drawX + 5 * s, drawY + 60 * s);
+                    // 枝亀裂
+                    ctx.moveTo(drawX - 25 * s, drawY - 20 * s);
+                    ctx.lineTo(drawX - 50 * s, drawY - 10 * s);
+                    ctx.moveTo(drawX + 15 * s, drawY);
+                    ctx.lineTo(drawX + 45 * s, drawY + 10 * s);
+                    ctx.stroke();
+                }
+                // --- STAGE 7: ABYSS & OCEAN GEOGLYPHS ---
+                else if (d.type === 'ammonite') {
+                    // 巨大アンモナイト・オウムガイ螺旋
+                    const s = d.scale;
+                    ctx.beginPath();
+                    for (let a = 0; a < Math.PI * 8; a += 0.15) {
+                        const r = a * 1.8 * s;
+                        const px = drawX + Math.cos(a) * r;
+                        const py = drawY + Math.sin(a) * r;
+                        if (a === 0) ctx.moveTo(px, py);
+                        else ctx.lineTo(px, py);
+                    }
+                    // 放射状の殻仕切り線
+                    for (let a = 0; a < 8; a++) {
+                        const ang = a * Math.PI / 4;
+                        ctx.moveTo(drawX + Math.cos(ang) * 15 * s, drawY + Math.sin(ang) * 15 * s);
+                        ctx.lineTo(drawX + Math.cos(ang) * 42 * s, drawY + Math.sin(ang) * 42 * s);
+                    }
+                    ctx.stroke();
+                }
+                else if (d.type === 'deep_manta') {
+                    // 深海マンタ（オニイトマキエイ）地上絵
+                    const s = d.scale;
+                    ctx.beginPath();
+                    ctx.moveTo(drawX, drawY - 30 * s);
+                    ctx.quadraticCurveTo(drawX + 55 * s, drawY - 15 * s, drawX + 65 * s, drawY + 10 * s);
+                    ctx.quadraticCurveTo(drawX + 25 * s, drawY + 15 * s, drawX, drawY + 30 * s);
+                    ctx.quadraticCurveTo(drawX - 25 * s, drawY + 15 * s, drawX - 65 * s, drawY + 10 * s);
+                    ctx.quadraticCurveTo(drawX - 55 * s, drawY - 15 * s, drawX, drawY - 30 * s);
+                    // 尾
+                    ctx.moveTo(drawX, drawY + 30 * s);
+                    ctx.lineTo(drawX, drawY + 65 * s);
+                    ctx.stroke();
+                }
+                else if (d.type === 'jellyfish') {
+                    // 発光クラゲ地上絵
+                    const s = d.scale;
+                    ctx.beginPath();
+                    ctx.arc(drawX, drawY - 10 * s, 26 * s, Math.PI, 0);
+                    ctx.lineTo(drawX + 26 * s, drawY - 10 * s);
+                    ctx.lineTo(drawX - 26 * s, drawY - 10 * s);
+                    // 触手
+                    for (let t = -3; t <= 3; t++) {
+                        const tx = drawX + t * 7 * s;
+                        ctx.moveTo(tx, drawY - 10 * s);
+                        ctx.quadraticCurveTo(tx + Math.sin(t) * 12 * s, drawY + 15 * s, tx, drawY + 45 * s);
+                    }
+                    ctx.stroke();
+                }
+                // --- STAGE 8: GILDED NECROPOLIS GEOGLYPHS ---
+                else if (d.type === 'eye_of_horus') {
+                    // ホルスの目（神聖ウジャトの目）地上絵
+                    const s = d.scale;
+                    ctx.beginPath();
+                    // 上瞼・下瞼
+                    ctx.moveTo(drawX - 45 * s, drawY);
+                    ctx.quadraticCurveTo(drawX, drawY - 26 * s, drawX + 45 * s, drawY);
+                    ctx.quadraticCurveTo(drawX, drawY + 22 * s, drawX - 45 * s, drawY);
+                    // 眉毛
+                    ctx.moveTo(drawX - 40 * s, drawY - 25 * s);
+                    ctx.quadraticCurveTo(drawX, drawY - 38 * s, drawX + 42 * s, drawY - 20 * s);
+                    // 瞳
+                    ctx.moveTo(drawX + 12 * s, drawY);
+                    ctx.arc(drawX, drawY, 12 * s, 0, Math.PI * 2);
+                    // 涙腺マーク（下部の巻尾）
+                    ctx.moveTo(drawX + 5 * s, drawY + 22 * s);
+                    ctx.lineTo(drawX + 5 * s, drawY + 45 * s);
+                    ctx.moveTo(drawX - 8 * s, drawY + 22 * s);
+                    ctx.quadraticCurveTo(drawX - 22 * s, drawY + 38 * s, drawX - 35 * s, drawY + 34 * s);
+                    ctx.stroke();
+                }
+                else if (d.type === 'ankh') {
+                    // 古代エジプト聖十字アンク
+                    const s = d.scale;
+                    ctx.beginPath();
+                    // 上部ループ
+                    ctx.ellipse(drawX, drawY - 22 * s, 14 * s, 18 * s, 0, 0, Math.PI * 2);
+                    // 横棒
+                    ctx.moveTo(drawX - 26 * s, drawY - 4 * s);
+                    ctx.lineTo(drawX + 26 * s, drawY - 4 * s);
+                    // 縦柱
+                    ctx.moveTo(drawX, drawY - 4 * s);
+                    ctx.lineTo(drawX, drawY + 42 * s);
+                    ctx.stroke();
+                }
+                else if (d.type === 'winged_sun') {
+                    // 有翼の太陽円盤
+                    const s = d.scale;
+                    ctx.beginPath();
+                    ctx.arc(drawX, drawY, 16 * s, 0, Math.PI * 2);
+                    // 左右の翼
+                    ctx.moveTo(drawX + 16 * s, drawY - 5 * s);
+                    ctx.quadraticCurveTo(drawX + 45 * s, drawY - 22 * s, drawX + 65 * s, drawY - 12 * s);
+                    ctx.lineTo(drawX + 52 * s, drawY + 6 * s);
+                    ctx.lineTo(drawX + 16 * s, drawY + 6 * s);
+                    ctx.moveTo(drawX - 16 * s, drawY - 5 * s);
+                    ctx.quadraticCurveTo(drawX - 45 * s, drawY - 22 * s, drawX - 65 * s, drawY - 12 * s);
+                    ctx.lineTo(drawX - 52 * s, drawY + 6 * s);
+                    ctx.lineTo(drawX - 16 * s, drawY + 6 * s);
+                    ctx.stroke();
+                }
+                // --- STAGE 9: SKY SANCTUARY GEOGLYPHS ---
+                else if (d.type === 'pegasus') {
+                    // 天馬ペガサス地上絵
+                    const s = d.scale;
+                    ctx.beginPath();
+                    // 馬体
+                    ctx.moveTo(drawX - 30 * s, drawY + 5 * s);
+                    ctx.lineTo(drawX - 15 * s, drawY);
+                    ctx.lineTo(drawX + 15 * s, drawY - 5 * s);
+                    ctx.lineTo(drawX + 25 * s, drawY - 25 * s); // 首
+                    ctx.lineTo(drawX + 35 * s, drawY - 22 * s); // 頭
+                    ctx.lineTo(drawX + 22 * s, drawY - 10 * s);
+                    ctx.lineTo(drawX + 15 * s, drawY + 15 * s); // 前足
+                    ctx.lineTo(drawX + 8 * s, drawY + 5 * s);
+                    ctx.lineTo(drawX - 18 * s, drawY + 5 * s);
+                    ctx.lineTo(drawX - 25 * s, drawY + 18 * s); // 後足
+                    ctx.lineTo(drawX - 30 * s, drawY + 5 * s);
+                    // 天空の翼
+                    ctx.moveTo(drawX, drawY - 5 * s);
+                    ctx.quadraticCurveTo(drawX - 10 * s, drawY - 45 * s, drawX + 35 * s, drawY - 50 * s);
+                    ctx.lineTo(drawX + 20 * s, drawY - 25 * s);
+                    ctx.lineTo(drawX + 32 * s, drawY - 28 * s);
+                    ctx.lineTo(drawX + 10 * s, drawY - 12 * s);
+                    ctx.stroke();
+                }
+                else if (d.type === 'sky_wings') {
+                    // 大天使の双翼地上絵
+                    const s = d.scale;
+                    ctx.beginPath();
+                    for (let side = -1; side <= 1; side += 2) {
+                        ctx.moveTo(drawX, drawY + 15 * s);
+                        ctx.quadraticCurveTo(drawX + side * 45 * s, drawY - 15 * s, drawX + side * 68 * s, drawY - 42 * s);
+                        ctx.lineTo(drawX + side * 50 * s, drawY - 15 * s);
+                        ctx.lineTo(drawX + side * 60 * s, drawY - 10 * s);
+                        ctx.lineTo(drawX + side * 40 * s, drawY + 5 * s);
+                        ctx.lineTo(drawX, drawY + 15 * s);
+                    }
+                    ctx.stroke();
+                }
+                else if (d.type === 'wind_compass') {
+                    // 気流コンパス・八方位羅針図
+                    const s = d.scale * 32;
+                    ctx.beginPath();
+                    ctx.arc(drawX, drawY, s, 0, Math.PI * 2);
+                    for (let i = 0; i < 8; i++) {
+                        const a = i * Math.PI / 4;
+                        const len = (i % 2 === 0) ? s * 1.3 : s * 0.75;
+                        ctx.moveTo(drawX, drawY);
+                        ctx.lineTo(drawX + Math.cos(a) * len, drawY + Math.sin(a) * len);
+                    }
+                    ctx.stroke();
+                }
+                // --- STAGE 10: XEVIOUS CORE HIVE GEOGLYPHS ---
+                else if (d.type === 'xevious_emblem') {
+                    // ゼビウス超文明オメガシンボル
+                    const s = d.scale * 30;
+                    ctx.beginPath();
+                    ctx.arc(drawX, drawY, s, 0, Math.PI * 2);
+                    ctx.arc(drawX, drawY, s * 0.6, 0, Math.PI * 2);
+                    // ゼビウス文字風の幾何学スリット
+                    for (let i = 0; i < 4; i++) {
+                        const ang = (i * Math.PI / 2) + Math.PI / 4;
+                        ctx.moveTo(drawX + Math.cos(ang) * s * 0.3, drawY + Math.sin(ang) * s * 0.3);
+                        ctx.lineTo(drawX + Math.cos(ang) * s * 1.25, drawY + Math.sin(ang) * s * 1.25);
+                    }
+                    // 中心核
+                    ctx.moveTo(drawX + s * 0.25, drawY);
+                    ctx.arc(drawX, drawY, s * 0.25, 0, Math.PI * 2);
+                    ctx.stroke();
+                }
+                else if (d.type === 'hexa_circuit') {
+                    // 六角形電脳グリッドマトリクス
+                    const s = d.scale * 28;
+                    ctx.beginPath();
+                    for (let i = 0; i < 6; i++) {
+                        const a1 = i * Math.PI / 3;
+                        const a2 = (i + 1) * Math.PI / 3;
+                        ctx.moveTo(drawX + Math.cos(a1) * s, drawY + Math.sin(a1) * s);
+                        ctx.lineTo(drawX + Math.cos(a2) * s, drawY + Math.sin(a2) * s);
+                        // 中心接続
+                        ctx.moveTo(drawX, drawY);
+                        ctx.lineTo(drawX + Math.cos(a1) * s, drawY + Math.sin(a1) * s);
+                    }
+                    ctx.stroke();
+                }
+                else if (d.type === 'omega_glyph') {
+                    // オメガ古代宇宙文字
+                    const s = d.scale;
+                    ctx.beginPath();
+                    // オメガ弧
+                    ctx.arc(drawX, drawY - 8 * s, 26 * s, Math.PI * 0.75, Math.PI * 0.25, false);
+                    ctx.lineTo(drawX + 38 * s, drawY + 18 * s);
+                    ctx.moveTo(drawX - 18 * s, drawY + 10 * s);
+                    ctx.lineTo(drawX - 38 * s, drawY + 18 * s);
+                    // 内包ピラミッドアイ
+                    ctx.moveTo(drawX, drawY - 24 * s);
+                    ctx.lineTo(drawX + 16 * s, drawY + 4 * s);
+                    ctx.lineTo(drawX - 16 * s, drawY + 4 * s);
+                    ctx.closePath();
                     ctx.stroke();
                 }
             }
