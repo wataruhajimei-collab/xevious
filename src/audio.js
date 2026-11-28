@@ -483,7 +483,8 @@ class RetroAudio {
 
     // Game Start Fanfare - Majestic, slow-tempo, long-tone retro arcade fanfare (5.7 seconds)
     // Uses dual-channel square wave delay (echo) with longer sustain for a spacious, non-rushed vintage feel
-    // Game Start Fanfare - Original 5.7s melody restored, but played with Xevious-style 3-note chords and square waves
+    // Game Start Fanfare - Grand Orchestral Concert Fanfare
+    // Features full Brass ensemble (Trumpet + French Horns), warm Strings, and Timpani strikes
     playStartFanfare(onComplete) {
         this.init();
         this.resume();
@@ -492,103 +493,170 @@ class RetroAudio {
             return;
         }
 
-        const time = this.ctx.currentTime;
-        
-        // Original 5.7s melody with 3-note chord offsets (semitones down from melody note)
-        // Ordered from lowest to highest note for a majestic strum effect
-        // Minor chord: [-9, -5, 0], Major chord: [-8, -5, 0]
+        const time = this.ctx.currentTime + 0.05;
+
+        // Create Reverb / Concert Hall Space
+        const reverbNode = this.ctx.createGain();
+        reverbNode.gain.value = 0.35;
+        const delay1 = this.ctx.createDelay();
+        delay1.delayTime.value = 0.14;
+        const delayFeedback1 = this.ctx.createGain();
+        delayFeedback1.gain.value = 0.38;
+        const filterReverb = this.ctx.createBiquadFilter();
+        filterReverb.type = 'lowpass';
+        filterReverb.frequency.value = 2400;
+
+        reverbNode.connect(delay1);
+        delay1.connect(filterReverb);
+        filterReverb.connect(delayFeedback1);
+        delayFeedback1.connect(delay1);
+        filterReverb.connect(this.masterVolume);
+
+        // Helper: Play Orchestral Brass Note (Trumpet & Horns - rich harmonic warmth)
+        const playBrassNote = (freq, startTime, duration, volume = 0.08) => {
+            // Dual sawtooth with detune for natural acoustic ensemble chorus
+            const osc1 = this.ctx.createOscillator();
+            const osc2 = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            const filter = this.ctx.createBiquadFilter();
+
+            osc1.type = 'sawtooth';
+            osc2.type = 'sawtooth';
+            osc1.frequency.setValueAtTime(freq * 1.002, startTime);
+            osc2.frequency.setValueAtTime(freq * 0.998, startTime);
+
+            // Brass filter envelope: dynamic filter opening characteristic of acoustic brass
+            filter.type = 'lowpass';
+            filter.frequency.setValueAtTime(freq * 1.5, startTime);
+            filter.frequency.exponentialRampToValueAtTime(Math.min(8000, freq * 4.5), startTime + Math.min(0.12, duration * 0.4));
+            filter.frequency.exponentialRampToValueAtTime(Math.max(400, freq * 2.0), startTime + duration);
+
+            gain.gain.setValueAtTime(0, startTime);
+            gain.gain.linearRampToValueAtTime(volume, startTime + 0.035); // natural brass attack
+            gain.gain.setValueAtTime(volume * 0.88, startTime + duration - 0.04);
+            gain.gain.exponentialRampToValueAtTime(0.001, startTime + duration);
+
+            osc1.connect(filter);
+            osc2.connect(filter);
+            filter.connect(gain);
+            gain.connect(this.masterVolume);
+            gain.connect(reverbNode);
+
+            osc1.start(startTime);
+            osc2.start(startTime);
+            osc1.stop(startTime + duration + 0.05);
+            osc2.stop(startTime + duration + 0.05);
+        };
+
+        // Helper: Play Timpani Strike (Deep orchestral kettle drums)
+        const playTimpani = (noteName, startTime) => {
+            const baseFreq = this.NOTES[noteName] || 73.42;
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+
+            osc.type = 'triangle';
+            // Classic Timpani pitch dive on initial stick impact
+            osc.frequency.setValueAtTime(baseFreq * 1.35, startTime);
+            osc.frequency.exponentialRampToValueAtTime(baseFreq, startTime + 0.07);
+
+            gain.gain.setValueAtTime(0, startTime);
+            gain.gain.linearRampToValueAtTime(0.24, startTime + 0.008);
+            gain.gain.exponentialRampToValueAtTime(0.001, startTime + 0.75);
+
+            osc.connect(gain);
+            gain.connect(this.masterVolume);
+            gain.connect(reverbNode);
+
+            osc.start(startTime);
+            osc.stop(startTime + 0.8);
+        };
+
+        // Original 5.7s melody with 3-note orchestral chord voicings
         const melody = [
-            // --- Part 1: Slow D minor motif ---
+            // --- Part 1: Majestic D minor motif ---
             { note: 'D5', chord: [-9, -5, 0], start: 0.0, dur: 0.65 },
             { note: 'D5', chord: [-9, -5, 0], start: 0.85, dur: 0.14 },
             { note: 'C5', chord: [-8, -5, 0], start: 1.00, dur: 0.14 },
             { note: 'D5', chord: [-9, -5, 0], start: 1.15, dur: 0.14 },
             { note: 'F5', chord: [-8, -5, 0], start: 1.30, dur: 0.14 },
-            { note: 'D5', chord: [-9, -5, 0], start: 1.45, dur: 0.35 },
+            { note: 'D5', chord: [-9, -5, 0], start: 1.45, dur: 0.40 },
             
-            // --- Part 2: Slow G minor motif ---
+            // --- Part 2: G minor motif ---
             { note: 'G5', chord: [-9, -5, 0], start: 2.00, dur: 0.65 },
             { note: 'G5', chord: [-9, -5, 0], start: 2.85, dur: 0.14 },
             { note: 'F5', chord: [-8, -5, 0], start: 3.00, dur: 0.14 },
             { note: 'G5', chord: [-9, -5, 0], start: 3.15, dur: 0.14 },
             { note: 'Bb5', chord: [-8, -5, 0], start: 3.30, dur: 0.14 },
-            { note: 'G5', chord: [-9, -5, 0], start: 3.45, dur: 0.35 },
+            { note: 'G5', chord: [-9, -5, 0], start: 3.45, dur: 0.40 },
 
-            // --- Part 3: Slow rising resolution ---
+            // --- Part 3: Rising Grand Finale Resolution ---
             { note: 'A5', chord: [-8, -5, 0], start: 4.00, dur: 0.16 },   
             { note: 'G5', chord: [-8, -5, 0], start: 4.18, dur: 0.16 },
             { note: 'A5', chord: [-8, -5, 0], start: 4.36, dur: 0.16 },
             { note: 'C6', chord: [-8, -5, 0], start: 4.54, dur: 0.16 },
             
-            { note: 'D6', chord: [-8, -5, 0], start: 4.72, dur: 1.00 }
+            { note: 'D6', chord: [-8, -5, 0], start: 4.72, dur: 1.10 }
         ];
 
         melody.forEach((item) => {
             const noteTime = time + item.start;
             const baseFreq = this.NOTES[item.note];
-            
-            // Play the 3 notes of the chord
-            item.chord.forEach((offset, index) => {
+
+            item.chord.forEach((offset, idx) => {
                 const freq = baseFreq * Math.pow(2, offset / 12);
-                
-                // Add a slight stagger (strum/arpeggio) to the long notes for a majestic entrance
-                const strumDelay = (item.dur >= 0.35) ? (index * 0.04) : 0;
-                const actualNoteTime = noteTime + strumDelay;
-                const actualDur = item.dur - strumDelay;
-                
-                const osc = this.ctx.createOscillator();
-                const gain = this.ctx.createGain();
-                
-                osc.type = 'square';
-                osc.frequency.setValueAtTime(freq, actualNoteTime);
-
-                gain.gain.value = 0;
-                gain.gain.setValueAtTime(0, actualNoteTime);
-                gain.gain.linearRampToValueAtTime(0.06, actualNoteTime + 0.02);
-                gain.gain.setValueAtTime(0.06, actualNoteTime + actualDur - 0.02);
-                gain.gain.exponentialRampToValueAtTime(0.001, actualNoteTime + actualDur);
-
-                osc.connect(gain);
-                gain.connect(this.masterVolume);
-
-                osc.start(actualNoteTime);
-                osc.stop(actualNoteTime + actualDur);
+                const isLeadMelody = (idx === item.chord.length - 1);
+                const vol = isLeadMelody ? 0.07 : 0.045;
+                playBrassNote(freq, noteTime, item.dur, vol);
             });
         });
 
-        // Restore Triangle Bass Line to give it a heavy, grand foundation
+        // Orchestral Timpani Drum Accents
+        playTimpani('D2', time + 0.0);
+        playTimpani('D2', time + 0.85);
+        playTimpani('G2', time + 2.0);
+        playTimpani('G2', time + 2.85);
+        playTimpani('A2', time + 4.0);
+        playTimpani('D2', time + 4.72);
+
+        // Orchestral Contrabass / Cello Section (Full low foundation)
         const bass = [
-            { note: 'D3', start: 0.0, dur: 0.65 },
-            { note: 'D3', start: 0.85, dur: 0.95 },
-            { note: 'G3', start: 2.00, dur: 0.65 },
-            { note: 'G3', start: 2.85, dur: 0.95 },
-            { note: 'A3', start: 4.00, dur: 0.68 },
-            { note: 'D3', start: 4.72, dur: 1.00 }
+            { note: 'D2', start: 0.0, dur: 0.70 },
+            { note: 'D2', start: 0.85, dur: 0.95 },
+            { note: 'G2', start: 2.00, dur: 0.70 },
+            { note: 'G2', start: 2.85, dur: 0.95 },
+            { note: 'A2', start: 4.00, dur: 0.68 },
+            { note: 'D2', start: 4.72, dur: 1.15 }
         ];
 
         bass.forEach((item) => {
             const noteTime = time + item.start;
+            const freq = this.NOTES[item.note];
             const osc = this.ctx.createOscillator();
             const gain = this.ctx.createGain();
+            const filter = this.ctx.createBiquadFilter();
 
-            osc.type = 'triangle';
-            osc.frequency.setValueAtTime(this.NOTES[item.note], noteTime);
+            osc.type = 'sawtooth';
+            osc.frequency.setValueAtTime(freq, noteTime);
 
-            gain.gain.value = 0;
+            filter.type = 'lowpass';
+            filter.frequency.setValueAtTime(260, noteTime);
+
             gain.gain.setValueAtTime(0, noteTime);
-            gain.gain.linearRampToValueAtTime(0.09, noteTime + 0.05); // Slower attack for deep bass
-            gain.gain.setValueAtTime(0.09, noteTime + item.dur - 0.05);
+            gain.gain.linearRampToValueAtTime(0.12, noteTime + 0.05);
+            gain.gain.setValueAtTime(0.10, noteTime + item.dur - 0.06);
             gain.gain.exponentialRampToValueAtTime(0.001, noteTime + item.dur);
 
-            osc.connect(gain);
+            osc.connect(filter);
+            filter.connect(gain);
             gain.connect(this.masterVolume);
+            gain.connect(reverbNode);
 
             osc.start(noteTime);
-            osc.stop(noteTime + item.dur);
+            osc.stop(noteTime + item.dur + 0.05);
         });
 
         if (onComplete) {
-            setTimeout(onComplete, 5800); // Wait for the full 5.7s fanfare to finish
+            setTimeout(onComplete, 5800);
         }
     }
 

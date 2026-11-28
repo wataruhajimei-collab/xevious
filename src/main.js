@@ -231,6 +231,11 @@ class GameController {
             goTitleBtn.addEventListener('click', () => {
                 this.state = 'TITLE';
                 this.audio.stopBGM();
+                this.map.generateMap(1);
+                this.scrollY = this.map.mapLength - this.virtualHeight;
+                this.airEnemies = [];
+                this.groundEnemies = [];
+                this.enemyBullets = [];
                 this.gameOverScreen.classList.add('hidden');
                 this.startScreen.classList.remove('hidden');
                 this.startScreen.classList.add('active');
@@ -393,6 +398,7 @@ class GameController {
 
         // Reset game states
         this.state = 'PLAYING';
+        this.map.generateMap(1); // Fresh map & ground enemies
         this.scrollY = this.map.mapLength - this.virtualHeight;
         this.scrollSpeed = 1.0;
         this.time = 0;
@@ -1027,9 +1033,67 @@ class GameController {
     }
 
     // MAIN UPDATE LOOP
+    // Title Screen Background Attract Demo (Authentic Arcade demo scroll)
+    updateTitleDemo() {
+        // Continuous smooth scrolling
+        this.scrollY -= 0.85;
+        if (this.scrollY <= 50) {
+            // Loop back smoothly without boss trigger
+            this.scrollY = this.map.mapLength - this.virtualHeight;
+        }
+
+        // Spawn periodic ground enemies for visible scenery
+        const checkAheadY = this.scrollY - 80;
+        for (let i = this.map.groundEnemySpawns.length - 1; i >= 0; i--) {
+            const spawn = this.map.groundEnemySpawns[i];
+            if (spawn.y >= checkAheadY) {
+                this.groundEnemies.push(new GroundEnemy(spawn.x, spawn.y, spawn.type));
+                this.map.groundEnemySpawns.splice(i, 1);
+            }
+        }
+
+        // Update ground enemies position
+        this.groundEnemies.forEach(enemy => {
+            enemy.screenY = enemy.y - this.scrollY;
+            if (enemy.radarRotation !== undefined) {
+                enemy.radarRotation += 0.02;
+            }
+        });
+
+        // Periodically spawn floating Toroid / Torkan reconnaissance squads in demo
+        if (this.time % 240 === 0) {
+            const types = ['toroid', 'torkan', 'zoshi'];
+            const type = types[Math.floor(Math.random() * types.length)];
+            const startX = 60 + Math.random() * (this.virtualWidth - 120);
+            for (let i = 0; i < 3; i++) {
+                setTimeout(() => {
+                    if (this.state === 'START' || this.state === 'TITLE') {
+                        const ae = new AirEnemy(startX + (i - 1) * 30, -20 - i * 35, type);
+                        this.airEnemies.push(ae);
+                    }
+                }, i * 200);
+            }
+        }
+
+        // Update Air Enemies (peaceful pass-by without shooting at player)
+        this.airEnemies.forEach(enemy => {
+            enemy.update(this.virtualWidth / 2, this.virtualHeight * 0.8, 1);
+        });
+
+        // Clean up out-of-bounds entities
+        this.airEnemies = this.airEnemies.filter(e => !e.toRemove && e.y < this.virtualHeight + 100);
+        this.groundEnemies = this.groundEnemies.filter(e => !e.toRemove && e.screenY < this.virtualHeight + 100);
+    }
+
     update() {
         if (this.isPaused) return;
         this.time++;
+
+        // In Title / Start Screen: Run background scrolling attract demo!
+        if (this.state === 'START' || this.state === 'TITLE') {
+            this.updateTitleDemo();
+            return;
+        }
 
         if (this.state !== 'PLAYING') return;
 
@@ -2233,8 +2297,8 @@ class GameController {
             this.graphics.drawZorval(this.ctx, zorval.x, zorval.y, zorval.r, this.time * 0.05);
         });
 
-        // 9. Draw Player
-        if (!this.player.isDead) {
+        // 9. Draw Player (Only in PLAYING or GAMEOVER, not in attract TITLE mode)
+        if (this.state !== 'START' && this.state !== 'TITLE' && !this.player.isDead) {
             // Flash when invulnerable
             if (!this.player.invulnerable || Math.floor(this.time / 5) % 2 === 0) {
                 this.graphics.drawPlayer(this.ctx, this.player.x, this.player.y, this.player.w, this.player.h, this.time * 0.05);
