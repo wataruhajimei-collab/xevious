@@ -907,11 +907,11 @@ body {
 
 
 
-/* Start Screen - Transparent background to reveal the scrolling game attract demo */
+/* Start Screen - Transparent background to clearly reveal the scrolling game attract demo */
 #start-screen {
-    background: radial-gradient(circle at center, rgba(10, 15, 30, 0.45) 0%, rgba(4, 6, 15, 0.78) 100%);
-    backdrop-filter: blur(2px);
-    -webkit-backdrop-filter: blur(2px);
+    background: rgba(0, 0, 0, 0.25) !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
 }
 
 #start-screen .screen-content {
@@ -932,4 +932,8 @@ body {
     -webkit-backdrop-filter: blur(6px);
     border: 1px solid rgba(255, 215, 0, 0.35);
     box-shadow: 0 8px 32px rgba(0, 0, 0, 0.6);
+}
+
+#start-screen.screen-overlay {
+    background: rgba(0, 0, 0, 0.25) !important;
 }
