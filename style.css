@@ -1,0 +1,907 @@
+/* Reset & Base Styles */
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+    -webkit-user-select: none;
+}
+
+html {
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    padding: 0;
+}
+
+body {
+    background-color: #050508;
+    color: #f0f0f5;
+    font-family: 'Outfit', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    overflow: hidden;
+    width: 100%;
+    height: 100%;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    touch-action: none;
+}
+
+#app {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    background: radial-gradient(circle at center, #11111d 0%, #030307 100%);
+    position: relative;
+}
+
+/* Arcade Cabinet Shell (Full screen by default on Mobile/Tablet) */
+#arcade-cabinet {
+    display: flex;
+    position: relative;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: #09090e;
+}
+
+/* Side Bezel Art (Hidden by default on Mobile/Tablet) */
+.cabinet-side {
+    display: none;
+}
+
+/* Central Screen Wrapper */
+#game-container {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: #000;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    padding: 0;
+}
+
+/* Scanlines overlay to give retro CRT feel */
+.scanlines {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: linear-gradient(
+        rgba(18, 16, 16, 0) 50%, 
+        rgba(0, 0, 0, 0.3) 50%
+    );
+    background-size: 100% 4px;
+    z-index: 10;
+    pointer-events: none;
+}
+
+/* Game Canvas */
+#game-canvas {
+    display: block;
+    background: #000;
+    margin: 0 auto;
+    transform: translateZ(0);
+    will-change: transform;
+}
+
+/* UI Overlays & HUD (Glassmorphism & Neon Glow) */
+#hud {
+    position: absolute;
+    top: 15px;
+    left: 50%;
+    transform: translate3d(-50%, 0, 0);
+    will-change: transform;
+    width: 100%;
+    max-width: 450px;
+    padding: 0 15px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    z-index: 15;
+    pointer-events: none;
+    font-family: 'Press Start 2P', monospace;
+}
+
+.hud-item {
+    background: rgba(10, 10, 18, 0.92);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    padding: 8px 12px;
+    border-radius: 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.score-box {
+    border-left: 3px solid #00f2fe;
+}
+
+.high-score-box {
+    border-left: 3px solid #ff007f;
+}
+
+.lives-box {
+    border-left: 3px solid #ffd700;
+    min-width: 90px;
+    align-items: center;
+}
+
+.hud-label {
+    font-size: 7px;
+    color: #8f92a1;
+    letter-spacing: 1px;
+}
+
+.hud-value {
+    font-size: 11px;
+    color: #fff;
+    text-shadow: 0 0 5px rgba(255,255,255,0.5);
+}
+
+/* Lives indicator icons in HUD */
+#lives-container {
+    display: flex;
+    gap: 4px;
+    height: 12px;
+    align-items: center;
+}
+
+.life-ship {
+    width: 12px;
+    height: 12px;
+    background: linear-gradient(135deg, #fff 0%, #aaa 100%);
+    clip-path: polygon(50% 0%, 0% 100%, 50% 70%, 100% 100%);
+    box-shadow: 0 0 5px rgba(255,255,255,0.8);
+    display: inline-block;
+}
+
+/* Screen Overlays (Start, Game Over, Victory) */
+.screen-overlay {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(4, 4, 8, 0.95);
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    z-index: 20;
+    padding: 30px;
+    text-align: center;
+    transition: opacity 0.4s ease, visibility 0.4s ease;
+    overflow: hidden;
+}
+
+.screen-content {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    margin: auto;
+    padding: 20px 0;
+}
+
+.screen-overlay.hidden {
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+}
+
+.screen-overlay.active {
+    opacity: 1;
+    visibility: visible;
+}
+
+/* Chrome/Metallic Text Effect */
+.game-title {
+    font-family: 'Press Start 2P', monospace;
+    font-size: 36px;
+    font-weight: 900;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-bottom: 5px;
+    letter-spacing: 2px;
+}
+
+.metallic-text {
+    background: linear-gradient(
+        180deg,
+        #ffffff 0%,
+        #e1e5f2 25%,
+        #78809a 45%,
+        #333b50 50%,
+        #8291a9 55%,
+        #ffffff 80%,
+        #b2c0d6 100%
+    );
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    filter: drop-shadow(0 0 10px rgba(0, 242, 254, 0.4)) drop-shadow(0 4px 0px #111);
+    position: relative;
+}
+
+.sub-title {
+    font-size: 14px;
+    color: #ff007f;
+    text-shadow: 0 0 10px rgba(255, 0, 127, 0.8), 0 0 20px rgba(255, 0, 127, 0.4);
+    letter-spacing: 8px;
+    margin-left: 8px;
+}
+
+.description {
+    font-size: 13px;
+    color: #a0a5c0;
+    margin-bottom: 30px;
+    letter-spacing: 1.5px;
+}
+
+/* Instruction Panel */
+.instructions-panel {
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 12px;
+    padding: 16px;
+    max-width: 320px;
+    width: 100%;
+    margin-bottom: 30px;
+    text-align: left;
+    box-shadow: inset 0 4px 20px rgba(0, 0, 0, 0.3);
+}
+
+.instructions-panel h3 {
+    font-size: 14px;
+    color: #00f2fe;
+    margin-bottom: 12px;
+    text-align: center;
+    font-weight: 700;
+}
+
+.control-text {
+    font-size: 12px;
+    line-height: 1.6;
+    margin-bottom: 8px;
+    color: #e2e4f0;
+}
+
+.weapon-info {
+    font-size: 11px;
+    color: #ffb703;
+    margin-top: 12px;
+    border-top: 1px dashed rgba(255, 255, 255, 0.1);
+    padding-top: 8px;
+    text-align: center;
+    font-weight: 700;
+}
+
+/* Glowing Arcade Button */
+.arcade-btn {
+    font-family: 'Press Start 2P', monospace;
+    font-size: 14px;
+    padding: 18px 40px;
+    border: none;
+    border-radius: 50px;
+    background: linear-gradient(135deg, #00f2fe 0%, #4facfe 100%);
+    color: #030307;
+    font-weight: bold;
+    cursor: pointer;
+    box-shadow: 0 0 20px rgba(0, 242, 254, 0.4), 
+                0 0 40px rgba(0, 242, 254, 0.2),
+                inset 0 -4px 0 rgba(0,0,0,0.2);
+    transition: transform 0.1s ease, box-shadow 0.3s ease;
+    outline: none;
+    letter-spacing: 1px;
+}
+
+.arcade-btn:active {
+    transform: scale(0.95);
+    box-shadow: 0 0 10px rgba(0, 242, 254, 0.6);
+}
+
+.pulse {
+    animation: buttonPulse 2s infinite alternate;
+}
+
+@keyframes buttonPulse {
+    0% {
+        box-shadow: 0 0 15px rgba(0, 242, 254, 0.4), 0 0 30px rgba(0, 242, 254, 0.2);
+    }
+    100% {
+        box-shadow: 0 0 25px rgba(0, 242, 254, 0.7), 0 0 50px rgba(0, 242, 254, 0.4);
+    }
+}
+
+.audio-warning {
+    font-size: 10px;
+    color: #6d738f;
+    margin-top: 15px;
+}
+
+/* Game Over Styling */
+.game-over-title {
+    font-family: 'Press Start 2P', monospace;
+    font-size: 32px;
+    color: #ff0055;
+    text-shadow: 0 0 15px rgba(255, 0, 85, 0.7), 0 0 30px rgba(255, 0, 85, 0.3);
+    margin-bottom: 20px;
+    letter-spacing: 2px;
+}
+
+.final-score-box {
+    margin: 25px 0 40px 0;
+    font-family: 'Press Start 2P', monospace;
+}
+
+.final-score-box p {
+    font-size: 10px;
+    color: #8f92a1;
+    margin-bottom: 10px;
+    letter-spacing: 1px;
+}
+
+.final-score-box span {
+    font-size: 28px;
+    color: #fff;
+    text-shadow: 0 0 10px rgba(255, 255, 255, 0.5);
+}
+
+#game-over-screen .arcade-btn {
+    background: linear-gradient(135deg, #ff007f 0%, #7f00ff 100%);
+    box-shadow: 0 0 20px rgba(255, 0, 127, 0.4);
+}
+
+#game-over-screen #continue-btn {
+    background: linear-gradient(135deg, #00f2fe 0%, #4facfe 100%);
+    box-shadow: 0 0 20px rgba(0, 242, 254, 0.4);
+    color: #030307;
+}
+
+/* Victory Screen Styling */
+.victory-title {
+    font-family: 'Press Start 2P', monospace;
+    font-size: 24px;
+    color: #39ff14;
+    text-shadow: 0 0 15px rgba(57, 255, 20, 0.7), 0 0 30px rgba(57, 255, 20, 0.3);
+    margin-bottom: 15px;
+    letter-spacing: 1px;
+}
+
+.congrats {
+    font-size: 14px;
+    color: #a8ffb2;
+    margin-bottom: 25px;
+    line-height: 1.6;
+}
+
+#victory-screen .arcade-btn {
+    background: linear-gradient(135deg, #39ff14 0%, #00ffd8 100%);
+    box-shadow: 0 0 20px rgba(57, 255, 20, 0.4);
+    color: #020b02;
+}
+
+/* Floating Controls (Volume, Mute) */
+#ui-controls {
+    position: absolute;
+    bottom: 15px;
+    left: 50%;
+    transform: translate3d(-50%, 0, 0);
+    will-change: transform;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 15px;
+    width: auto;
+    z-index: 25;
+    padding: 0;
+}
+
+.control-icon-btn {
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    background: rgba(10, 10, 18, 0.9);
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    color: #e2e4f0;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    cursor: pointer;
+    transition: background-color 0.2s, transform 0.1s;
+    outline: none;
+}
+
+.control-icon-btn:active {
+    transform: scale(0.92);
+}
+
+.control-icon-btn:hover {
+    background: rgba(20, 20, 35, 0.85);
+    border-color: rgba(0, 242, 254, 0.4);
+    color: #00f2fe;
+}
+
+.control-icon-btn.active {
+    background: rgba(0, 242, 254, 0.18);
+    border-color: #00f2fe;
+    color: #00f2fe;
+    box-shadow: 0 0 12px rgba(0, 242, 254, 0.4);
+}
+
+/* Desktop view: Only apply cabinet shell decorations and constraints on large screens with fine pointers */
+@media (min-width: 1367px) and (pointer: fine) {
+    #arcade-cabinet {
+        max-width: 520px;
+        max-height: 900px;
+        box-shadow: 0 0 50px rgba(0, 242, 254, 0.15), 0 0 100px rgba(254, 0, 199, 0.1);
+        border-radius: 16px;
+        border: 4px solid #1c1a2e;
+    }
+    .cabinet-side {
+        display: block;
+        flex: 1;
+        background: linear-gradient(180deg, #160a25 0%, #080312 100%);
+        position: relative;
+    }
+}
+
+/* Responsive Scaling for Mobile/Tablet Screens */
+@media (max-width: 1366px), (pointer: coarse) {
+
+    /* Optimize overlays on mobile to prevent overflow inside canvas */
+    .screen-overlay {
+        padding: 15px;
+    }
+    .screen-content {
+        padding: 8px 0;
+    }
+    .game-title {
+        font-size: 26px;
+        gap: 6px;
+        margin-bottom: 4px;
+    }
+    .sub-title {
+        font-size: 11px;
+        letter-spacing: 5px;
+        margin-left: 5px;
+    }
+    .description {
+        font-size: 11px;
+        margin-bottom: 12px;
+    }
+    .instructions-panel {
+        padding: 10px;
+        margin-bottom: 12px;
+        max-width: 100%;
+    }
+    .instructions-panel h3 {
+        font-size: 12px;
+        margin-bottom: 6px;
+    }
+    .control-text {
+        font-size: 10px;
+        line-height: 1.4;
+        margin-bottom: 4px;
+    }
+    .weapon-info {
+        font-size: 9px;
+        margin-top: 6px;
+        padding-top: 6px;
+    }
+    .arcade-btn {
+        font-size: 12px;
+        padding: 12px 24px;
+    }
+    .game-over-title {
+        font-size: 24px;
+        margin-bottom: 8px;
+    }
+    .final-score-box {
+        margin: 10px 0 15px 0;
+    }
+    .final-score-box p {
+        font-size: 9px;
+        margin-bottom: 4px;
+    }
+    .final-score-box span {
+        font-size: 22px;
+    }
+    #score-submit-container {
+        padding: 10px;
+        margin: 5px 0;
+        max-width: 100%;
+    }
+    #player-name-input {
+        padding: 10px;
+        font-size: 10px;
+    }
+    #leaderboard-container {
+        max-height: 110px;
+        margin-top: 5px;
+        padding: 6px 10px;
+        max-width: 100%;
+    }
+    .leaderboard-title {
+        font-size: 9px;
+        margin-bottom: 6px;
+    }
+    .leaderboard-row {
+        padding: 4px 0;
+        font-size: 8px;
+    }
+    
+    #help-content {
+        max-width: 95% !important;
+        padding: 14px;
+    }
+    .help-title {
+        font-size: 12px;
+        margin-bottom: 10px;
+    }
+    .help-tabs {
+        margin-bottom: 10px;
+        padding-bottom: 6px;
+    }
+    .tab-btn {
+        font-size: 11px;
+        padding: 6px 0;
+    }
+    .tab-content h3 {
+        font-size: 11px;
+        margin: 8px 0 4px 0;
+    }
+    .tab-content p {
+        font-size: 10px;
+        line-height: 1.4;
+        margin-bottom: 6px;
+    }
+    .codex-list {
+        gap: 8px;
+    }
+    .codex-item {
+        padding: 8px;
+    }
+    .codex-item p {
+        font-size: 9px;
+    }
+}
+
+/* Glass Panel Utility */
+.glass-panel {
+    background: rgba(15, 15, 27, 0.95);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 12px;
+    padding: 18px;
+    width: 100%;
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5), inset 0 2px 0 rgba(255, 255, 255, 0.05);
+}
+
+.scroll-panel {
+    max-height: 90vh;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+}
+
+/* Score Submission */
+#score-submit-container {
+    margin: 10px 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    max-width: 320px;
+}
+
+#player-name-input {
+    width: 100%;
+    padding: 12px;
+    background: rgba(0, 0, 0, 0.4);
+    border: 2px solid #555;
+    border-radius: 8px;
+    color: #fff;
+    font-family: 'Press Start 2P', monospace;
+    font-size: 11px;
+    text-align: center;
+    outline: none;
+    transition: border-color 0.3s, box-shadow 0.3s;
+    text-transform: uppercase;
+}
+
+#player-name-input:focus {
+    border-color: #00f2fe;
+    box-shadow: 0 0 15px rgba(0, 242, 254, 0.5);
+}
+
+/* Global Leaderboard */
+#leaderboard-container {
+    max-width: 340px;
+    max-height: 180px;
+    overflow-y: auto;
+    margin-top: 10px;
+    padding: 10px 14px;
+    width: 100%;
+}
+
+#leaderboard-container::-webkit-scrollbar {
+    width: 4px;
+}
+#leaderboard-container::-webkit-scrollbar-track {
+    background: rgba(0,0,0,0.1);
+}
+#leaderboard-container::-webkit-scrollbar-thumb {
+    background: #ff007f;
+    border-radius: 2px;
+}
+
+.leaderboard-title {
+    font-family: 'Press Start 2P', monospace;
+    font-size: 10px;
+    color: #ff007f;
+    text-shadow: 0 0 8px rgba(255, 0, 127, 0.5);
+    margin-bottom: 8px;
+    letter-spacing: 1px;
+}
+
+.leaderboard-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 6px 0;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+    font-family: 'Press Start 2P', monospace;
+    font-size: 9px;
+    color: #bcc3d4;
+}
+
+.leaderboard-row:last-child {
+    border-bottom: none;
+}
+
+.leaderboard-rank {
+    width: 25px;
+    font-weight: bold;
+}
+.rank-1 { color: #ffd700; text-shadow: 0 0 5px rgba(255,215,0,0.5); }
+.rank-2 { color: #c0c0c0; text-shadow: 0 0 5px rgba(192,192,192,0.5); }
+.rank-3 { color: #cd7f32; text-shadow: 0 0 5px rgba(205,127,50,0.5); }
+
+.leaderboard-name {
+    flex: 1;
+    text-align: left;
+    padding-left: 8px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.leaderboard-score {
+    text-align: right;
+    color: #fff;
+}
+
+/* Help Modal specific styles */
+#help-content {
+    max-width: 380px;
+}
+
+.help-title {
+    font-family: 'Press Start 2P', monospace;
+    font-size: 13px;
+    color: #00f2fe;
+    text-shadow: 0 0 10px rgba(0, 242, 254, 0.6);
+    margin-bottom: 15px;
+}
+
+.help-tabs {
+    display: flex;
+    gap: 8px;
+    width: 100%;
+    margin-bottom: 15px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+    padding-bottom: 8px;
+}
+
+.tab-btn {
+    flex: 1;
+    font-family: 'Outfit', sans-serif;
+    font-size: 12px;
+    font-weight: bold;
+    padding: 8px 0;
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    background: rgba(255, 255, 255, 0.03);
+    color: #8f92a1;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: all 0.2s;
+    outline: none;
+}
+
+.tab-btn.active {
+    background: rgba(0, 242, 254, 0.12);
+    border-color: #00f2fe;
+    color: #00f2fe;
+    box-shadow: 0 0 10px rgba(0, 242, 254, 0.3);
+}
+
+.tab-content {
+    text-align: left;
+    font-family: 'Outfit', sans-serif;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-height: 0;
+}
+
+.tab-content.hidden {
+    display: none;
+}
+
+.tab-content h3 {
+    font-size: 13px;
+    color: #00f2fe;
+    margin: 12px 0 6px 0;
+    font-weight: bold;
+}
+
+.tab-content p {
+    font-size: 11px;
+    line-height: 1.6;
+    color: #bcc3d4;
+    margin-bottom: 8px;
+}
+
+/* Codex List */
+.codex-list {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    flex: 1;
+    min-height: 0; /* allow flex child to shrink and enable scroll */
+    overflow-y: auto;
+    overflow-x: hidden;
+    -webkit-overflow-scrolling: touch;
+    padding-right: 4px;
+    padding-bottom: 12px;
+    touch-action: pan-y;
+}
+
+.codex-list::-webkit-scrollbar {
+    width: 4px;
+}
+.codex-list::-webkit-scrollbar-thumb {
+    background: rgba(0, 242, 254, 0.4);
+    border-radius: 2px;
+}
+
+.codex-item {
+    background: rgba(255, 255, 255, 0.02);
+    border: 1px solid rgba(255, 255, 255, 0.05);
+    padding: 10px;
+    border-radius: 8px;
+}
+
+.codex-header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 6px;
+}
+
+.codex-header h4 {
+    font-size: 12px;
+    color: #fff;
+    margin: 0;
+}
+
+.codex-item p {
+    margin: 0;
+    font-size: 10px;
+    line-height: 1.5;
+}
+
+/* Mini CSS Vector Icons for Codex */
+.codex-icon {
+    width: 20px;
+    height: 20px;
+    display: inline-block;
+    position: relative;
+    flex-shrink: 0;
+}
+
+.player-icon {
+    background: linear-gradient(135deg, #fff 0%, #777 100%);
+    clip-path: polygon(50% 0%, 0% 100%, 50% 70%, 100% 100%);
+    box-shadow: 0 0 5px #fff;
+}
+
+.boss-icon {
+    background: radial-gradient(circle, #555 30%, #222 100%);
+    border: 2.2px solid #bcc3d4;
+    border-radius: 3px;
+    clip-path: polygon(30% 0%, 70% 0%, 100% 30%, 100% 70%, 70% 100%, 30% 100%, 0% 70%, 0% 30%);
+}
+
+.valchura-icon {
+    background: linear-gradient(135deg, #fff 0%, #444 100%);
+    border: 1px solid #111;
+    transform: rotate(15deg);
+    box-shadow: inset 1px 1px 0 rgba(255,255,255,0.4);
+}
+
+/* === New Codex Card Styles === */
+
+/* Section divider title */
+.codex-section-title {
+    font-size: 9px;
+    color: #00f2fe;
+    letter-spacing: 1px;
+    text-align: center;
+    padding: 4px 0 2px;
+    opacity: 0.75;
+}
+
+/* Canvas icon inside each card */
+.codex-canvas {
+    width: 52px;
+    height: 52px;
+    flex-shrink: 0;
+    border-radius: 6px;
+    background: rgba(0, 0, 0, 0.35);
+    border: 1px solid rgba(255,255,255,0.07);
+    display: block;
+}
+
+/* Info block next to canvas */
+.codex-info {
+    flex: 1;
+    min-width: 0;
+}
+
+.codex-info h4 {
+    font-size: 11px;
+    color: #fff;
+    margin: 0 0 4px 0;
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 5px;
+}
+
+.codex-info p {
+    margin: 0;
+    font-size: 9.5px;
+    line-height: 1.5;
+    color: #bcc3d4;
+}
+
+/* English name tag */
+.codex-en {
+    font-size: 8.5px;
+    color: #8f92a1;
+    font-weight: normal;
+}
+
+/* Point badge */
+.codex-pts {
+    font-size: 8px;
+    color: #ffcc00;
+    background: rgba(255, 204, 0, 0.12);
+    border: 1px solid rgba(255, 204, 0, 0.3);
+    border-radius: 3px;
+    padding: 0 4px;
+    margin-left: auto;
+    white-space: nowrap;
+}
+

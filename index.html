@@ -1,0 +1,498 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="XEVIOS">
+    <title>XEVIOS (ゼビオス) | Retro Metallic Shooter</title>
+    <link rel="stylesheet" href="style.css?v=3.55">
+    <link rel="apple-touch-icon" href="apple-touch-icon.png?v=3.55">
+    <link rel="icon" type="image/png" href="icon.png?v=3.55">
+    <!-- Google Fonts for retro/arcade look -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;700;900&family=Press+Start+2P&display=swap" rel="stylesheet">
+</head>
+<body>
+    <div id="app">
+        <!-- Arcade Cabinet Frame -->
+        <div id="arcade-cabinet">
+            <!-- Neon Side Panels (Desktop decoration) -->
+            <div class="cabinet-side left-side"></div>
+            
+            <div id="game-container">
+                <!-- Screen Bezel Scanlines Effect -->
+                <div class="scanlines"></div>
+                
+                <!-- Game Canvas -->
+                <canvas id="game-canvas"></canvas>
+
+                <!-- HUD Overlay (Glassmorphism) -->
+                <div id="hud">
+                    <div class="hud-item score-box">
+                        <span class="hud-label">SCORE</span>
+                        <span id="score-val" class="hud-value">000000</span>
+                    </div>
+                    <div class="hud-item high-score-box">
+                        <span class="hud-label">HIGH SCORE</span>
+                        <span id="high-score-val" class="hud-value">020000</span>
+                    </div>
+                    <div class="hud-item lives-box">
+                        <span class="hud-label">SHIPS</span>
+                        <div id="lives-container">
+                            <!-- Lives icons (ships) generated dynamically -->
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Start Screen -->
+                <div id="start-screen" class="screen-overlay active">
+                    <div class="screen-content">
+                        <h1 class="game-title">
+                            <span class="metallic-text">XEVIOS</span>
+                            <span class="sub-title">ゼビオス</span>
+                        </h1>
+                        
+                        <!-- Top Score Constantly Displayed -->
+                        <div id="top-score-display" class="glass-panel" style="margin: 15px 0; padding: 10px; font-family: 'Press Start 2P', monospace; font-size: 8px; color: #ffd700; border: 1px solid rgba(255, 215, 0, 0.4); box-shadow: 0 0 15px rgba(255, 215, 0, 0.25); text-shadow: 0 0 5px rgba(255, 215, 0, 0.6); max-width: 300px; text-align: center;">
+                            TOP RECORD: LOADING...
+                        </div>
+                        
+                        <div class="instructions-panel">
+                            <h3>【 操作方法 】</h3>
+                            <p class="control-text">📱 スマホ・タブレット: 画面をドラッグして自機を移動</p>
+                            <p class="control-text">💻 パソコン: 方向キー または WASD キーで移動</p>
+                            <p class="weapon-info">💥 空対空レーザー ＆ 対地ボムは自動で発射されます</p>
+                        </div>
+
+                        <!-- Name Entry for Auto Score Submission -->
+                        <div id="player-name-container" class="glass-panel" style="margin-bottom: 15px;">
+                            <p style="font-size: 8px; margin-bottom: 5px; color: #aaa;">ENTER YOUR NAME TO START</p>
+                            <input type="text" id="player-name-input" maxlength="10" placeholder="PLAYER NAME" autocomplete="off" style="text-align: center;">
+                        </div>
+
+                        <button id="start-btn" class="arcade-btn pulse">PLAY START</button>
+                        <button id="title-ranking-btn" class="arcade-btn" style="margin-top: 10px; background: linear-gradient(135deg, #ff007f 0%, #7f00ff 100%); box-shadow: 0 0 20px rgba(255, 0, 127, 0.4); color: #fff;">RANKING</button>
+                    </div>
+                </div>
+
+                <!-- Game Over Screen -->
+                <div id="game-over-screen" class="screen-overlay hidden">
+                    <div class="screen-content">
+                        <h2 class="game-over-title">GAME OVER</h2>
+                        <div class="final-score-box">
+                            <p>FINAL SCORE</p>
+                            <span id="final-score-val">000000</span>
+                        </div>
+                        <p id="auto-submit-msg" style="font-size: 8px; color: #0f0; margin-bottom: 10px;">SCORE AUTO SAVED</p>
+
+                        <button id="continue-btn" class="arcade-btn pulse" style="margin-top: 15px; margin-bottom: 10px;">CONTINUE</button>
+                        <button id="restart-btn" class="arcade-btn">REPLAY</button>
+                        <div style="display: flex; gap: 10px; margin-top: 10px; justify-content: center;">
+                            <button id="go-title-btn" class="arcade-btn" style="padding: 10px 15px; font-size: 10px; min-width: 80px;">TITLE</button>
+                            <button id="gameover-ranking-btn" class="arcade-btn" style="padding: 10px 15px; font-size: 10px; min-width: 80px; background: linear-gradient(135deg, #ff007f 0%, #7f00ff 100%);">RANKING</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Dedicated Ranking Overlay (Touch/Click anywhere to close) -->
+                <div id="ranking-overlay" class="screen-overlay hidden" style="cursor: pointer;">
+                    <div class="screen-content" style="max-width: 340px; width: 100%;">
+                        <h2 class="game-title" style="margin-bottom: 20px;">
+                            <span class="metallic-text">GLOBAL RANKING</span>
+                        </h2>
+                        <div id="overlay-leaderboard-list" class="glass-panel" style="margin-bottom: 25px; padding: 12px 18px; max-height: 300px; overflow-y: auto;">
+                            <!-- Top 10 rows populated dynamically -->
+                        </div>
+                        <div class="audio-warning" style="font-size: 9px; color: #8f92a1; animation: pulse 1s infinite alternate;">
+                            ▼ TAP ANYWHERE TO CLOSE ▼
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Game Clear (Victory) Screen -->
+                <div id="victory-screen" class="screen-overlay hidden">
+                    <div class="screen-content">
+                        <h2 class="victory-title">MISSION COMPLETE</h2>
+                        <p class="congrats">ゼビオス要塞を破壊し、地球を救った！</p>
+                        <div class="final-score-box">
+                            <p>TOTAL SCORE</p>
+                            <span id="victory-score-val">000000</span>
+                        </div>
+                        <button id="victory-restart-btn" class="arcade-btn">PLAY AGAIN</button>
+                    </div>
+                </div>
+
+                <!-- Help Modal Overlay -->
+                <div id="help-modal" class="screen-overlay hidden">
+                    <div id="help-content" class="glass-panel scroll-panel">
+                        <h2 class="help-title">XEVIOS HELP</h2>
+                        
+                        <div class="help-tabs">
+                            <button class="tab-btn active" id="tab-btn-controls">遊び方</button>
+                            <button class="tab-btn" id="tab-btn-codex">キャラクター図鑑</button>
+                            <button class="tab-btn" id="tab-btn-ranking">ランキング</button>
+                        </div>
+                        
+                        <div class="tab-content active" id="tab-controls">
+                            <h3>【 基本操作 】</h3>
+                            <p>📱 スマホ・タブレット: 画面をドラッグして自機を移動</p>
+                            <p>💻 パソコン: 矢印キー または WASD キーで自機を移動</p>
+                            <p>💥 攻撃は自動発射: 空対空サッパーレーザー ＆ 対地バスターボム</p>
+                            
+                            <h3>【 ゲームルール 】</h3>
+                            <p>🔄 エンドレスステージ: マップの終端に達すると、自動で難易度が上がって次のステージ（STAGE 2, STAGE 3...）に進みます。</p>
+                            <p>👿 難易度上昇: 周回ごとにスクロール速度、敵の弾速、出現率、ボスの攻撃が激しくなります。</p>
+                            <p>✨ 1UP (残機エクステンド): 20,000点、以降40,000点ごとに残機が1機増えます。</p>
+                            <p>🎯 ロックオン: 地上敵に照準器が重なるとロックオンし、バスターボムが必ず命中します。</p>
+                        </div>
+                        
+                        <div class="tab-content hidden" id="tab-codex">
+                            <div class="codex-list">
+
+                                <!-- Player & Boss & Obstacle -->
+                                <div class="codex-section-title">── 自機 ＆ 特殊キャラ ──</div>
+
+                                <div class="codex-item">
+                                    <div class="codex-header">
+                                        <canvas class="codex-canvas" id="cdx-zolbaria" width="52" height="52"></canvas>
+                                        <div class="codex-info">
+                                            <h4>ゾルバリア <span class="codex-en">Zolbaria</span></h4>
+                                            <p>プレイヤー操作の超高性能戦闘機。サッパーレーザー（空対空）とバスターボム（対地）を自動発射する。</p>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="codex-item">
+                                    <div class="codex-header">
+                                        <canvas class="codex-canvas" id="cdx-bandoagenesis" width="52" height="52"></canvas>
+                                        <div class="codex-info">
+                                            <h4>バンドアジェネシス <span class="codex-en">Bandoagenesis</span></h4>
+                                            <p>ステージ終盤に出現する超巨大浮遊要塞ボス。8つのハッチを先に破壊すると弾を撃たなくなる。</p>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="codex-item">
+                                    <div class="codex-header">
+                                        <canvas class="codex-canvas" id="cdx-valchura" width="52" height="52"></canvas>
+                                        <div class="codex-info">
+                                            <h4>バルチュラ <span class="codex-en">Valchura</span></h4>
+                                            <p>縦回転しながら落ちてくる<strong style="color:#ff4444">破壊不可</strong>の宇宙金属板。レーザーは弾かれる。体当たりに注意。</p>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- Air Enemies -->
+                                <div class="codex-section-title">── 空中敵キャラ（13種）──</div>
+
+                                <div class="codex-item">
+                                    <div class="codex-header">
+                                        <canvas class="codex-canvas" id="cdx-tonroid" width="52" height="52"></canvas>
+                                        <div class="codex-info">
+                                            <h4>トンロイド <span class="codex-en">Tonroid</span> <span class="codex-pts">50pt</span></h4>
+                                            <p>S字の正弦波を描きながら降下してくる回転金属リング。1発で撃破できる基本敵。</p>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="codex-item">
+                                    <div class="codex-header">
+                                        <canvas class="codex-canvas" id="cdx-seeso" width="52" height="52"></canvas>
+                                        <div class="codex-info">
+                                            <h4>シーソ <span class="codex-en">Seeso</span> <span class="codex-pts">100pt</span></h4>
+                                            <p>矢じり型の飛行体。一定位置でホバーしてから、プレイヤーへ向けて急加速して逃げる。</p>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="codex-item">
+                                    <div class="codex-header">
+                                        <canvas class="codex-canvas" id="cdx-miele" width="52" height="52"></canvas>
+                                        <div class="codex-info">
+                                            <h4>ミーレ <span class="codex-en">Miele</span> <span class="codex-pts">150pt</span></h4>
+                                            <p>降下→停止→超高速スピン→斜め急加速の3段動作をこなす高機動な金属正方形。</p>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="codex-item">
+                                    <div class="codex-header">
+                                        <canvas class="codex-canvas" id="cdx-chara" width="52" height="52"></canvas>
+                                        <div class="codex-info">
+                                            <h4>チャラ <span class="codex-en">Chara</span> <span class="codex-pts">100pt</span></h4>
+                                            <p>4〜6機が縦一列の編隊で突撃する小型六角形プレート。まとめて撃ち抜こう。</p>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="codex-item">
+                                    <div class="codex-header">
+                                        <canvas class="codex-canvas" id="cdx-inakappe" width="52" height="52"></canvas>
+                                        <div class="codex-info">
+                                            <h4>イナカッペ <span class="codex-en">Inakappe</span> <span class="codex-pts">120pt</span></h4>
+                                            <p>お椀型UFO。近づくと突然プレイヤーのX軸を狙い超高速で急降下体当たりしてくる。</p>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="codex-item">
+                                    <div class="codex-header">
+                                        <canvas class="codex-canvas" id="cdx-kashi" width="52" height="52"></canvas>
+                                        <div class="codex-info">
+                                            <h4>カーシー <span class="codex-en">Kashi</span> <span class="codex-pts">150pt</span></h4>
+                                            <p>ブーメラン型。ゆっくり降下後、一定高度で直角に水平スライドしながら逃げ去る。</p>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="codex-item">
+                                    <div class="codex-header">
+                                        <canvas class="codex-canvas" id="cdx-carlbara" width="52" height="52"></canvas>
+                                        <div class="codex-info">
+                                            <h4>カールバラ <span class="codex-en">Carlbara</span> <span class="codex-pts">500pt</span></h4>
+                                            <p>重装甲の巨大飛行円盤。<strong style="color:#ffcc00">耐久力3</strong>を持ち、被弾時に白く点滅。連続射撃が必要。</p>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="codex-item">
+                                    <div class="codex-header">
+                                        <canvas class="codex-canvas" id="cdx-raidos" width="52" height="52"></canvas>
+                                        <div class="codex-info">
+                                            <h4>ライドス <span class="codex-en">Raidos</span> <span class="codex-pts">80pt</span></h4>
+                                            <p>V字型の翼を持つ高速飛行体。降下後、突如左右に分かれて扇状に展開し退避する編隊戦術を得意とする。</p>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="codex-item">
+                                    <div class="codex-header">
+                                        <canvas class="codex-canvas" id="cdx-fleeno" width="52" height="52"></canvas>
+                                        <div class="codex-info">
+                                            <h4>フリーノ <span class="codex-en">Fleeno</span> <span class="codex-pts">120pt</span></h4>
+                                            <p>木の葉のような形状の飛行体。らせんを描きながらトリッキーに急降下して弾を撃ち込む。</p>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="codex-item">
+                                    <div class="codex-header">
+                                        <canvas class="codex-canvas" id="cdx-gyrol" width="52" height="52"></canvas>
+                                        <div class="codex-info">
+                                            <h4>ジャイロール <span class="codex-en">Gyrol</span> <span class="codex-pts">100pt</span></h4>
+                                            <p>青い誘導光線を放つ円盤。画面左右の端を大きな弧を描くように不規則にバウンド移動する。</p>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="codex-item">
+                                    <div class="codex-header">
+                                        <canvas class="codex-canvas" id="cdx-spirox" width="52" height="52"></canvas>
+                                        <div class="codex-info">
+                                            <h4>スピロックス <span class="codex-en">Spirox</span> <span class="codex-pts">200pt</span></h4>
+                                            <p>オレンジ色の六角プレート。超高速でジグザグに進路変更しながら強行突破してくる危険な空中体。</p>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="codex-item">
+                                    <div class="codex-header">
+                                        <canvas class="codex-canvas" id="cdx-dolgan" width="52" height="52"></canvas>
+                                        <div class="codex-info">
+                                            <h4>ドルガン <span class="codex-en">Dolgan</span> <span class="codex-pts">150pt</span></h4>
+                                            <p>三角の重装甲機。<strong style="color:#ffcc00">耐久力2</strong>を持ち、被弾時に白く点滅。3体並んで縦に降下してくる。</p>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="codex-item">
+                                    <div class="codex-header">
+                                        <canvas class="codex-canvas" id="cdx-giradospario" width="52" height="52"></canvas>
+                                        <div class="codex-info">
+                                            <h4>ギラドスパリオ <span class="codex-en">Giradospario</span> <span class="codex-pts">150pt</span></h4>
+                                            <p>赤と青のエネルギーが渦巻く超高速発光弾体。超スピードで斜めに複数降り注ぎ、プレイヤーを強襲する。</p>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- Ground Enemies -->
+                                <div class="codex-section-title">── 地上敵キャラ（10種）──</div>
+
+                                <div class="codex-item">
+                                    <div class="codex-header">
+                                        <canvas class="codex-canvas" id="cdx-papara" width="52" height="52"></canvas>
+                                        <div class="codex-info">
+                                            <h4>パパラ <span class="codex-en">Papara</span> <span class="codex-pts">100pt</span></h4>
+                                            <p>金属光沢ドーム砲台。バスターボムで一発破壊。最も基本的な地上設置型。</p>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="codex-item">
+                                    <div class="codex-header">
+                                        <canvas class="codex-canvas" id="cdx-solmac" width="52" height="52"></canvas>
+                                        <div class="codex-info">
+                                            <h4>ソルマック <span class="codex-en">Solmac</span> <span class="codex-pts">200pt</span></h4>
+                                            <p>八角形のレーダー基地。常にスキャンビームを回転させて索敵している。非武装で攻撃はしてこない。</p>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="codex-item">
+                                    <div class="codex-header">
+                                        <canvas class="codex-canvas" id="cdx-porosgul" width="52" height="52"></canvas>
+                                        <div class="codex-info">
+                                            <h4>ポロスグル <span class="codex-en">Porosgul</span> <span class="codex-pts">300pt</span></h4>
+                                            <p>パパラに似た地上ドーム砲台。非常に素早く弾を3連射（バースト）してくる。コンクリート台座に設置されている。</p>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="codex-item">
+                                    <div class="codex-header">
+                                        <canvas class="codex-canvas" id="cdx-kurobuta" width="52" height="52"></canvas>
+                                        <div class="codex-info">
+                                            <h4>クロブタ <span class="codex-en">Kurobuta</span> <span class="codex-pts">200pt</span></h4>
+                                            <p>バスターボムの着弾を感知すると瞬時に横へかわす爆弾回避能力を持つ戦車。</p>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="codex-item">
+                                    <div class="codex-header">
+                                        <canvas class="codex-canvas" id="cdx-kilogram" width="52" height="52"></canvas>
+                                        <div class="codex-info">
+                                            <h4>キログラム <span class="codex-en">Kilogram</span> <span class="codex-pts">200pt</span></h4>
+                                            <p>道路に沿ってゆっくり左右に往復するホバー中戦車。動きが読みやすいので早めに狙おう。</p>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="codex-item">
+                                    <div class="codex-header">
+                                        <canvas class="codex-canvas" id="cdx-atarasis" width="52" height="52"></canvas>
+                                        <div class="codex-info">
+                                            <h4>アタラシス <span class="codex-en">Atarasis</span> <span class="codex-pts">300pt</span></h4>
+                                            <p>3D陰影のピラミッド型砲台。プレイヤーへ向けて扇状の3方向弾を放つ。</p>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="codex-item">
+                                    <div class="codex-header">
+                                        <canvas class="codex-canvas" id="cdx-bosaraba" width="52" height="52"></canvas>
+                                        <div class="codex-info">
+                                            <h4>ボサーラバ <span class="codex-en">Bosaraba</span> <span class="codex-pts">800pt</span></h4>
+                                            <p>通常ドームの約2倍の巨大地上要塞。広範囲をカバーする5方向のワイド放射弾幕を放つ。</p>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="codex-item">
+                                    <div class="codex-header">
+                                        <canvas class="codex-canvas" id="cdx-pirkan" width="52" height="52"></canvas>
+                                        <div class="codex-info">
+                                            <h4>ピルカン <span class="codex-en">Pirkan</span> <span class="codex-pts">150pt</span></h4>
+                                            <p>金属製の小型ピラミッド（四角錐）。上空からは美しい四角形に見える。非武装だが精密な爆撃が必要。</p>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="codex-item">
+                                    <div class="codex-header">
+                                        <canvas class="codex-canvas" id="cdx-grankan" width="52" height="52"></canvas>
+                                        <div class="codex-info">
+                                            <h4>グランカン <span class="codex-en">Grankan</span> <span class="codex-pts">400pt</span></h4>
+                                            <p>超巨大な金属製ピラミッド（四角錐）。攻撃能力はないが、破壊後は原型を留めた巨大な残骸として残る。</p>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="codex-item">
+                                    <div class="codex-header">
+                                        <canvas class="codex-canvas" id="cdx-nru" width="52" height="52"></canvas>
+                                        <div class="codex-info">
+                                            <h4>ンル <span class="codex-en">Nru</span> <span class="codex-pts">2000pt</span></h4>
+                                            <p>地上に隠された謎の銀色オベリスク（六角錐）。出現させた時点で2000点、破壊するとさらに2000点獲得できる。</p>
+                                        </div>
+                                    </div>
+                                </div>
+
+                            </div>
+                        </div>
+                        
+                        <div class="tab-content hidden" id="tab-ranking">
+                            <h3 class="leaderboard-title" style="text-align: center; font-size: 11px;">GLOBAL LEADERBOARD</h3>
+                            <div id="help-leaderboard-list" style="max-height: 250px; overflow-y: auto;">
+                                <!-- Dynamically populated rows -->
+                            </div>
+                        </div>
+                        
+                        <button id="close-help-btn" class="arcade-btn" style="margin-top: 15px;">CLOSE</button>
+                    </div>
+                </div>
+
+                <!-- Floating UI Controls (Mute / Help / Toggle) -->
+                <div id="ui-controls">
+                    <button id="screen-mode-btn" class="control-icon-btn" title="画面サイズ切替">
+                        <svg viewBox="0 0 24 24" fill="currentColor" width="20" height="20">
+                            <path d="M4 4h6v2H6v4H4V4zm14 0h-6v2h4v4h2V4zM4 20h6v-2H6v-4H4v6zm14 0h-6v-2h4v-4h2v6z"/>
+                        </svg>
+                    </button>
+                    <button id="help-btn" class="control-icon-btn" title="ヘルプ">？</button>
+                    <button id="mute-btn" class="control-icon-btn" title="ミュート切替">
+                        <svg id="volume-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" width="24" height="24">
+                            <path d="M13.5 4.06c0-1.336-1.616-2.005-2.56-1.06l-4.5 4.5H4.5A1.5 1.5 0 003 9v6a1.5 1.5 0 001.5 1.5h1.94l4.5 4.5c.944.945 2.56.276 2.56-1.06V4.06zM18.57 12l2.22-2.22a.75.75 0 10-1.06-1.06L17.5 10.94l-2.23-2.22a.75.75 0 00-1.06 1.06L16.44 12l-2.23 2.22a.75.75 0 101.06 1.06l2.23-2.22 2.22 2.22a.75.75 0 101.06-1.06L18.57 12z" />
+                        </svg>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Neon Side Panels (Desktop decoration) -->
+            <div class="cabinet-side right-side"></div>
+        </div>
+    </div>
+
+    <!-- Game Scripts -->
+    <script src="src/audio.js?v=3.66"></script>
+    <script src="src/graphics.js?v=3.66"></script>
+    <script src="src/map.js?v=3.66"></script>
+    <script src="src/entities.js?v=3.66"></script>
+    <script src="src/main.js?v=3.66"></script>
+
+    <!-- Service Worker 登録: バージョン更新時に自動でキャッシュを更新 -->
+    <script>
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('./sw.js?v=3.66')
+                    .then((reg) => {
+                        console.log('[SW] 登録成功:', reg.scope);
+                        if (reg.waiting) {
+                            console.log('[SW] 待機中の新しいSWを検出しました。リロードします。');
+                            window.location.reload();
+                        }
+                        // 新しいService Workerが待機中なら即座に適用
+                        reg.addEventListener('updatefound', () => {
+                            const newWorker = reg.installing;
+                            newWorker.addEventListener('statechange', () => {
+                                if (newWorker.state === 'activated') {
+                                    console.log('[SW] 新バージョンに更新しました。リロードします。');
+                                    window.location.reload();
+                                }
+                            });
+                        });
+                    })
+                    .catch((err) => console.warn('[SW] 登録失敗:', err));
+            });
+        }
+    </script>
+</body>
+</html>
+
+
+
+
+
