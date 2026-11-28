@@ -46,15 +46,15 @@ class GameMap {
         }
         
         if (this.stageTheme && this.stageTheme.grassColor) {
-            this.prevStageTheme = Object.assign({}, this.stageTheme);
+            if (stage > 1) { this.prevStageTheme = Object.assign({}, this.stageTheme); } else { this.prevStageTheme = null; }
         }
 
         if (s <= 1) {
             // ステージ１: 南アメリカ (ナスカ・アマゾン) — 現行テーマ
             Object.assign(this.stageTheme, {
-                grassColor: '#6fa832', grassPatch: '#65992e',
-                sandColor: '#dec090', sandRipple: '#cfb283',
-                riverColor: '#2277aa', riverHighlight: '#3399cc',
+                grassColor: '#589b25', grassPatch: '#386b16',
+                sandColor: '#d4ae6e', sandRipple: '#b08848',
+                riverColor: '#1b5f9e', riverHighlight: '#2a82cc',
                 skyTint: null,
                 nazcaColor: 'rgba(242, 235, 218, 0.48)',
                 stageName: 'SOUTH AMERICA'
@@ -316,38 +316,36 @@ class GameMap {
         const T = this.stageTheme;
 
         // 1. Authentic Xevious Grass Texture (16x16 pixel micro-tessellation)
-        // 3-color retro dithering matching authentic Xevious arcade ROM tiles
+        // High-contrast 4-color authentic Namco Xevious checker/dot matrix
         const gCanvas = document.createElement('canvas');
         gCanvas.width = 16;
         gCanvas.height = 16;
         const gCtx = gCanvas.getContext('2d');
 
         // Fill base mid-tone grass
-        gCtx.fillStyle = T.grassColor;
+        gCtx.fillStyle = T.grassColor || '#589b25';
         gCtx.fillRect(0, 0, 16, 16);
 
-        // Dark grass dither dots
-        gCtx.fillStyle = T.grassPatch;
-        const darkDots = [
-            [0,0], [2,1], [5,0], [7,2], [8,1], [11,0], [13,2], [15,1],
-            [1,4], [3,5], [6,4], [9,5], [12,4], [14,6],
-            [0,8], [2,9], [4,8], [7,10], [10,8], [13,9], [15,10],
-            [1,12], [3,14], [6,13], [8,12], [11,14], [14,13]
+        // Dark grass dither dots (2x2 pixel blocks matching arcade screen resolution)
+        gCtx.fillStyle = T.grassPatch || '#386b16';
+        const darkBlocks = [
+            [0,0], [4,0], [8,2], [12,2],
+            [2,4], [6,4], [10,6], [14,6],
+            [0,8], [4,8], [8,10], [12,10],
+            [2,12], [6,12], [10,14], [14,14]
         ];
-        darkDots.forEach(([x, y]) => {
-            gCtx.fillRect(x, y, 1, 1);
+        darkBlocks.forEach(([x, y]) => {
+            gCtx.fillRect(x, y, 2, 2);
         });
 
-        // Light grass highlight specks
-        gCtx.fillStyle = this.lightenColor(T.grassColor, 22);
-        const lightDots = [
-            [1,1], [6,1], [9,2], [14,1],
-            [2,4], [8,5], [13,5],
-            [3,9], [8,9], [12,10],
-            [4,13], [10,13], [15,14]
+        // Bright sunlight glints on lawn
+        gCtx.fillStyle = this.lightenColor(T.grassColor || '#589b25', 28);
+        const lightGlints = [
+            [2,0], [8,0], [0,4], [10,4],
+            [2,8], [8,8], [0,12], [10,12]
         ];
-        lightDots.forEach(([x, y]) => {
-            gCtx.fillRect(x, y, 1, 1);
+        lightGlints.forEach(([x, y]) => {
+            gCtx.fillRect(x, y, 1, 2);
         });
 
         this.grassPattern = ctx.createPattern(gCanvas, 'repeat');
@@ -358,24 +356,24 @@ class GameMap {
         sCanvas.height = 16;
         const sCtx = sCanvas.getContext('2d');
 
-        sCtx.fillStyle = T.sandColor;
+        sCtx.fillStyle = T.sandColor || '#d4ae6e';
         sCtx.fillRect(0, 0, 16, 16);
 
-        sCtx.fillStyle = T.sandRipple;
-        const sandDots = [
-            [0,2], [1,2], [4,1], [5,1], [8,3], [9,3], [12,2], [13,2],
-            [2,6], [3,6], [6,7], [7,7], [10,6], [11,6], [14,7], [15,7],
-            [0,10], [1,10], [4,11], [5,11], [8,10], [9,10], [12,11], [13,11],
-            [2,14], [3,14], [6,15], [7,15], [10,14], [11,14], [14,15]
+        sCtx.fillStyle = T.sandRipple || '#b08848';
+        const sandBands = [
+            [0,2], [4,1], [8,3], [12,2],
+            [2,6], [6,7], [10,6], [14,7],
+            [0,10], [4,11], [8,10], [12,11],
+            [2,14], [6,15], [10,14], [14,15]
         ];
-        sandDots.forEach(([x, y]) => {
-            sCtx.fillRect(x, y, 1, 1);
+        sandBands.forEach(([x, y]) => {
+            sCtx.fillRect(x, y, 3, 1);
         });
 
-        sCtx.fillStyle = this.lightenColor(T.sandColor, 18);
-        const sandGlints = [[0,1], [4,0], [8,2], [12,1], [2,5], [6,6], [10,5], [0,9], [4,10], [8,9]];
+        sCtx.fillStyle = this.lightenColor(T.sandColor || '#d4ae6e', 24);
+        const sandGlints = [[1,1], [7,2], [3,5], [11,6], [2,10], [9,11]];
         sandGlints.forEach(([x, y]) => {
-            sCtx.fillRect(x, y, 1, 1);
+            sCtx.fillRect(x, y, 2, 1);
         });
 
         this.sandPattern = ctx.createPattern(sCanvas, 'repeat');
@@ -389,46 +387,46 @@ class GameMap {
 
         const cx = 26;
         const cy = 26;
-        const r = 18;
+        const r = 20;
 
-        // A. True Xevious Deep Cast Shadow on ground (offset to bottom-right: +7, +9)
-        tCtx.fillStyle = 'rgba(12, 28, 12, 0.45)';
+        // A. True Xevious Deep Cast Shadow on ground (offset to bottom-right: +8, +10)
+        tCtx.fillStyle = 'rgba(8, 20, 8, 0.55)';
         tCtx.beginPath();
-        tCtx.arc(cx + 7, cy + 9, r * 0.95, 0, Math.PI * 2);
+        tCtx.arc(cx + 8, cy + 10, r * 0.95, 0, Math.PI * 2);
         tCtx.fill();
 
         // B. Trunk (dark wooden stump peeking out at bottom)
-        tCtx.fillStyle = '#221408';
-        tCtx.fillRect(cx - 3, cy + r * 0.4, 6, r * 0.7);
+        tCtx.fillStyle = '#1c1006';
+        tCtx.fillRect(cx - 3, cy + r * 0.45, 6, r * 0.65);
 
         // C. Outer edge / darkest foliage silhouette
-        tCtx.fillStyle = this.darkenColor(T.grassPatch, 40);
+        tCtx.fillStyle = '#1e3c0c';
         tCtx.beginPath();
         tCtx.arc(cx, cy, r, 0, Math.PI * 2);
         tCtx.fill();
 
-        // D. Lower-right shadow crescent
-        tCtx.fillStyle = T.grassPatch;
+        // D. Lower-right shadow crescent (deep green)
+        tCtx.fillStyle = '#2f5a13';
         tCtx.beginPath();
-        tCtx.arc(cx + 1, cy + 1, r * 0.9, 0, Math.PI * 2);
+        tCtx.arc(cx + 1, cy + 1, r * 0.88, 0, Math.PI * 2);
         tCtx.fill();
 
         // E. Main foliage body (Xevious authentic green)
-        tCtx.fillStyle = T.grassColor;
+        tCtx.fillStyle = '#589b25';
         tCtx.beginPath();
-        tCtx.arc(cx - 2, cy - 2, r * 0.78, 0, Math.PI * 2);
+        tCtx.arc(cx - 2, cy - 2, r * 0.75, 0, Math.PI * 2);
         tCtx.fill();
 
         // F. Top-left light specular tier (bright sunlit yellow-green)
-        tCtx.fillStyle = this.lightenColor(T.grassColor, 35);
+        tCtx.fillStyle = '#8bd632';
         tCtx.beginPath();
         tCtx.arc(cx - 5, cy - 5, r * 0.52, 0, Math.PI * 2);
         tCtx.fill();
 
-        // G. Brightest specular crown dot
-        tCtx.fillStyle = this.lightenColor(T.grassColor, 60);
+        // G. Brightest specular crown highlight
+        tCtx.fillStyle = '#d6ff66';
         tCtx.beginPath();
-        tCtx.arc(cx - 7, cy - 7, r * 0.25, 0, Math.PI * 2);
+        tCtx.arc(cx - 7, cy - 7, r * 0.28, 0, Math.PI * 2);
         tCtx.fill();
 
         this.treeSpriteCanvas = tCanvas;
