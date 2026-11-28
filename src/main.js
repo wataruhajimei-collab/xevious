@@ -36,6 +36,7 @@ class GameController {
         this.scoreTexts = [];
         this.valchuras = [];
         this.zorvals = [];
+        this.bossFragments = [];
         
         // Spawning wave timers
         this.airSpawnTimer = 0;
@@ -456,6 +457,7 @@ class GameController {
         
         this.bossActive = false;
         this.boss = null;
+        this.bossFragments = [];
         this.zorvals = [];
         this.bossSpawned = false;
         this.nextExtendScore = 20000;
@@ -513,6 +515,7 @@ class GameController {
         this.scoreTexts = [];
         this.valchuras = [];
         this.zorvals = [];
+        this.bossFragments = [];
 
         // Respawn player
         this.player.isDead = false;
@@ -1797,93 +1800,145 @@ class GameController {
             if (this.boss.hitFlash > 0) this.boss.hitFlash--;
         }
         else if (this.boss && this.boss.crashing) {
-            if (!this.boss.landed) {
-                this.boss.crashTimer--;
+            // PHASE 1: Internal detonation (0~35F) before fracture
+            if (this.boss.internalDetonateTimer > 0) {
+                this.boss.internalDetonateTimer--;
                 
-                // Fall downwards relative to the scrolling background
-                this.boss.y += this.scrollSpeed + 2.5;
+                // Hull violent shudder / shake
+                this.boss.shakeX = (Math.random() * 12 - 6);
+                this.boss.shakeY = (Math.random() * 12 - 6);
                 
-                // Slow spin & shrink to 45% size
-                this.boss.rotation = (this.boss.rotation || 0) + 0.012;
-                const progress = (180 - this.boss.crashTimer) / 180;
-                this.boss.scale = 1.0 - (1.0 - 0.45) * progress;
-                this.boss.scale = Math.max(0.45, this.boss.scale);
-
-                // Periodically spawn air explosions on the body
-                // Increased explosion frequency and size for a much more dramatic crash
-                if (this.time % 3 === 0) {
-                    const range = 80 * this.boss.scale;
-                    const ox = this.boss.x + (Math.random() * range * 2 - range);
-                    const oy = this.boss.y + (Math.random() * range * 2 - range);
-                    // Make some explosions much larger randomly
-                    const expSize = (Math.random() > 0.7) ? 80 : 50;
-                    const type = (Math.random() > 0.5) ? 'air' : 'fire';
-                    this.explosions.push(new Explosion(ox, oy, expSize * this.boss.scale, type));
+                // Continuous internal explosions bursting through the hull
+                if (this.time % 2 === 0) {
+                    const r = Math.random() * 65;
+                    const a = Math.random() * Math.PI * 2;
+                    const ex = this.boss.x + Math.cos(a) * r;
+                    const ey = this.boss.y + Math.sin(a) * r;
+                    this.explosions.push(new Explosion(ex, ey, 50 + Math.random() * 30, 'fire'));
+                    this.audio.playAirExplosion();
                     
-                    // Add fire sparks constantly
-                    for (let p=0; p<5; p++) {
-                        const pt = new Particle(ox, oy, Math.random() > 0.5 ? '#ff4444' : '#ffaa00');
-                        pt.vx = (Math.random() * 6 - 3);
-                        pt.vy = (Math.random() * 6 - 3);
-                        this.particles.push(pt);
-                    }
-                    
-                    if (this.time % 9 === 0) {
-                        this.audio.playAirExplosion();
-                    }
-                }
-
-                if (this.boss.crashTimer <= 0) {
-                    // Final massive explosion on the ground
-                    this.boss.landed = true;
-                    this.boss.scale = 0.45;
-                    this.boss.landedRotation = this.boss.rotation;
-                    
-                    this.explosions.push(new Explosion(this.boss.x, this.boss.y, 140, 'ground'));
-                    this.explosions.push(new Explosion(this.boss.x - 40, this.boss.y - 30, 90, 'both'));
-                    this.explosions.push(new Explosion(this.boss.x + 40, this.boss.y + 20, 90, 'both'));
-                    this.explosions.push(new Explosion(this.boss.x + 20, this.boss.y - 50, 70, 'fire'));
-                    this.explosions.push(new Explosion(this.boss.x - 30, this.boss.y + 40, 70, 'ground'));
-
-                    for (let p = 0; p < 50; p++) {
-                        const colors = ['#ff4444', '#ffaa00', '#ffffff', '#ffff00'];
-                        const color = colors[Math.floor(Math.random() * colors.length)];
-                        const pt = new Particle(this.boss.x, this.boss.y, color);
+                    for (let p = 0; p < 6; p++) {
+                        const pt = new Particle(ex, ey, Math.random() > 0.5 ? '#ffffff' : '#ffcc00');
                         pt.vx = (Math.random() * 8 - 4);
                         pt.vy = (Math.random() * 8 - 4);
                         this.particles.push(pt);
                     }
+                }
 
+                // TRIGGER MID-AIR FRACTURE! Hull explodes apart into multiple flying debris fragments
+                if (this.boss.internalDetonateTimer <= 0) {
+                    this.boss.fractured = true;
                     this.audio.playGroundExplosion();
-                    this.audio.playGroundExplosion(); // Extra volume
+                    this.audio.playGroundExplosion(); // Double blast impact
                     
-                    // Create some secondary ground explosions around the crashed hull
-                    for (let i = 0; i < 4; i++) {
-                        const ex = this.boss.x + (Math.random() * 80 - 40);
-                        const ey = this.boss.y + (Math.random() * 80 - 40);
-                        setTimeout(() => {
-                            if (this.boss && this.state === 'PLAYING') {
-                                this.explosions.push(new Explosion(ex, ey, 55, 'ground'));
-                                this.audio.playGroundExplosion();
-                            }
-                        }, 120 + i * 150);
+                    // Huge central fragmentation blast
+                    this.explosions.push(new Explosion(this.boss.x, this.boss.y, 160, 'both'));
+                    
+                    // Spawn 6 to 8 major armored hull fragments flying outward in all directions
+                    const numFragments = 8;
+                    const stageIdx = ((this.difficultyLevel - 1) % 10) + 1;
+                    
+                    // Fragment theme colors
+                    let hullBaseColor = '#80899e';
+                    let trimColor = '#ff3b30';
+                    if (stageIdx === 2) { hullBaseColor = '#c8a848'; trimColor = '#ff8800'; }
+                    else if (stageIdx === 3) { hullBaseColor = '#5090c0'; trimColor = '#00f2fe'; }
+                    else if (stageIdx === 4) { hullBaseColor = '#2d7a35'; trimColor = '#39ff14'; }
+                    else if (stageIdx === 5) { hullBaseColor = '#5a2280'; trimColor = '#ff007f'; }
+                    else if (stageIdx === 6) { hullBaseColor = '#502015'; trimColor = '#ff3300'; }
+                    else if (stageIdx === 7) { hullBaseColor = '#10507a'; trimColor = '#00ffff'; }
+                    else if (stageIdx === 8) { hullBaseColor = '#b89840'; trimColor = '#ffd700'; }
+                    else if (stageIdx === 9) { hullBaseColor = '#8ca0c0'; trimColor = '#00e1ff'; }
+                    else if (stageIdx === 10) { hullBaseColor = '#404560'; trimColor = '#ff003c'; }
+
+                    for (let i = 0; i < numFragments; i++) {
+                        const ang = (i * Math.PI * 2) / numFragments + (Math.random() * 0.3 - 0.15);
+                        const blastSpeed = 2.2 + Math.random() * 2.8;
+                        const dist = 35 + Math.random() * 25;
+                        
+                        this.bossFragments.push({
+                            x: this.boss.x + Math.cos(ang) * dist,
+                            y: this.boss.y + Math.sin(ang) * dist,
+                            vx: Math.cos(ang) * blastSpeed,
+                            vy: Math.sin(ang) * blastSpeed + 1.2, // Gravity bias downwards
+                            rot: Math.random() * Math.PI * 2,
+                            vRot: (Math.random() * 0.08 - 0.04),
+                            scale: 0.95,
+                            decayScale: 0.0035, // Shrinks as it plummets toward ground
+                            size: 32 + Math.random() * 20,
+                            hullColor: hullBaseColor,
+                            trimColor: trimColor,
+                            shapeType: i % 3, // 0: angular wedge, 1: turbine/pod chunk, 2: outer armor plate
+                            life: 180,
+                            landed: false
+                        });
                     }
+                    
+                    // Central shattered reactor core piece
+                    this.bossFragments.push({
+                        x: this.boss.x,
+                        y: this.boss.y,
+                        vx: (Math.random() * 1.5 - 0.75),
+                        vy: 2.0,
+                        rot: 0,
+                        vRot: 0.05,
+                        scale: 0.85,
+                        decayScale: 0.003,
+                        size: 28,
+                        hullColor: '#1a1d24',
+                        trimColor: '#ff2200',
+                        shapeType: 3, // core shattered sphere
+                        life: 180,
+                        landed: false
+                    });
                 }
             } else {
-                // Landed phase: scroll with the background
-                this.boss.y += this.scrollSpeed;
-                this.boss.rotation = this.boss.landedRotation;
-                
-                // Occasional minor smoke/ember puffs from ruins
-                if (this.time % 20 === 0) {
-                    const ox = this.boss.x + (Math.random() * 70 - 35);
-                    const oy = this.boss.y + (Math.random() * 70 - 35);
-                    this.particles.push(new Particle(ox, oy, '#8c8c94'));
-                }
+                // PHASE 2: Debris fragments falling downwards across the screen
+                this.boss.crashTimer--;
+                this.boss.y += this.scrollSpeed + 2.5;
 
-                // If scrolled off-screen bottom completely, remove it
-                if (this.boss.y - this.boss.size * 0.4 > 650) {
-                    this.boss = null; // fully removed after scrolling away
+                // Update all flying boss debris fragments
+                this.bossFragments.forEach(frag => {
+                    if (!frag.landed) {
+                        frag.x += frag.vx;
+                        frag.y += frag.vy + this.scrollSpeed * 0.5;
+                        frag.rot += frag.vRot;
+                        frag.scale = Math.max(0.4, frag.scale - frag.decayScale);
+                        frag.life--;
+                        
+                        // Fire trails & burning sparks emitting from falling wreckage
+                        if (this.time % 4 === 0) {
+                            const p = new Particle(frag.x, frag.y, Math.random() > 0.5 ? '#ff4400' : '#ffaa00');
+                            p.vx = (Math.random() * 3 - 1.5);
+                            p.vy = (Math.random() * 3 - 1.5);
+                            this.particles.push(p);
+                        }
+
+                        // Periodic micro-explosions on falling pieces
+                        if (Math.random() < 0.08) {
+                            this.explosions.push(new Explosion(frag.x, frag.y, 35 * frag.scale, 'air'));
+                        }
+
+                        // Crash impact when fragment hits ground level (life reaches 0 or falls low)
+                        if (frag.life <= 0 || frag.y > this.virtualHeight + 50) {
+                            frag.landed = true;
+                            if (frag.y <= this.virtualHeight + 40) {
+                                this.explosions.push(new Explosion(frag.x, frag.y, 65, 'ground'));
+                                this.audio.playGroundExplosion();
+                            }
+                        }
+                    } else {
+                        // Landed piece scrolls with map
+                        frag.y += this.scrollSpeed;
+                    }
+                });
+
+                // Remove fragments that fell off-screen
+                this.bossFragments = this.bossFragments.filter(f => f.y < this.virtualHeight + 120);
+
+                // When all crash time ends and fragments cleared
+                if (this.boss.crashTimer <= 0 && this.bossFragments.length === 0) {
+                    this.boss = null;
                 }
             }
         }
@@ -2066,9 +2121,26 @@ class GameController {
     destroyBoss() {
         this.boss.destroyed = true;
         this.boss.crashing = true;
-        this.boss.crashTimer = 180; // 3 seconds at 60fps
+        this.boss.crashTimer = 220; // Internal explosion phase (0~35F) then mid-air fracture flight
+        this.boss.internalDetonateTimer = 35; // Frames before hull violently fractures apart
+        this.boss.fractured = false;
         this.boss.scale = 1.0;
         this.boss.rotation = 0;
+
+        // Massive initial core rupture sound & central white-hot energy flash
+        this.audio.playGroundExplosion();
+        this.explosions.push(new Explosion(this.boss.x, this.boss.y, 130, 'fire'));
+        this.explosions.push(new Explosion(this.boss.x, this.boss.y, 80, 'air'));
+
+        // Core containment rupture sparks
+        for (let p = 0; p < 45; p++) {
+            const pt = new Particle(this.boss.x, this.boss.y, Math.random() > 0.5 ? '#ffffff' : (Math.random() > 0.5 ? '#00f2fe' : '#ff3b30'));
+            const ang = Math.random() * Math.PI * 2;
+            const spd = Math.random() * 9 + 3;
+            pt.vx = Math.cos(ang) * spd;
+            pt.vy = Math.sin(ang) * spd;
+            this.particles.push(pt);
+        }
 
         // Stop Boss BGM, play Victory Fanfare, then resume normal BGM
         this.audio.stopBGM();
@@ -2365,13 +2437,16 @@ class GameController {
         });
 
         // 5. Draw Stage Boss (Bandoagenesis & Stage Variants)
-        if (this.boss && (this.bossActive || this.boss.crashing)) {
-            // Render boss flashing when hit
-            const flashExposed = this.boss.hitFlash > 0 && Math.floor(this.time / 2) % 2 === 0;
+        if (this.boss && (this.bossActive || (this.boss.crashing && !this.boss.fractured))) {
+            const bx = Math.round(this.boss.x + (this.boss.shakeX || 0));
+            const by = Math.round(this.boss.y + (this.boss.shakeY || 0));
+
+            // Render boss flashing when hit or during internal detonation
+            const flashExposed = (this.boss.hitFlash > 0 || (this.boss.crashing && this.time % 2 === 0));
             this.graphics.drawBandoagenesis(
                 this.ctx, 
-                Math.round(this.boss.x), 
-                Math.round(this.boss.y), 
+                bx, 
+                by, 
                 this.boss.size, 
                 this.boss.coreExposed, 
                 this.boss.coreHealth,
@@ -2383,14 +2458,81 @@ class GameController {
             );
             
             if (flashExposed) {
-                // White fill overlay to simulate flash
+                // White fill overlay to simulate internal reactor overload flash
                 this.ctx.save();
-                this.ctx.fillStyle = 'rgba(255, 255, 255, 0.45)';
+                this.ctx.fillStyle = this.boss.crashing ? 'rgba(255, 255, 255, 0.65)' : 'rgba(255, 255, 255, 0.45)';
                 this.ctx.beginPath();
-                this.ctx.arc(this.boss.x, this.boss.y, 22, 0, Math.PI*2);
+                this.ctx.arc(bx, by, this.boss.crashing ? 50 : 22, 0, Math.PI*2);
                 this.ctx.fill();
                 this.ctx.restore();
             }
+        }
+
+        // 5b. Draw Flying Mid-Air Boss Debris Fragments (Fractured apart)
+        if (this.bossFragments && this.bossFragments.length > 0) {
+            this.bossFragments.forEach(frag => {
+                this.ctx.save();
+                this.ctx.translate(frag.x, frag.y);
+                this.ctx.rotate(frag.rot);
+                this.ctx.scale(frag.scale, frag.scale);
+
+                // Directional 3D fragment shadow
+                this.ctx.save();
+                this.ctx.fillStyle = 'rgba(0, 0, 0, 0.35)';
+                this.ctx.beginPath();
+                this.ctx.arc(15, 15, frag.size * 0.5, 0, Math.PI * 2);
+                this.ctx.fill();
+                this.ctx.restore();
+
+                // 3D Metallic lighting gradient on each fragment piece
+                const fGrad = this.ctx.createLinearGradient(-frag.size * 0.5, -frag.size * 0.5, frag.size * 0.5, frag.size * 0.5);
+                fGrad.addColorStop(0.0, '#ffffff');
+                fGrad.addColorStop(0.35, frag.hullColor);
+                fGrad.addColorStop(1.0, '#101218');
+                this.ctx.fillStyle = fGrad;
+                this.ctx.strokeStyle = '#05070a';
+                this.ctx.lineWidth = 2.0;
+
+                this.ctx.beginPath();
+                if (frag.shapeType === 0) {
+                    // Angular wedge armor plate
+                    this.ctx.moveTo(0, -frag.size * 0.6);
+                    this.ctx.lineTo(frag.size * 0.5, frag.size * 0.4);
+                    this.ctx.lineTo(-frag.size * 0.5, frag.size * 0.4);
+                    this.ctx.closePath();
+                } else if (frag.shapeType === 1) {
+                    // Jet turbine / pod casing chunk
+                    this.ctx.roundRect(-frag.size * 0.4, -frag.size * 0.5, frag.size * 0.8, frag.size, 6);
+                } else if (frag.shapeType === 2) {
+                    // Trapezoid outer wing segment
+                    this.ctx.moveTo(-frag.size * 0.5, -frag.size * 0.3);
+                    this.ctx.lineTo(frag.size * 0.5, -frag.size * 0.5);
+                    this.ctx.lineTo(frag.size * 0.3, frag.size * 0.5);
+                    this.ctx.lineTo(-frag.size * 0.4, frag.size * 0.4);
+                    this.ctx.closePath();
+                } else {
+                    // Shattered reactor core chunk
+                    this.ctx.arc(0, 0, frag.size * 0.45, 0, Math.PI * 2);
+                }
+                this.ctx.fill();
+                this.ctx.stroke();
+
+                // Glowing trim / exposed severed electrical cables on fragment
+                this.ctx.strokeStyle = frag.trimColor;
+                this.ctx.lineWidth = 2;
+                this.ctx.beginPath();
+                this.ctx.moveTo(-frag.size * 0.25, 0);
+                this.ctx.lineTo(frag.size * 0.25, 0);
+                this.ctx.stroke();
+
+                // Sparkles at severed rupture edges
+                this.ctx.fillStyle = '#ffaa00';
+                this.ctx.beginPath();
+                this.ctx.arc(frag.size * 0.25, 0, 2.5, 0, Math.PI * 2);
+                this.ctx.fill();
+
+                this.ctx.restore();
+            });
         }
 
         // 6. Draw Lasers (Sapper)
