@@ -668,14 +668,14 @@ class RetroGraphics {
             coreExposedColor = 'rgba(0, 220, 255, ';
             bossName = 'STRATO ZEPHYR';
         } else if (stageThemeIndex === 10) {
-            // Stage 10: Omega Genesis (Xevious Hive Core / Concentric Cyber Fortress)
-            hullDark = '#0d0d14';
-            hullMid = '#282b3d';
-            hullLight = '#7e88b0';
-            trimColor = '#ff003c';
-            coreProtectedColor = 'rgba(0, 255, 200, ';
-            coreExposedColor = 'rgba(255, 0, 60, ';
-            bossName = 'OMEGA GENESIS';
+            // Stage 10: XEVIOUS BIO-BRAIN (Gradius Stage 3 Style Giant Brain & Eyeball Organism)
+            hullDark = '#250512';
+            hullMid = '#6e1534';
+            hullLight = '#d44368';
+            trimColor = '#ff0055';
+            coreProtectedColor = 'rgba(100, 255, 220, ';
+            coreExposedColor = 'rgba(255, 20, 40, ';
+            bossName = 'BIO-BRAIN CORE';
         }
 
         // 1. Realistic Directional Drop Shadow (Offset Down-Right)
@@ -704,6 +704,10 @@ class RetroGraphics {
             ctx.lineTo(w * 0.58 + 35, h * 0.4 + 35);
             ctx.lineTo(35, h * 0.2 + 35);
             ctx.lineTo(-w * 0.58 + 35, h * 0.4 + 35);
+        } else if (stageThemeIndex === 10) {
+            // Bio-Brain Organic Dual-Lobe Shadow
+            ctx.ellipse(-w * 0.18 + 35, 35, w * 0.32, h * 0.42, -0.15, 0, Math.PI * 2);
+            ctx.ellipse(w * 0.18 + 35, 35, w * 0.32, h * 0.42, 0.15, 0, Math.PI * 2);
         } else {
             ctx.arc(35, 35, w * 0.5, 0, Math.PI * 2);
         }
@@ -733,8 +737,73 @@ class RetroGraphics {
         ctx.strokeStyle = '#07090f';
         ctx.lineWidth = 2.2;
 
-        // Cleave Offset (When breaking apart as it crashes, the 4 quadrants drift outward slowly by 0~35px)
-        const cleaveDist = cleaveProgress * 32;
+        // Cleave Offset & 3D Tumbling Physics (When breaking apart as it crashes, armor blocks tumble on X/Y/Z axes)
+        const cleaveDist = cleaveProgress * 38;
+
+        // 3D Tumble Transformation Helper: Rotates armor blocks independently across unpredictable 3D axes
+        const apply3DTumble = (ctx, sectorIndex, dist, maxDist, baseAngle = 0) => {
+            if (cleaveProgress <= 0) return;
+            const p = cleaveProgress;
+            // Drift outward along trajectory with slight curve
+            const drift = p * dist;
+            ctx.translate(Math.cos(baseAngle) * drift, Math.sin(baseAngle) * drift);
+
+            // Pseudo-random deterministic 3D tumble angles for this sector
+            const seed = (sectorIndex * 1.6180339887);
+            const rotZ = Math.sin(seed * 3.7 + p * 4.2) * p * 0.45;
+            const rotX = Math.cos(seed * 2.3 + p * 3.8) * p * 1.25; // X-axis pitch (scaleY)
+            const rotY = Math.sin(seed * 4.1 + p * 3.5) * p * 1.25; // Y-axis yaw (scaleX)
+
+            ctx.rotate(rotZ);
+            // 3D perspective distortion via cos(angle) scaling
+            const scaleX = Math.cos(rotY);
+            const scaleY = Math.cos(rotX);
+            // Skew to simulate off-axis roll
+            const skewX = Math.sin(rotX * 0.5) * Math.sin(rotY * 0.5) * 0.35;
+            ctx.transform(scaleX, skewX, 0, scaleY, 0, 0);
+        };
+
+        // ── OVERFLOWING INTERNAL CORE ENERGY & FIRE BURSTING FROM CRACKS ──
+        if (cleaveProgress > 0.05) {
+            ctx.save();
+            ctx.globalCompositeOperation = 'lighter';
+            const fireP = Math.min(1.0, cleaveProgress * 1.5);
+            const coreFireRad = w * (0.20 + fireP * 0.32);
+
+            // 1. Surging violent plasma blast welling up from within the hull
+            const fireGrad = ctx.createRadialGradient(0, 0, 4, 0, 0, coreFireRad);
+            fireGrad.addColorStop(0.0, 'rgba(255, 255, 240, 0.95)');
+            fireGrad.addColorStop(0.2, 'rgba(255, 210, 40, 0.85)');
+            fireGrad.addColorStop(0.55, 'rgba(255, 80, 10, 0.70)');
+            fireGrad.addColorStop(0.85, 'rgba(220, 20, 0, 0.40)');
+            fireGrad.addColorStop(1.0, 'rgba(160, 0, 0, 0)');
+            ctx.fillStyle = fireGrad;
+            ctx.beginPath();
+            ctx.arc(0, 0, coreFireRad, 0, Math.PI * 2);
+            ctx.fill();
+
+            // 2. Fiery solar prominences / energy tendrils erupting outward between plates
+            const flareCount = 10;
+            for (let f = 0; f < flareCount; f++) {
+                const flareAng = (f * Math.PI * 2) / flareCount + time * 1.8;
+                const flareLen = coreFireRad * (1.1 + 0.35 * Math.sin(time * 6 + f * 1.7));
+                const flareW = 12 * (1.0 - fireP * 0.3);
+                ctx.fillStyle = (f % 2 === 0) ? 'rgba(255, 200, 50, 0.65)' : 'rgba(255, 70, 10, 0.55)';
+                ctx.beginPath();
+                ctx.moveTo(Math.cos(flareAng - 0.15) * (coreFireRad * 0.3), Math.sin(flareAng - 0.15) * (coreFireRad * 0.3));
+                ctx.quadraticCurveTo(
+                    Math.cos(flareAng + 0.2) * (flareLen * 0.6), Math.sin(flareAng + 0.2) * (flareLen * 0.6),
+                    Math.cos(flareAng) * flareLen, Math.sin(flareAng) * flareLen
+                );
+                ctx.quadraticCurveTo(
+                    Math.cos(flareAng - 0.2) * (flareLen * 0.6), Math.sin(flareAng - 0.2) * (flareLen * 0.6),
+                    Math.cos(flareAng + 0.15) * (coreFireRad * 0.3), Math.sin(flareAng + 0.15) * (coreFireRad * 0.3)
+                );
+                ctx.closePath();
+                ctx.fill();
+            }
+            ctx.restore();
+        }
 
         // ── 3D HULL RENDERING PER STAGE ──
         if (stageThemeIndex === 1) {
@@ -747,10 +816,7 @@ class RetroGraphics {
                 const midAngle = (a1 + a2) / 2;
 
                 ctx.save();
-                if (cleaveDist > 0) {
-                    // Drifts outward along its facet normal angle
-                    ctx.translate(Math.cos(midAngle) * cleaveDist, Math.sin(midAngle) * cleaveDist);
-                }
+                apply3DTumble(ctx, i, 38, 38, midAngle);
 
                 const p1x = Math.cos(a1) * w * 0.5;
                 const p1y = Math.sin(a1) * h * 0.5;
@@ -857,9 +923,7 @@ class RetroGraphics {
                 const midAng = (a1 + a2) / 2;
 
                 ctx.save();
-                if (cleaveDist > 0) {
-                    ctx.translate(Math.cos(midAng) * cleaveDist * 0.6, Math.sin(midAng) * cleaveDist * 0.6);
-                }
+                apply3DTumble(ctx, i + 10, 32, 32, midAng);
 
                 const p1x = Math.cos(a1) * w * 0.38;
                 const p1y = Math.sin(a1) * h * 0.38;
@@ -892,15 +956,10 @@ class RetroGraphics {
 
         } else if (stageThemeIndex === 3) {
             // ── STAGE 3: SUB-ZERO DREAD (Ice Blue Diamond Arrow Carrier) ──
-            // Diamond Hull 4-Facet 3D Wedge Shading (Drifts slowly along 4 quadrant vectors)
-            const dTL = cleaveDist > 0 ? { x: -cleaveDist * 0.7, y: -cleaveDist * 0.7 } : { x: 0, y: 0 };
-            const dTR = cleaveDist > 0 ? { x: cleaveDist * 0.7, y: -cleaveDist * 0.7 } : { x: 0, y: 0 };
-            const dBL = cleaveDist > 0 ? { x: -cleaveDist * 0.6, y: cleaveDist * 0.6 } : { x: 0, y: 0 };
-            const dBR = cleaveDist > 0 ? { x: cleaveDist * 0.6, y: cleaveDist * 0.6 } : { x: 0, y: 0 };
-
+            // Diamond Hull 4-Facet 3D Wedge Shading (Tumbles across 3D axes along 4 quadrant vectors)
             // Top-Left Facet (Bright)
             ctx.save();
-            ctx.translate(dTL.x, dTL.y);
+            apply3DTumble(ctx, 21, 35, 35, -Math.PI * 0.75);
             ctx.fillStyle = makeFacetGrad(0, -h * 0.58, -w * 0.54, 0, true);
             ctx.beginPath();
             ctx.moveTo(0, -h * 0.58);
@@ -912,7 +971,7 @@ class RetroGraphics {
 
             // Top-Right Facet (Mid)
             ctx.save();
-            ctx.translate(dTR.x, dTR.y);
+            apply3DTumble(ctx, 22, 35, 35, -Math.PI * 0.25);
             ctx.fillStyle = makeFacetGrad(0, -h * 0.58, w * 0.54, 0, false);
             ctx.beginPath();
             ctx.moveTo(0, -h * 0.58);
@@ -924,7 +983,7 @@ class RetroGraphics {
 
             // Bottom-Left Facet (Mid-Dark)
             ctx.save();
-            ctx.translate(dBL.x, dBL.y);
+            apply3DTumble(ctx, 23, 30, 30, Math.PI * 0.75);
             ctx.fillStyle = makeFacetGrad(-w * 0.54, 0, 0, h * 0.38, true);
             ctx.beginPath();
             ctx.moveTo(-w * 0.54, 0);
@@ -937,7 +996,7 @@ class RetroGraphics {
 
             // Bottom-Right Facet (Deep Shadow)
             ctx.save();
-            ctx.translate(dBR.x, dBR.y);
+            apply3DTumble(ctx, 24, 30, 30, Math.PI * 0.25);
             ctx.fillStyle = makeFacetGrad(w * 0.54, 0, 0, h * 0.38, false);
             ctx.beginPath();
             ctx.moveTo(w * 0.54, 0);
@@ -1028,9 +1087,7 @@ class RetroGraphics {
             for (let i = 0; i < 4; i++) {
                 const ang = (i * Math.PI / 2) + Math.PI / 4;
                 ctx.save();
-                if (cleaveDist > 0) {
-                    ctx.translate(Math.cos(ang) * cleaveDist, Math.sin(ang) * cleaveDist);
-                }
+                apply3DTumble(ctx, i + 30, 42, 42, ang);
                 ctx.rotate(ang);
 
                 // Upper wing bevel (lit)
@@ -1090,9 +1147,7 @@ class RetroGraphics {
                 const a2 = (i + 1) * Math.PI / 3;
                 const midAng = (a1 + a2) / 2;
                 ctx.save();
-                if (cleaveDist > 0) {
-                    ctx.translate(Math.cos(midAng) * cleaveDist * 0.7, Math.sin(midAng) * cleaveDist * 0.7);
-                }
+                apply3DTumble(ctx, i + 40, 35, 35, midAng);
 
                 const rOuter = (i % 2 === 0) ? w * 0.52 : w * 0.44;
                 const rNext = ((i + 1) % 2 === 0) ? w * 0.52 : w * 0.44;
@@ -1192,9 +1247,7 @@ class RetroGraphics {
                     const distLen = Math.sqrt(cX * cX + cY * cY) || 1;
 
                     ctx.save();
-                    if (cleaveDist > 0) {
-                        ctx.translate((cX / distLen) * cleaveDist * 0.6, (cY / distLen) * cleaveDist * 0.6);
-                    }
+                    apply3DTumble(ctx, i + 50, 34, 34, Math.atan2(cY, cX));
                     ctx.fillStyle = (i === 0 || i === 3) ? colorLit : colorDark;
                     ctx.beginPath();
                     ctx.moveTo(corners[i].x, corners[i].y);
@@ -1231,9 +1284,9 @@ class RetroGraphics {
         } else if (stageThemeIndex === 9) {
             // ── STAGE 9: STRATO ZEPHYR (Swept-Wing White & Cyan Cloud Sovereign) ──
             // Aerodynamic Supersonic Delta Hull - left and right wings split and drift apart
-            // Left Wing (Lit specular reflection, drifting left)
+            // Left Wing (Lit specular reflection, tumbling left)
             ctx.save();
-            if (cleaveDist > 0) ctx.translate(-cleaveDist * 0.8, 0);
+            apply3DTumble(ctx, 61, 38, 38, Math.PI);
             const deltaLit = ctx.createLinearGradient(-w * 0.55, 0, 0, 0);
             deltaLit.addColorStop(0.0, '#e8f4fc');
             deltaLit.addColorStop(0.5, hullLight);
@@ -1248,9 +1301,9 @@ class RetroGraphics {
             ctx.fill(); ctx.stroke();
             ctx.restore();
 
-            // Right Wing (Shadowed underside, drifting right)
+            // Right Wing (Shadowed underside, tumbling right)
             ctx.save();
-            if (cleaveDist > 0) ctx.translate(cleaveDist * 0.8, 0);
+            apply3DTumble(ctx, 62, 38, 38, 0);
             const deltaShad = ctx.createLinearGradient(0, 0, w * 0.55, 0);
             deltaShad.addColorStop(0.0, hullMid);
             deltaShad.addColorStop(0.6, hullDark);
@@ -1286,61 +1339,138 @@ class RetroGraphics {
             ctx.fill(); ctx.stroke();
 
         } else if (stageThemeIndex === 10) {
-            // ── STAGE 10: OMEGA GENESIS (Concentric Armored Cyber Citadel) ──
-            // Outer Ring 12-Segment Fortress Wall (each segment slowly cleaves outward)
-            const segs = 12;
-            for (let i = 0; i < segs; i++) {
-                const a1 = (i * Math.PI * 2) / segs;
-                const a2 = ((i + 1) * Math.PI * 2) / segs;
-                const midAng = (a1 + a2) / 2;
-                ctx.save();
-                if (cleaveDist > 0) {
-                    ctx.translate(Math.cos(midAng) * cleaveDist, Math.sin(midAng) * cleaveDist);
-                }
+            // ── STAGE 10: XEVIOUS BIO-BRAIN (Gradius Stage 3 Style Giant Bio-Brain & Eye Boss) ──
+            // Organic biological pulsating cerebrum with realistic convulsions, sulci, and giant ocular cavity
+            const bioPulse = Math.sin(time * 8) * 0.04;
+            const rBase = w * 0.48 * (1.0 + bioPulse);
 
-                const isLit = Math.cos(midAng + Math.PI * 0.75) > 0;
-                ctx.fillStyle = makeFacetGrad(Math.cos(a1) * w * 0.5, Math.sin(a1) * h * 0.5, 0, 0, isLit);
+            // Left & Right Cerebral Hemispheres (When cleaving, they fracture and tumble separately)
+            // Left Hemisphere
+            ctx.save();
+            apply3DTumble(ctx, 101, 40, 40, Math.PI);
+            const leftBrainGrad = ctx.createRadialGradient(-w * 0.2, -h * 0.1, 10, -w * 0.15, 0, w * 0.38);
+            leftBrainGrad.addColorStop(0.0, '#ff7399');
+            leftBrainGrad.addColorStop(0.4, '#b52355');
+            leftBrainGrad.addColorStop(0.85, '#5c0c28');
+            leftBrainGrad.addColorStop(1.0, '#260410');
+            ctx.fillStyle = leftBrainGrad;
+            ctx.strokeStyle = '#18020a';
+            ctx.lineWidth = 3.0;
 
-                ctx.beginPath();
-                ctx.arc(0, 0, w * 0.5, a1, a2);
-                ctx.arc(0, 0, w * 0.36, a2, a1, true);
-                ctx.closePath();
-                ctx.fill(); ctx.stroke();
-                ctx.restore();
-            }
-
-            // Middle Armor Ring with High-Tech Circuit Traces
-            const midRingGrad = ctx.createRadialGradient(-w * 0.08, -h * 0.08, 5, 0, 0, w * 0.36);
-            midRingGrad.addColorStop(0.0, hullLight);
-            midRingGrad.addColorStop(0.6, hullMid);
-            midRingGrad.addColorStop(1.0, hullDark);
-            ctx.fillStyle = midRingGrad;
             ctx.beginPath();
-            ctx.arc(0, 0, w * 0.36, 0, Math.PI * 2);
+            ctx.moveTo(-4, -h * 0.44);
+            ctx.bezierCurveTo(-w * 0.28, -h * 0.52, -w * 0.52, -h * 0.32, -w * 0.52, -h * 0.05);
+            ctx.bezierCurveTo(-w * 0.54, h * 0.22, -w * 0.34, h * 0.48, -w * 0.14, h * 0.48);
+            ctx.bezierCurveTo(-w * 0.04, h * 0.48, -4, h * 0.32, -4, 0);
+            ctx.closePath();
             ctx.fill(); ctx.stroke();
 
-            // Cyber Circuit Channels
-            ctx.strokeStyle = trimColor;
-            ctx.lineWidth = 3;
-            for (let i = 0; i < 8; i++) {
-                const ang = (i * Math.PI) / 4;
+            // Left Cerebral Sulci (Brain Folds & Convolutions)
+            ctx.strokeStyle = '#3e0618';
+            ctx.lineWidth = 2.4;
+            const sulciLeft = [
+                [[-w * 0.12, -h * 0.38], [-w * 0.26, -h * 0.32], [-w * 0.35, -h * 0.22]],
+                [[-w * 0.18, -h * 0.20], [-w * 0.38, -h * 0.14], [-w * 0.44, 0]],
+                [[-w * 0.16, -h * 0.04], [-w * 0.36, h * 0.06], [-w * 0.42, h * 0.20]],
+                [[-w * 0.12, h * 0.14], [-w * 0.28, h * 0.25], [-w * 0.32, h * 0.38]]
+            ];
+            sulciLeft.forEach(pts => {
                 ctx.beginPath();
-                ctx.moveTo(Math.cos(ang) * w * 0.22, Math.sin(ang) * h * 0.22);
-                ctx.lineTo(Math.cos(ang) * w * 0.35, Math.sin(ang) * h * 0.35);
+                ctx.moveTo(pts[0][0], pts[0][1]);
+                ctx.quadraticCurveTo(pts[1][0], pts[1][1], pts[2][0], pts[2][1]);
+                ctx.stroke();
+            });
+
+            // Glistening organic bio-highlight veins on left lobe
+            ctx.strokeStyle = 'rgba(255, 170, 200, 0.45)';
+            ctx.lineWidth = 1.2;
+            ctx.beginPath();
+            ctx.moveTo(-w * 0.22, -h * 0.36);
+            ctx.quadraticCurveTo(-w * 0.38, -h * 0.24, -w * 0.45, -h * 0.05);
+            ctx.stroke();
+            ctx.restore();
+
+            // Right Hemisphere
+            ctx.save();
+            apply3DTumble(ctx, 102, 40, 40, 0);
+            const rightBrainGrad = ctx.createRadialGradient(w * 0.2, -h * 0.1, 10, w * 0.15, 0, w * 0.38);
+            rightBrainGrad.addColorStop(0.0, '#ff7399');
+            rightBrainGrad.addColorStop(0.4, '#b52355');
+            rightBrainGrad.addColorStop(0.85, '#5c0c28');
+            rightBrainGrad.addColorStop(1.0, '#260410');
+            ctx.fillStyle = rightBrainGrad;
+            ctx.strokeStyle = '#18020a';
+            ctx.lineWidth = 3.0;
+
+            ctx.beginPath();
+            ctx.moveTo(4, -h * 0.44);
+            ctx.bezierCurveTo(w * 0.28, -h * 0.52, w * 0.52, -h * 0.32, w * 0.52, -h * 0.05);
+            ctx.bezierCurveTo(w * 0.54, h * 0.22, w * 0.34, h * 0.48, w * 0.14, h * 0.48);
+            ctx.bezierCurveTo(w * 0.04, h * 0.48, 4, h * 0.32, 4, 0);
+            ctx.closePath();
+            ctx.fill(); ctx.stroke();
+
+            // Right Cerebral Sulci (Brain Folds & Convolutions)
+            ctx.strokeStyle = '#3e0618';
+            ctx.lineWidth = 2.4;
+            const sulciRight = [
+                [[w * 0.12, -h * 0.38], [w * 0.26, -h * 0.32], [w * 0.35, -h * 0.22]],
+                [[w * 0.18, -h * 0.20], [w * 0.38, -h * 0.14], [w * 0.44, 0]],
+                [[w * 0.16, -h * 0.04], [w * 0.36, h * 0.06], [w * 0.42, h * 0.20]],
+                [[w * 0.12, h * 0.14], [w * 0.28, h * 0.25], [w * 0.32, h * 0.38]]
+            ];
+            sulciRight.forEach(pts => {
+                ctx.beginPath();
+                ctx.moveTo(pts[0][0], pts[0][1]);
+                ctx.quadraticCurveTo(pts[1][0], pts[1][1], pts[2][0], pts[2][1]);
+                ctx.stroke();
+            });
+
+            // Glistening highlight veins on right lobe
+            ctx.strokeStyle = 'rgba(255, 170, 200, 0.45)';
+            ctx.lineWidth = 1.2;
+            ctx.beginPath();
+            ctx.moveTo(w * 0.22, -h * 0.36);
+            ctx.quadraticCurveTo(w * 0.38, -h * 0.24, w * 0.45, -h * 0.05);
+            ctx.stroke();
+            ctx.restore();
+
+            // Central Longitudinal Fissure (Deep pulsating crevice between brain lobes)
+            ctx.strokeStyle = '#1a0108';
+            ctx.lineWidth = 3.5;
+            ctx.beginPath();
+            ctx.moveTo(0, -h * 0.44);
+            ctx.lineTo(0, -h * 0.22);
+            ctx.moveTo(0, h * 0.22);
+            ctx.lineTo(0, h * 0.48);
+            ctx.stroke();
+
+            // Ocular Fleshy Orbit / Socket Ring surrounding the central eye
+            const socketGrad = ctx.createRadialGradient(0, 0, w * 0.18, 0, 0, w * 0.26);
+            socketGrad.addColorStop(0.0, '#380415');
+            socketGrad.addColorStop(0.5, '#7a1435');
+            socketGrad.addColorStop(1.0, '#24030d');
+            ctx.fillStyle = socketGrad;
+            ctx.beginPath();
+            ctx.arc(0, 0, w * 0.26, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.strokeStyle = '#180108';
+            ctx.lineWidth = 3;
+            ctx.stroke();
+
+            // Radial optic nerve anchors binding the ocular socket
+            ctx.strokeStyle = 'rgba(255, 60, 100, 0.6)';
+            ctx.lineWidth = 2.0;
+            for (let i = 0; i < 8; i++) {
+                const nAng = (i * Math.PI) / 4;
+                ctx.beginPath();
+                ctx.moveTo(Math.cos(nAng) * w * 0.20, Math.sin(nAng) * w * 0.20);
+                ctx.lineTo(Math.cos(nAng) * w * 0.26, Math.sin(nAng) * w * 0.26);
                 ctx.stroke();
             }
-
-            // Inner Armored Containment Ring
-            ctx.fillStyle = '#0a0a10';
-            ctx.beginPath();
-            ctx.arc(0, 0, w * 0.22, 0, Math.PI * 2);
-            ctx.fill();
-            ctx.strokeStyle = hullLight;
-            ctx.lineWidth = 2;
-            ctx.stroke();
         }
 
-        // 3. Draw Gun hatches with 3D Beveled Turret Rings
+        // 3. Draw Gun hatches with 3D Beveled Turret Rings (or Bio-Nerve Pods for Stage 10)
         const hatchRadius = w * 0.058;
         for (let i = 0; i < hatches.length; i++) {
             const hInfo = hatches[i];
@@ -1349,94 +1479,240 @@ class RetroGraphics {
             ctx.save();
             ctx.translate(hInfo.lx, hInfo.ly);
 
-            if (!hInfo.destroyed) {
-                // 3D Outer Turret Bezel (Top-left lit gradient)
-                const tGrad = ctx.createLinearGradient(-hatchRadius, -hatchRadius, hatchRadius, hatchRadius);
-                tGrad.addColorStop(0.0, '#f0f3fa');
-                tGrad.addColorStop(0.4, '#80899e');
-                tGrad.addColorStop(1.0, '#1a1d26');
-                ctx.fillStyle = tGrad;
-                ctx.strokeStyle = '#0a0c10';
-                ctx.lineWidth = 1.8;
-                ctx.beginPath();
-                ctx.arc(0, 0, hatchRadius, 0, Math.PI * 2);
-                ctx.fill(); ctx.stroke();
+            if (stageThemeIndex === 10) {
+                // ── STAGE 10: ORGANIC BIO-EYELET / NERVE PUSTULE PODS ──
+                if (!hInfo.destroyed) {
+                    // Pulsating fleshy socket
+                    const podGrad = ctx.createRadialGradient(-3, -3, 2, 0, 0, hatchRadius);
+                    podGrad.addColorStop(0.0, '#ff99b0');
+                    podGrad.addColorStop(0.45, '#c42055');
+                    podGrad.addColorStop(1.0, '#360515');
+                    ctx.fillStyle = podGrad;
+                    ctx.strokeStyle = '#1a0208';
+                    ctx.lineWidth = 2.0;
+                    ctx.beginPath();
+                    ctx.arc(0, 0, hatchRadius, 0, Math.PI * 2);
+                    ctx.fill(); ctx.stroke();
 
-                // Recessed Gun Well (Dark)
-                ctx.fillStyle = '#080a0f';
-                ctx.beginPath();
-                ctx.arc(0, 0, hatchRadius * 0.62, 0, Math.PI * 2);
-                ctx.fill();
-
-                // Turret targeting optics / LED indicator
-                ctx.fillStyle = trimColor;
-                ctx.beginPath();
-                ctx.arc(0, 0, 3.2, 0, Math.PI * 2);
-                ctx.fill();
+                    // Mini eyeball lens / targeting pupil
+                    ctx.fillStyle = '#ffffff';
+                    ctx.beginPath();
+                    ctx.arc(0, 0, hatchRadius * 0.55, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.fillStyle = '#ff0033';
+                    ctx.beginPath();
+                    ctx.arc(0, 0, hatchRadius * 0.35, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.fillStyle = '#100004';
+                    ctx.beginPath();
+                    ctx.arc(0, 0, hatchRadius * 0.18, 0, Math.PI * 2);
+                    ctx.fill();
+                } else {
+                    // Ruptured bio-pod with oozing wound
+                    ctx.fillStyle = '#20020a';
+                    ctx.strokeStyle = '#5a0a1e';
+                    ctx.lineWidth = 2.2;
+                    ctx.beginPath();
+                    ctx.arc(0, 0, hatchRadius * 0.85, 0, Math.PI * 2);
+                    ctx.fill(); ctx.stroke();
+                    // Crimson torn flesh slit
+                    ctx.strokeStyle = '#990022';
+                    ctx.lineWidth = 2.0;
+                    ctx.beginPath();
+                    ctx.moveTo(-hatchRadius * 0.5, 0);
+                    ctx.lineTo(hatchRadius * 0.5, 0);
+                    ctx.stroke();
+                }
             } else {
-                // Destroyed hatch: cratered ruins with scorch marks
-                ctx.fillStyle = '#090a0f';
-                ctx.strokeStyle = '#2b2d38';
-                ctx.lineWidth = 2.4;
-                ctx.beginPath();
-                ctx.arc(0, 0, hatchRadius * 0.9, 0, Math.PI * 2);
-                ctx.fill(); ctx.stroke();
+                if (!hInfo.destroyed) {
+                    // 3D Outer Turret Bezel (Top-left lit gradient)
+                    const tGrad = ctx.createLinearGradient(-hatchRadius, -hatchRadius, hatchRadius, hatchRadius);
+                    tGrad.addColorStop(0.0, '#f0f3fa');
+                    tGrad.addColorStop(0.4, '#80899e');
+                    tGrad.addColorStop(1.0, '#1a1d26');
+                    ctx.fillStyle = tGrad;
+                    ctx.strokeStyle = '#0a0c10';
+                    ctx.lineWidth = 1.8;
+                    ctx.beginPath();
+                    ctx.arc(0, 0, hatchRadius, 0, Math.PI * 2);
+                    ctx.fill(); ctx.stroke();
 
-                // Scorch cross
-                ctx.strokeStyle = '#15151c';
-                ctx.lineWidth = 1.5;
-                ctx.beginPath();
-                ctx.moveTo(-hatchRadius * 0.5, -hatchRadius * 0.5);
-                ctx.lineTo(hatchRadius * 0.5, hatchRadius * 0.5);
-                ctx.moveTo(hatchRadius * 0.5, -hatchRadius * 0.5);
-                ctx.lineTo(-hatchRadius * 0.5, hatchRadius * 0.5);
-                ctx.stroke();
+                    // Recessed Gun Well (Dark)
+                    ctx.fillStyle = '#080a0f';
+                    ctx.beginPath();
+                    ctx.arc(0, 0, hatchRadius * 0.62, 0, Math.PI * 2);
+                    ctx.fill();
+
+                    // Turret targeting optics / LED indicator
+                    ctx.fillStyle = trimColor;
+                    ctx.beginPath();
+                    ctx.arc(0, 0, 3.2, 0, Math.PI * 2);
+                    ctx.fill();
+                } else {
+                    // Destroyed hatch: cratered ruins with scorch marks
+                    ctx.fillStyle = '#090a0f';
+                    ctx.strokeStyle = '#2b2d38';
+                    ctx.lineWidth = 2.4;
+                    ctx.beginPath();
+                    ctx.arc(0, 0, hatchRadius * 0.9, 0, Math.PI * 2);
+                    ctx.fill(); ctx.stroke();
+
+                    // Scorch cross
+                    ctx.strokeStyle = '#15151c';
+                    ctx.lineWidth = 1.5;
+                    ctx.beginPath();
+                    ctx.moveTo(-hatchRadius * 0.5, -hatchRadius * 0.5);
+                    ctx.lineTo(hatchRadius * 0.5, hatchRadius * 0.5);
+                    ctx.moveTo(hatchRadius * 0.5, -hatchRadius * 0.5);
+                    ctx.lineTo(-hatchRadius * 0.5, hatchRadius * 0.5);
+                    ctx.stroke();
+                }
             }
             ctx.restore();
         }
 
-        // 4. Central Power Core with Pulsating Multi-layer Radial Shield
+        // 4. Central Power Core / Giant Gradius Bio-Eyeball
         ctx.save();
         const pulse = 0.5 + 0.5 * Math.sin(time * 25);
 
-        if (coreHealth <= 0) {
-            // Extinguished / Destroyed Core Hole
-            ctx.fillStyle = '#05070a';
-            ctx.beginPath();
-            ctx.arc(0, 0, w * 0.11, 0, Math.PI * 2);
-            ctx.fill();
-        } else if (coreExposed) {
-            // Exposed Core: Intense glowing reactor (Critical Red/Orange)
-            const expCore = ctx.createRadialGradient(0, 0, 2, 0, 0, w * 0.15);
-            expCore.addColorStop(0.0, '#ffffff');
-            expCore.addColorStop(0.3, `${coreExposedColor}1.0)`);
-            expCore.addColorStop(0.8, `${coreExposedColor}${0.6 + pulse * 0.4})`);
-            expCore.addColorStop(1.0, 'rgba(0,0,0,0)');
-            ctx.fillStyle = expCore;
-            ctx.beginPath();
-            ctx.arc(0, 0, w * 0.15, 0, Math.PI * 2);
-            ctx.fill();
+        if (stageThemeIndex === 10) {
+            // ── STAGE 10: GRADIUS STAGE 3 GIANT BIO-EYEBALL CORE ──
+            const eyeRad = w * 0.18;
 
-            // Inner oscillating energy ring
-            ctx.strokeStyle = '#ffffff';
-            ctx.lineWidth = 2.2;
-            ctx.beginPath();
-            ctx.arc(0, 0, w * (0.07 + pulse * 0.02), 0, Math.PI * 2);
-            ctx.stroke();
+            if (coreHealth <= 0) {
+                // Completely ruptured, hollow bloody socket
+                ctx.fillStyle = '#100206';
+                ctx.beginPath();
+                ctx.arc(0, 0, eyeRad, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.strokeStyle = '#3d0514';
+                ctx.lineWidth = 3;
+                ctx.stroke();
+            } else {
+                // Sclera (Eyeball globe with 3D spherical shading)
+                const scleraGrad = ctx.createRadialGradient(-eyeRad * 0.25, -eyeRad * 0.25, 4, 0, 0, eyeRad);
+                scleraGrad.addColorStop(0.0, '#ffffff');
+                scleraGrad.addColorStop(0.55, '#f4e6e6');
+                scleraGrad.addColorStop(0.85, '#d69fa8');
+                scleraGrad.addColorStop(1.0, '#661426');
+                ctx.fillStyle = scleraGrad;
+                ctx.beginPath();
+                ctx.arc(0, 0, eyeRad, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.strokeStyle = '#22040b';
+                ctx.lineWidth = 2.5;
+                ctx.stroke();
+
+                // Bloodshot Veins (Arterioles radiating through sclera)
+                ctx.strokeStyle = 'rgba(200, 20, 40, 0.75)';
+                ctx.lineWidth = 1.4;
+                const vAngles = [0.3, 0.9, 1.8, 2.5, 3.4, 4.2, 5.0, 5.8];
+                vAngles.forEach(va => {
+                    ctx.beginPath();
+                    ctx.moveTo(Math.cos(va) * eyeRad * 0.5, Math.sin(va) * eyeRad * 0.5);
+                    ctx.quadraticCurveTo(
+                        Math.cos(va + 0.2) * eyeRad * 0.75, Math.sin(va + 0.2) * eyeRad * 0.75,
+                        Math.cos(va - 0.1) * (eyeRad * 0.95), Math.sin(va - 0.1) * (eyeRad * 0.95)
+                    );
+                    ctx.stroke();
+                });
+
+                // Iris (Deep crimson bio-ring with pulsating striated fibers)
+                const irisRad = eyeRad * 0.65;
+                const irisGrad = ctx.createRadialGradient(0, 0, 2, 0, 0, irisRad);
+                irisGrad.addColorStop(0.0, '#ff1a35');
+                irisGrad.addColorStop(0.5, '#b30018');
+                irisGrad.addColorStop(0.85, '#5e000d');
+                irisGrad.addColorStop(1.0, '#220005');
+                ctx.fillStyle = irisGrad;
+                ctx.beginPath();
+                ctx.arc(0, 0, irisRad, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Pupil (Black slit/abyss that dilates when exposed)
+                const pupilRad = coreExposed ? (irisRad * (0.45 + pulse * 0.12)) : (irisRad * 0.32);
+                ctx.fillStyle = '#080002';
+                ctx.beginPath();
+                ctx.ellipse(0, 0, pupilRad, pupilRad * 1.15, 0, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Cornea Specular Gloss Reflection
+                ctx.fillStyle = 'rgba(255, 255, 255, 0.75)';
+                ctx.beginPath();
+                ctx.ellipse(-eyeRad * 0.35, -eyeRad * 0.35, eyeRad * 0.22, eyeRad * 0.12, -Math.PI / 4, 0, Math.PI * 2);
+                ctx.fill();
+
+                if (!coreExposed) {
+                    // Protected State: Translucent, iridescent bio-membrane shield stretched across the eye
+                    const memGrad = ctx.createRadialGradient(0, 0, eyeRad * 0.2, 0, 0, eyeRad * 1.05);
+                    memGrad.addColorStop(0.0, 'rgba(100, 255, 220, 0.45)');
+                    memGrad.addColorStop(0.7, 'rgba(0, 200, 180, 0.35)');
+                    memGrad.addColorStop(1.0, 'rgba(0, 120, 120, 0.75)');
+                    ctx.fillStyle = memGrad;
+                    ctx.beginPath();
+                    ctx.arc(0, 0, eyeRad * 1.02, 0, Math.PI * 2);
+                    ctx.fill();
+
+                    // Membrane organic hexagon mesh
+                    ctx.strokeStyle = 'rgba(160, 255, 240, 0.6)';
+                    ctx.lineWidth = 1.5;
+                    ctx.stroke();
+                } else {
+                    // Exposed State: Bloodshot rage! Rapidly pulsating crimson aura
+                    ctx.save();
+                    ctx.globalCompositeOperation = 'lighter';
+                    const rageGrad = ctx.createRadialGradient(0, 0, eyeRad * 0.4, 0, 0, eyeRad * 1.35);
+                    rageGrad.addColorStop(0.0, 'rgba(255, 30, 60, 0.0)');
+                    rageGrad.addColorStop(0.6, `rgba(255, 40, 70, ${0.4 + pulse * 0.3})`);
+                    rageGrad.addColorStop(1.0, 'rgba(255, 0, 30, 0.0)');
+                    ctx.fillStyle = rageGrad;
+                    ctx.beginPath();
+                    ctx.arc(0, 0, eyeRad * 1.35, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.restore();
+                }
+            }
         } else {
-            // Shield Protected Core: Force field barrier with hexagonal micro-mesh
-            const shieldGrad = ctx.createRadialGradient(0, 0, 2, 0, 0, w * 0.14);
-            shieldGrad.addColorStop(0.0, `${coreProtectedColor}0.95)`);
-            shieldGrad.addColorStop(0.6, `${coreProtectedColor}${0.5 + pulse * 0.3})`);
-            shieldGrad.addColorStop(1.0, `${coreProtectedColor}0.1)`);
-            ctx.fillStyle = shieldGrad;
-            ctx.beginPath();
-            ctx.arc(0, 0, w * 0.14, 0, Math.PI * 2);
-            ctx.fill();
+            // ── STAGES 1-9: STANDARD MECHANICAL SHIELDED POWER CORES ──
+            if (coreHealth <= 0) {
+                // Extinguished / Destroyed Core Hole
+                ctx.fillStyle = '#05070a';
+                ctx.beginPath();
+                ctx.arc(0, 0, w * 0.11, 0, Math.PI * 2);
+                ctx.fill();
+            } else if (coreExposed) {
+                // Exposed Core: Intense glowing reactor (Critical Red/Orange)
+                const expCore = ctx.createRadialGradient(0, 0, 2, 0, 0, w * 0.15);
+                expCore.addColorStop(0.0, '#ffffff');
+                expCore.addColorStop(0.3, `${coreExposedColor}1.0)`);
+                expCore.addColorStop(0.8, `${coreExposedColor}${0.6 + pulse * 0.4})`);
+                expCore.addColorStop(1.0, 'rgba(0,0,0,0)');
+                ctx.fillStyle = expCore;
+                ctx.beginPath();
+                ctx.arc(0, 0, w * 0.15, 0, Math.PI * 2);
+                ctx.fill();
 
-            ctx.strokeStyle = `${coreProtectedColor}0.9)`;
-            ctx.lineWidth = 2;
-            ctx.stroke();
+                // Inner oscillating energy ring
+                ctx.strokeStyle = '#ffffff';
+                ctx.lineWidth = 2.2;
+                ctx.beginPath();
+                ctx.arc(0, 0, w * (0.07 + pulse * 0.02), 0, Math.PI * 2);
+                ctx.stroke();
+            } else {
+                // Shield Protected Core: Force field barrier with hexagonal micro-mesh
+                const shieldGrad = ctx.createRadialGradient(0, 0, 2, 0, 0, w * 0.14);
+                shieldGrad.addColorStop(0.0, `${coreProtectedColor}0.95)`);
+                shieldGrad.addColorStop(0.6, `${coreProtectedColor}${0.5 + pulse * 0.3})`);
+                shieldGrad.addColorStop(1.0, `${coreProtectedColor}0.1)`);
+                ctx.fillStyle = shieldGrad;
+                ctx.beginPath();
+                ctx.arc(0, 0, w * 0.14, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.strokeStyle = `${coreProtectedColor}0.9)`;
+                ctx.lineWidth = 2;
+                ctx.stroke();
+            }
         }
         ctx.restore();
 

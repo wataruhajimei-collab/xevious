@@ -1892,34 +1892,51 @@ class GameController {
                     }
                 }
 
-                // Occasionally a small armor plate or wingtip piece chips off and flutters away
-                if (this.time % 18 === 0 && Math.random() < 0.7) {
+                // Occasionally a detached hull plate/chunk chips off and tumbles away in 3D
+                if (this.time % 16 === 0 && Math.random() < 0.75) {
+                    const stageTheme = ((this.difficultyLevel - 1) % 10) + 1;
+                    const isBio = (stageTheme === 10);
                     const chipAngle = Math.random() * Math.PI * 2;
                     const chipDist = 45 * this.boss.scale;
                     this.bossFragments.push({
+                        type: isBio ? 'brain_clump' : 'armor_block',
                         x: this.boss.x + Math.cos(chipAngle) * chipDist,
                         y: this.boss.y + Math.sin(chipAngle) * chipDist,
-                        vx: Math.cos(chipAngle) * 1.8,
-                        vy: 2.2 + Math.random() * 1.5,
+                        vx: Math.cos(chipAngle) * 2.2,
+                        vy: 2.0 + Math.random() * 1.6,
+                        gravity: 0.08,
                         rot: Math.random() * Math.PI * 2,
-                        vRot: (Math.random() * 0.1 - 0.05),
-                        scale: this.boss.scale * 0.45,
-                        decayScale: 0.002,
-                        size: 18 + Math.random() * 12,
-                        life: 80,
+                        vRot: (Math.random() * 0.14 - 0.07),
+                        rotX: Math.random() * Math.PI,
+                        vRotX: (Math.random() * 0.12 - 0.06),
+                        rotY: Math.random() * Math.PI,
+                        vRotY: (Math.random() * 0.12 - 0.06),
+                        scale: this.boss.scale * 0.55,
+                        decayScale: 0.0025,
+                        size: 18 + Math.random() * 14,
+                        life: 90,
                         landed: false
                     });
                 }
 
-                // Update small broken off armor chips
+                // Update small broken off armor chips & popped bio-organs
                 this.bossFragments.forEach(frag => {
                     frag.x += frag.vx;
+                    if (frag.gravity) frag.vy += frag.gravity;
                     frag.y += frag.vy + this.scrollSpeed * 0.3;
                     frag.rot += frag.vRot;
-                    frag.scale = Math.max(0.2, frag.scale - frag.decayScale);
+                    if (frag.vRotX) frag.rotX = (frag.rotX || 0) + frag.vRotX;
+                    if (frag.vRotY) frag.rotY = (frag.rotY || 0) + frag.vRotY;
+                    frag.scale = Math.max(0.18, frag.scale - frag.decayScale);
                     frag.life--;
-                    if (this.time % 5 === 0) {
-                        this.particles.push(new Particle(frag.x, frag.y, '#555555'));
+
+                    // Particle trails (Sparks / Fire / Smoke / Bio-Fluid)
+                    if (this.time % 3 === 0) {
+                        if (frag.type === 'giant_eyeball' || frag.type === 'viscera_organ' || frag.type === 'brain_clump') {
+                            this.particles.push(new Particle(frag.x, frag.y, Math.random() > 0.5 ? '#b71c1c' : '#ff4081'));
+                        } else {
+                            this.particles.push(new Particle(frag.x, frag.y, Math.random() > 0.4 ? '#ff6600' : '#444444'));
+                        }
                     }
                 });
                 this.bossFragments = this.bossFragments.filter(f => f.life > 0 && f.y < this.virtualHeight + 50);
@@ -2159,6 +2176,9 @@ class GameController {
         this.boss.vx = (Math.random() * 0.8 - 0.4); // gentle drifting tilt
         this.boss.crackLines = []; // internal structural fractures across the hull
 
+        const stageTheme = ((this.difficultyLevel - 1) % 10) + 1;
+        const isBioBoss = (stageTheme === 10);
+
         // Pre-calculate 5 to 7 major hull fracture cracks across the boss body
         for (let i = 0; i < 6; i++) {
             const ang = (i * Math.PI) / 3 + (Math.random() * 0.3 - 0.15);
@@ -2173,19 +2193,80 @@ class GameController {
             });
         }
 
-        // Initial core rupture: massive fiery explosion bursting from center
+        // Initial core rupture
         this.audio.playGroundExplosion();
         this.explosions.push(new Explosion(this.boss.x, this.boss.y, 110, 'fire'));
         this.explosions.push(new Explosion(this.boss.x, this.boss.y, 70, 'air'));
 
-        // Core containment rupture sparks
-        for (let p = 0; p < 35; p++) {
-            const pt = new Particle(this.boss.x, this.boss.y, Math.random() > 0.5 ? '#ffffff' : (Math.random() > 0.5 ? '#ffaa00' : '#ff3b30'));
-            const ang = Math.random() * Math.PI * 2;
-            const spd = Math.random() * 7 + 2;
-            pt.vx = Math.cos(ang) * spd;
-            pt.vy = Math.sin(ang) * spd;
-            this.particles.push(pt);
+        if (isBioBoss) {
+            // ── STAGE 10 VISCERAL POP-OUT: GIANT EYEBALL & INTERNAL ORGANS BURST OUT! ──
+            // 1. Giant Eyeball pops out with severed optic nerves, bouncing forward in 3D
+            const eyeAng = -Math.PI / 2 + (Math.random() * 0.6 - 0.3);
+            this.bossFragments.push({
+                type: 'giant_eyeball',
+                x: this.boss.x,
+                y: this.boss.y,
+                vx: Math.cos(eyeAng) * 2.2,
+                vy: -3.5, // pops upward first, then gravity pulls it downward
+                gravity: 0.12,
+                rot: 0,
+                vRot: 0.08,
+                rotX: 0,
+                vRotX: 0.06,
+                rotY: 0,
+                vRotY: 0.05,
+                scale: 1.0,
+                decayScale: 0.0015,
+                size: 42,
+                life: 180,
+                trail: []
+            });
+
+            // 2. Flying internal viscera blobs & pulsating brain chunks
+            for (let v = 0; v < 8; v++) {
+                const vAng = (v * Math.PI * 2) / 8 + (Math.random() * 0.4 - 0.2);
+                const vSpd = Math.random() * 3.5 + 2.0;
+                this.bossFragments.push({
+                    type: (v % 2 === 0) ? 'brain_clump' : 'viscera_organ',
+                    x: this.boss.x + Math.cos(vAng) * 20,
+                    y: this.boss.y + Math.sin(vAng) * 20,
+                    vx: Math.cos(vAng) * vSpd,
+                    vy: Math.sin(vAng) * vSpd - 1.5,
+                    gravity: 0.10,
+                    rot: Math.random() * Math.PI * 2,
+                    vRot: (Math.random() * 0.12 - 0.06),
+                    rotX: Math.random() * Math.PI,
+                    vRotX: 0.08,
+                    rotY: Math.random() * Math.PI,
+                    vRotY: 0.07,
+                    scale: 1.0,
+                    decayScale: 0.002,
+                    size: 20 + Math.random() * 14,
+                    life: 140,
+                    color: (v % 2 === 0) ? '#b52355' : '#800c2a'
+                });
+            }
+
+            // 3. Massive organic blood & fluid splatter
+            const bloodColors = ['#ff1744', '#b71c1c', '#ff5252', '#880e4f', '#f48fb1'];
+            for (let p = 0; p < 60; p++) {
+                const pt = new Particle(this.boss.x, this.boss.y, bloodColors[Math.floor(Math.random() * bloodColors.length)]);
+                const ang = Math.random() * Math.PI * 2;
+                const spd = Math.random() * 8 + 3;
+                pt.vx = Math.cos(ang) * spd;
+                pt.vy = Math.sin(ang) * spd;
+                this.particles.push(pt);
+            }
+        } else {
+            // Core containment rupture sparks (Stages 1-9 Mechanical)
+            for (let p = 0; p < 35; p++) {
+                const pt = new Particle(this.boss.x, this.boss.y, Math.random() > 0.5 ? '#ffffff' : (Math.random() > 0.5 ? '#ffaa00' : '#ff3b30'));
+                const ang = Math.random() * Math.PI * 2;
+                const spd = Math.random() * 7 + 2;
+                pt.vx = Math.cos(ang) * spd;
+                pt.vy = Math.sin(ang) * spd;
+                this.particles.push(pt);
+            }
         }
 
         // Stop Boss BGM, play Victory Fanfare, then resume normal BGM
@@ -2552,19 +2633,122 @@ class GameController {
             }
         }
 
-        // 5b. Draw small fluttering detached armor chips (if any)
+        // 5b. Draw flying broken debris (3D tumbling armor blocks, popped eyeballs & viscera)
         if (this.bossFragments && this.bossFragments.length > 0) {
             this.bossFragments.forEach(frag => {
                 this.ctx.save();
                 this.ctx.translate(frag.x, frag.y);
                 this.ctx.rotate(frag.rot);
-                this.ctx.scale(frag.scale, frag.scale);
 
-                this.ctx.fillStyle = '#222530';
-                this.ctx.strokeStyle = '#101218';
-                this.ctx.lineWidth = 1.5;
-                this.ctx.fillRect(-frag.size * 0.5, -frag.size * 0.3, frag.size, frag.size * 0.6);
-                this.ctx.strokeRect(-frag.size * 0.5, -frag.size * 0.3, frag.size, frag.size * 0.6);
+                // 3D Perspective tumble transform across X and Y axes
+                const cosX = Math.cos(frag.rotX || 0);
+                const cosY = Math.cos(frag.rotY || 0);
+                this.ctx.transform(cosY * frag.scale, 0, 0, cosX * frag.scale, 0, 0);
+
+                if (frag.type === 'giant_eyeball') {
+                    // ── GIANT POPPED-OUT EYEBALL TUMBLING IN 3D ──
+                    const rad = frag.size;
+                    // Trailing severed optic nerve cords
+                    this.ctx.strokeStyle = '#800c28';
+                    this.ctx.lineWidth = 4.0;
+                    this.ctx.beginPath();
+                    this.ctx.moveTo(0, rad * 0.6);
+                    this.ctx.quadraticCurveTo(-rad * 0.4, rad * 1.3, -rad * 0.7, rad * 1.8);
+                    this.ctx.moveTo(rad * 0.2, rad * 0.6);
+                    this.ctx.quadraticCurveTo(rad * 0.5, rad * 1.4, rad * 0.3, rad * 2.0);
+                    this.ctx.stroke();
+
+                    // Sclera globe
+                    const eyeGrad = this.ctx.createRadialGradient(-rad * 0.25, -rad * 0.25, 2, 0, 0, rad);
+                    eyeGrad.addColorStop(0.0, '#ffffff');
+                    eyeGrad.addColorStop(0.6, '#f8e6e8');
+                    eyeGrad.addColorStop(0.85, '#d692a0');
+                    eyeGrad.addColorStop(1.0, '#661122');
+                    this.ctx.fillStyle = eyeGrad;
+                    this.ctx.strokeStyle = '#22040b';
+                    this.ctx.lineWidth = 2.5;
+                    this.ctx.beginPath();
+                    this.ctx.arc(0, 0, rad, 0, Math.PI * 2);
+                    this.ctx.fill(); this.ctx.stroke();
+
+                    // Bloodshot veins
+                    this.ctx.strokeStyle = '#d50000';
+                    this.ctx.lineWidth = 1.5;
+                    for (let va = 0; va < 6; va++) {
+                        const a = va * Math.PI / 3;
+                        this.ctx.beginPath();
+                        this.ctx.moveTo(Math.cos(a) * rad * 0.4, Math.sin(a) * rad * 0.4);
+                        this.ctx.lineTo(Math.cos(a + 0.2) * rad * 0.9, Math.sin(a + 0.2) * rad * 0.9);
+                        this.ctx.stroke();
+                    }
+
+                    // Iris & Pupil
+                    this.ctx.fillStyle = '#b71c1c';
+                    this.ctx.beginPath();
+                    this.ctx.arc(0, 0, rad * 0.55, 0, Math.PI * 2);
+                    this.ctx.fill();
+                    this.ctx.fillStyle = '#0a0002';
+                    this.ctx.beginPath();
+                    this.ctx.arc(0, 0, rad * 0.28, 0, Math.PI * 2);
+                    this.ctx.fill();
+                    // Specular highlight
+                    this.ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
+                    this.ctx.beginPath();
+                    this.ctx.arc(-rad * 0.22, -rad * 0.22, rad * 0.15, 0, Math.PI * 2);
+                    this.ctx.fill();
+
+                } else if (frag.type === 'brain_clump') {
+                    // Pulsating cerebrum clump with folded sulci
+                    const bRad = frag.size * 0.7;
+                    this.ctx.fillStyle = frag.color || '#b52355';
+                    this.ctx.strokeStyle = '#260410';
+                    this.ctx.lineWidth = 2.0;
+                    this.ctx.beginPath();
+                    this.ctx.arc(-bRad * 0.35, 0, bRad * 0.65, 0, Math.PI * 2);
+                    this.ctx.arc(bRad * 0.35, 0, bRad * 0.65, 0, Math.PI * 2);
+                    this.ctx.fill(); this.ctx.stroke();
+
+                    // Brain fold lines
+                    this.ctx.strokeStyle = '#4a081e';
+                    this.ctx.lineWidth = 1.8;
+                    this.ctx.beginPath();
+                    this.ctx.moveTo(-bRad * 0.4, -bRad * 0.3);
+                    this.ctx.lineTo(-bRad * 0.1, bRad * 0.3);
+                    this.ctx.moveTo(bRad * 0.4, -bRad * 0.3);
+                    this.ctx.lineTo(bRad * 0.1, bRad * 0.3);
+                    this.ctx.stroke();
+
+                } else if (frag.type === 'viscera_organ') {
+                    // Organ tissue blob
+                    const oRad = frag.size * 0.6;
+                    this.ctx.fillStyle = frag.color || '#800c2a';
+                    this.ctx.strokeStyle = '#180108';
+                    this.ctx.lineWidth = 2.0;
+                    this.ctx.beginPath();
+                    this.ctx.ellipse(0, 0, oRad * 1.2, oRad * 0.7, 0.4, 0, Math.PI * 2);
+                    this.ctx.fill(); this.ctx.stroke();
+
+                } else {
+                    // ── 3D TUMBLING MECHANICAL ARMOR BLOCK ──
+                    const halfW = frag.size * 0.5;
+                    const halfH = frag.size * 0.35;
+
+                    // Beveled lit surface
+                    const blockGrad = this.ctx.createLinearGradient(-halfW, -halfH, halfW, halfH);
+                    blockGrad.addColorStop(0.0, '#a0adc2');
+                    blockGrad.addColorStop(0.5, '#4a5568');
+                    blockGrad.addColorStop(1.0, '#1a202c');
+                    this.ctx.fillStyle = blockGrad;
+                    this.ctx.strokeStyle = '#0a0d14';
+                    this.ctx.lineWidth = 2.0;
+
+                    this.ctx.fillRect(-halfW, -halfH, frag.size, halfH * 2);
+                    this.ctx.strokeRect(-halfW, -halfH, frag.size, halfH * 2);
+
+                    // Red hot interior fracture side
+                    this.ctx.fillStyle = '#ff3b30';
+                    this.ctx.fillRect(-halfW, halfH - 2, frag.size, 3);
+                }
 
                 this.ctx.restore();
             });
