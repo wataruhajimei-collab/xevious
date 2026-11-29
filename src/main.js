@@ -579,8 +579,8 @@ class GameController {
         this.bossActive = false;
         this.bossSpawned = false;
 
-        // Base stage scroll speed
-        const normalSpeed = Math.min(2.5, 1.0 + (stageNum - 1) * 0.15);
+        // Base stage scroll speed (reaches 1.5x at stage 11)
+        const normalSpeed = Math.min(1.5, 1.0 + (stageNum - 1) * 0.05);
         this.scrollSpeed = normalSpeed;
 
         // Respawn player
@@ -620,7 +620,7 @@ class GameController {
 
     loopStage() {
         this.difficultyLevel = (this.difficultyLevel || 1) + 1;
-        this.scrollSpeed = Math.min(2.5, 1.0 + (this.difficultyLevel - 1) * 0.15);
+        this.scrollSpeed = Math.min(1.5, 1.0 + (this.difficultyLevel - 1) * 0.05);
         this.scrollY = this.map.mapLength - this.virtualHeight;
         this.map.generateMap(this.difficultyLevel); // ステージ番号を渡す
         this.bossSpawned = false;
@@ -2062,7 +2062,7 @@ class GameController {
 
                 if (this.boss.y - this.boss.size * 0.4 > this.virtualHeight + 80) {
                     this.boss = null;
-                    this.scrollSpeed = Math.min(2.5, 1.0 + (this.difficultyLevel - 1) * 0.15);
+                    this.scrollSpeed = Math.min(1.5, 1.0 + (this.difficultyLevel - 1) * 0.05);
                 }
             }
         }
