@@ -285,6 +285,29 @@ class GameController {
             });
         });
 
+        // 11面以降の任意ステージワープ機能 (カスタム入力 & プリセットショートカット)
+        const customStageInput = document.getElementById('custom-stage-input');
+        const customWarpStartBtn = document.getElementById('custom-warp-start-btn');
+        const customWarpBossBtn = document.getElementById('custom-warp-boss-btn');
+        if (customWarpStartBtn && customStageInput) {
+            customWarpStartBtn.addEventListener('click', () => {
+                const st = Math.max(1, parseInt(customStageInput.value, 10) || 11);
+                this.warpToStage(st, false);
+            });
+        }
+        if (customWarpBossBtn && customStageInput) {
+            customWarpBossBtn.addEventListener('click', () => {
+                const st = Math.max(1, parseInt(customStageInput.value, 10) || 11);
+                this.warpToStage(st, true);
+            });
+        }
+        document.querySelectorAll('.quick-stage-btn').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                const st = parseInt(e.currentTarget.getAttribute('data-stage'), 10) || 11;
+                if (customStageInput) customStageInput.value = st;
+            });
+        });
+
         document.getElementById('start-btn').addEventListener('click', () => this.startGame());
         document.getElementById('restart-btn').addEventListener('click', () => this.startGame());
         document.getElementById('victory-restart-btn').addEventListener('click', () => this.startGame());

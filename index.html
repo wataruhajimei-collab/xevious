@@ -136,7 +136,28 @@
                             開発者用: 選択した面の「最初」または「ボス」にワープします
                         </p>
                         
-                        <div id="warp-stage-list" style="width: 100%; display: flex; flex-direction: column; gap: 7px; max-height: 380px; overflow-y: auto; padding-right: 4px;">
+                        <div id="custom-stage-warp-container" style="background: rgba(0, 242, 254, 0.08); border: 1px solid rgba(0, 242, 254, 0.3); border-radius: 6px; padding: 10px; margin-bottom: 12px; display: flex; flex-direction: column; gap: 8px;">
+                            <div style="font-size: 8px; color: #00f2fe; font-weight: bold; text-align: left;">
+                                🚀 11面以降の任意ステージへワープ
+                            </div>
+                            <div style="display: flex; gap: 6px; align-items: center;">
+                                <span style="font-size: 9px; color: #fff;">STAGE:</span>
+                                <input type="number" id="custom-stage-input" min="1" max="999" value="11" style="width: 55px; background: #0b1526; color: #00f2fe; border: 1px solid #00f2fe; border-radius: 4px; padding: 4px 6px; font-size: 11px; font-weight: bold; text-align: center; font-family: monospace;">
+                                <button id="custom-warp-start-btn" class="arcade-btn" style="flex: 1; padding: 6px 4px; font-size: 8px; background: linear-gradient(135deg, #00c6ff 0%, #0072ff 100%);">開始</button>
+                                <button id="custom-warp-boss-btn" class="arcade-btn" style="flex: 1; padding: 6px 4px; font-size: 8px; background: linear-gradient(135deg, #ff0055 0%, #aa0033 100%);">ボス</button>
+                            </div>
+                            <!-- Quick preset shortcuts -->
+                            <div style="display: flex; gap: 4px; justify-content: space-between;">
+                                <button class="arcade-btn quick-stage-btn" data-stage="11" style="padding: 3px 5px; font-size: 7px; background: #1a2638;">11面</button>
+                                <button class="arcade-btn quick-stage-btn" data-stage="15" style="padding: 3px 5px; font-size: 7px; background: #1a2638;">15面</button>
+                                <button class="arcade-btn quick-stage-btn" data-stage="20" style="padding: 3px 5px; font-size: 7px; background: #1a2638;">20面</button>
+                                <button class="arcade-btn quick-stage-btn" data-stage="21" style="padding: 3px 5px; font-size: 7px; background: #1a2638;">21面</button>
+                                <button class="arcade-btn quick-stage-btn" data-stage="30" style="padding: 3px 5px; font-size: 7px; background: #1a2638;">30面</button>
+                                <button class="arcade-btn quick-stage-btn" data-stage="50" style="padding: 3px 5px; font-size: 7px; background: #1a2638;">50面</button>
+                            </div>
+                        </div>
+
+                        <div id="warp-stage-list" style="width: 100%; display: flex; flex-direction: column; gap: 7px; max-height: 260px; overflow-y: auto; padding-right: 4px;">
                             <div class="warp-row" style="display: flex; gap: 8px; justify-content: center;">
                                 <button class="arcade-btn warp-btn" data-stage="1" data-boss="false" style="flex: 1; padding: 8px 4px; font-size: 8px; min-width: 0;">STAGE 1 (ナスカ) 開始</button>
                                 <button class="arcade-btn warp-btn" data-stage="1" data-boss="true" style="flex: 1; padding: 8px 4px; font-size: 8px; min-width: 0; background: linear-gradient(135deg, #ff0055 0%, #aa0033 100%);">STAGE 1 ボス</button>
@@ -567,17 +588,17 @@
     </div>
 
     <!-- Game Scripts (キャッシュを確実に破棄して最新版を即時読み込み) -->
-    <script src="src/audio.js?v=7.70"></script>
-    <script src="src/graphics.js?v=7.70"></script>
-    <script src="src/map.js?v=7.70"></script>
-    <script src="src/entities.js?v=7.70"></script>
-    <script src="src/main.js?v=7.70"></script>
+    <script src="src/audio.js?v=7.80"></script>
+    <script src="src/graphics.js?v=7.80"></script>
+    <script src="src/map.js?v=7.80"></script>
+    <script src="src/entities.js?v=7.80"></script>
+    <script src="src/main.js?v=7.80"></script>
 
     <!-- Service Worker 登録: バージョン更新時に自動でキャッシュを更新 -->
     <script>
         if ('serviceWorker' in navigator) {
             window.addEventListener('load', () => {
-                navigator.serviceWorker.register('./sw.js?v=7.70')
+                navigator.serviceWorker.register('./sw.js?v=7.80')
                     .then((reg) => {
                         console.log('[SW] 登録成功:', reg.scope);
                         if (reg.waiting) {
