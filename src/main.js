@@ -1435,8 +1435,8 @@ class GameController {
         this.airSpawnTimer--;
         if (this.airSpawnTimer <= 0) {
             // Progressive wave frequency: continuous scaling without hard cap at Stage 10
-            // 20面、30面、50面と進むほど出現インターバルが少しずつ無限に短縮
-            const freqDiv = 1.0 + (this.difficultyLevel - 1) * 0.055;
+            // 難易度調整: 成長勾配を0.055→0.035へ（11面で約1.35倍に出現頻度をマイルド化）
+            const freqDiv = 1.0 + (this.difficultyLevel - 1) * 0.035;
             this.airSpawnTimer = (250 + Math.random() * 90) / freqDiv;
             
             // Choose wave configuration based on stage theme (loops 1-10 themes)
@@ -1456,8 +1456,8 @@ class GameController {
             const stagePool = airTables[currentStage] || airTables[1];
 
             // Progressive multiple simultaneous waves: 決して上限で頭打ちにならず無限に増え続ける
-            // 1〜5面: 1編隊, 6〜10面: 2編隊, 11〜16面: 3編隊, 17〜23面: 4編隊, 24〜30面: 5編隊, 31面以降: 6編隊〜
-            const simultaneousWaves = Math.min(8, Math.floor(1 + (this.difficultyLevel - 1) * 0.16));
+            // 難易度調整: 11面で2編隊（過密緩和）、16面から3編隊、25面から4編隊と段階的に拡大
+            const simultaneousWaves = Math.min(8, Math.floor(1 + (this.difficultyLevel - 1) * 0.12));
 
             for (let w = 0; w < simultaneousWaves; w++) {
                 const type = stagePool[Math.floor(Math.random() * stagePool.length)];
@@ -1466,8 +1466,8 @@ class GameController {
                 const isZegroff = (type === 'zegroff');
                 const isVortex = (type === 'vortex');
                 const baseCount = (type === 'carlbara') ? 1 : ((isDolgan || isGiradospario || isZegroff || isVortex) ? 3 : (4 + Math.floor(Math.random() * 3)));
-                // 面が進むほど編隊内の機数も微増（最大+3機）
-                const bonusCount = Math.min(3, Math.floor((this.difficultyLevel - 1) * 0.08));
+                // 面が進むほど編隊内の機数も微増（最大+3機、11面では+0機、18面以降+1機）
+                const bonusCount = Math.min(3, Math.floor((this.difficultyLevel - 1) * 0.05));
                 const count = (type === 'carlbara') ? 1 : (baseCount + bonusCount);
 
                 const startX = Math.random() * (this.virtualWidth - 140) + 70;
@@ -1829,8 +1829,8 @@ class GameController {
                 const fastBulletSpeed = 5.2 * Math.min(1.5, 1.0 + (this.difficultyLevel - 1) * 0.05);
 
                 if (shootPattern === 'single') {
-                    // 11面以降は高難度でたまに2way弾に昇格（弾数の段階的増加）
-                    if (this.difficultyLevel >= 11 && Math.random() < Math.min(0.7, (this.difficultyLevel - 10) * 0.05)) {
+                    // 15面以降に低確率で2way弾に昇格（11面付近の弾幕激化を防止）
+                    if (this.difficultyLevel >= 15 && Math.random() < Math.min(0.5, (this.difficultyLevel - 14) * 0.04)) {
                         const angle = Math.atan2(py - sy, px - sx);
                         this.enemyBullets.push(new EnemyBullet(sx, sy, px, py, angle - 0.15, bSpeed));
                         this.enemyBullets.push(new EnemyBullet(sx, sy, px, py, angle + 0.15, bSpeed));
@@ -1840,8 +1840,8 @@ class GameController {
                 } else if (shootPattern === '3way') {
                     // Target angle
                     const angle = Math.atan2(py - sy, px - sx);
-                    // 16面以降は4way/5wayに微増
-                    if (this.difficultyLevel >= 16) {
+                    // 20面以降は4way/5wayに微増
+                    if (this.difficultyLevel >= 20) {
                         for (let i = -2; i <= 2; i++) {
                             this.enemyBullets.push(new EnemyBullet(sx, sy, px, py, angle + i * 0.22, bSpeed));
                         }
@@ -1853,21 +1853,21 @@ class GameController {
                     }
                 } else if (shootPattern === '5way') {
                     const angle = Math.atan2(py - sy, px - sx);
-                    // 21面以降は7wayに微増
-                    const spreadHalf = this.difficultyLevel >= 21 ? 3 : 2;
+                    // 25面以降は7wayに微増
+                    const spreadHalf = this.difficultyLevel >= 25 ? 3 : 2;
                     for (let i = -spreadHalf; i <= spreadHalf; i++) {
                         this.enemyBullets.push(new EnemyBullet(sx, sy, px, py, angle + i * 0.20, bSpeed));
                     }
                 } else if (shootPattern === 'radial5') {
                     const angle = Math.atan2(py - sy, px - sx);
-                    // 5-way wide radial fan (18面以降は7way放射)
-                    const spreadHalf = this.difficultyLevel >= 18 ? 3 : 2;
+                    // 5-way wide radial fan (22面以降は7way放射)
+                    const spreadHalf = this.difficultyLevel >= 22 ? 3 : 2;
                     for (let i = -spreadHalf; i <= spreadHalf; i++) {
                         this.enemyBullets.push(new EnemyBullet(sx, sy, px, py, angle + i * 0.32, bSpeed * 0.9));
                     }
                 } else if (shootPattern === 'burst') {
-                    // Fire sequence (11面以降は発射数が3→4発、21面以降は5発に漸増)
-                    const burstCount = Math.min(5, 3 + Math.floor((this.difficultyLevel - 1) * 0.08));
+                    // Fire sequence (16面以降は発射数が3→4発、26面以降は5発に漸増)
+                    const burstCount = Math.min(5, 3 + Math.floor((this.difficultyLevel - 1) * 0.05));
                     for (let b = 0; b < burstCount; b++) {
                         setTimeout(() => {
                             if (this.state === 'PLAYING' && !enemy.toRemove && !this.player.isDead) {
@@ -1876,9 +1876,9 @@ class GameController {
                         }, b * 150);
                     }
                 } else if (shootPattern === 'fast') {
-                    // Fast targeted bullet (21面以降は高速2連射)
+                    // Fast targeted bullet (25面以降は高速2連射)
                     this.enemyBullets.push(new EnemyBullet(sx, sy, px, py, null, fastBulletSpeed));
-                    if (this.difficultyLevel >= 21) {
+                    if (this.difficultyLevel >= 25) {
                         setTimeout(() => {
                             if (this.state === 'PLAYING' && !enemy.toRemove && !this.player.isDead) {
                                 this.enemyBullets.push(new EnemyBullet(enemy.x, enemy.screenY, this.player.x, this.player.y, null, fastBulletSpeed));
@@ -1922,8 +1922,8 @@ class GameController {
                 const allDestroyed = this.boss.hatches.every(h => h.destroyed);
                 this.boss.coreExposed = allDestroyed;
 
-                // 弾数スケーリング: 11面以降も徐々に砲撃間隔が短縮（最速35フレームまで漸減）
-                const bossFireInterval = Math.max(35, Math.round(130 - (this.difficultyLevel - 1) * 4.5));
+                // 弾数スケーリング: 11面以降も徐々に砲撃間隔が短縮（最速45フレームまでマイルドに漸減）
+                const bossFireInterval = Math.max(45, Math.round(130 - (this.difficultyLevel - 1) * 2.8));
                 if (this.time % bossFireInterval === 0 && !this.player.isDead) {
                     const activeTurrets = [];
                     this.boss.hatches.forEach(hatch => {
@@ -1936,13 +1936,13 @@ class GameController {
                     });
 
                     if (activeTurrets.length > 0) {
-                        // 同時発射数: 1〜5面は1発、6〜15面は2発、16面以降は3発、26面以降は4発
+                        // 同時発射数: 1〜8面は1発、9〜18面は2発、19〜28面は3発、29面以降は4発
                         let maxFire = 1;
-                        if (this.difficultyLevel >= 26) {
+                        if (this.difficultyLevel >= 29) {
                             maxFire = 4;
-                        } else if (this.difficultyLevel >= 16) {
+                        } else if (this.difficultyLevel >= 19) {
                             maxFire = 3;
-                        } else if (this.difficultyLevel >= 6) {
+                        } else if (this.difficultyLevel >= 9) {
                             maxFire = 2;
                         }
                         const fireCount = Math.min(maxFire, activeTurrets.length);
@@ -2346,8 +2346,9 @@ class GameController {
 
         // ボス戦中、ゾルバルがやっつけられて減ったら自動補充（難易度でスケーリング）
         if (this.bossActive && this.boss && !this.boss.destroyed) {
-            const maxActiveZorvals = Math.min(6, 2 + Math.floor((this.difficultyLevel - 1) * 0.75));
-            const maxZorvalsLimit = 4 + (this.difficultyLevel - 1) * 6;
+            // 難易度調整: 補充上限と同時数をマイルド化（11面で同時最大4体、総数14体程度）
+            const maxActiveZorvals = Math.min(6, 2 + Math.floor((this.difficultyLevel - 1) * 0.25));
+            const maxZorvalsLimit = 4 + (this.difficultyLevel - 1) * 2;
             if (this.zorvals.length < maxActiveZorvals && this.time % 25 === 0) {
                 const spawnedSoFar = this.zorvals.spawnCount || 4;
                 if (spawnedSoFar < maxZorvalsLimit) {

@@ -275,7 +275,8 @@ class AirEnemy {
 
     update(playerX, playerY, difficultyLevel = 1) {
         this.time++;
-        const decay = Math.min(2.5, 1.0 + (difficultyLevel - 1) * 0.15);
+        // 難易度調整: 以前よりマイルドに（11面で約1.5倍、成長勾配を0.15→0.05へ）
+        const decay = Math.min(2.0, 1.0 + (difficultyLevel - 1) * 0.05);
         this.shootDelay -= decay;
 
         if (this.type === 'tonroid') {
@@ -712,7 +713,8 @@ class GroundEnemy {
         // Firing routines (only for firing ground units on-screen)
         // Note: Pyramids (pirkan, grankan) do not attack anymore.
         if (this.screenY > 20 && this.screenY < 480) {
-            const decay = Math.min(2.5, 1.0 + (difficultyLevel - 1) * 0.15);
+            // 難易度調整: 以前よりマイルドに（成長勾配を0.15→0.05へ）
+            const decay = Math.min(2.0, 1.0 + (difficultyLevel - 1) * 0.05);
             this.shootTimer -= decay;
             if (this.shootTimer <= 0) {
                 if (this.type === 'papara') {
