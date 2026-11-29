@@ -567,17 +567,17 @@
     </div>
 
     <!-- Game Scripts (キャッシュを確実に破棄して最新版を即時読み込み) -->
-    <script src="src/audio.js?v=7.40"></script>
-    <script src="src/graphics.js?v=7.40"></script>
-    <script src="src/map.js?v=7.40"></script>
-    <script src="src/entities.js?v=7.40"></script>
-    <script src="src/main.js?v=7.40"></script>
+    <script src="src/audio.js?v=7.50"></script>
+    <script src="src/graphics.js?v=7.50"></script>
+    <script src="src/map.js?v=7.50"></script>
+    <script src="src/entities.js?v=7.50"></script>
+    <script src="src/main.js?v=7.50"></script>
 
     <!-- Service Worker 登録: バージョン更新時に自動でキャッシュを更新 -->
     <script>
         if ('serviceWorker' in navigator) {
             window.addEventListener('load', () => {
-                navigator.serviceWorker.register('./sw.js?v=7.40')
+                navigator.serviceWorker.register('./sw.js?v=7.50')
                     .then((reg) => {
                         console.log('[SW] 登録成功:', reg.scope);
                         if (reg.waiting) {

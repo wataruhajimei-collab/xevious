@@ -1774,7 +1774,8 @@ class GameController {
         this.airEnemies.forEach(enemy => {
             const shoot = enemy.update(this.player.x, this.player.y, this.difficultyLevel);
             if (shoot && !this.player.isDead) {
-                const bSpeed = 3.6 * Math.min(2.2, 1.0 + (this.difficultyLevel - 1) * 0.12);
+                // Gentle bullet speed curve (1.5x at Stage 11, matching scroll speed scaling)
+                const bSpeed = 3.6 * Math.min(1.5, 1.0 + (this.difficultyLevel - 1) * 0.05);
                 this.enemyBullets.push(new EnemyBullet(enemy.x, enemy.y, this.player.x, this.player.y, null, bSpeed));
             }
         });
@@ -1789,9 +1790,9 @@ class GameController {
                 const px = this.player.x;
                 const py = this.player.y;
                 
-                // Bullet speed difficulty multiplier
-                const bSpeed = 3.6 * Math.min(2.2, 1.0 + (this.difficultyLevel - 1) * 0.12);
-                const fastBulletSpeed = 5.2 * Math.min(2.2, 1.0 + (this.difficultyLevel - 1) * 0.12);
+                // Bullet speed difficulty multiplier (gentle 1.5x curve at Stage 11)
+                const bSpeed = 3.6 * Math.min(1.5, 1.0 + (this.difficultyLevel - 1) * 0.05);
+                const fastBulletSpeed = 5.2 * Math.min(1.5, 1.0 + (this.difficultyLevel - 1) * 0.05);
 
                 if (shootPattern === 'single') {
                     this.enemyBullets.push(new EnemyBullet(sx, sy, px, py, null, bSpeed));
@@ -1884,8 +1885,8 @@ class GameController {
                             maxFire = 2;
                         }
                         const fireCount = Math.min(maxFire, activeTurrets.length);
-                        // 弾速も10面で元5面相当の緩やかな増加に調整
-                        const bSpeed = 2.0 + (this.difficultyLevel - 1) * 0.1;
+                        // 弾速も11面で1.5倍となる緩やかな増加に調整
+                        const bSpeed = 2.0 * Math.min(1.5, 1.0 + (this.difficultyLevel - 1) * 0.05);
                         for (let j = 0; j < fireCount; j++) {
                             const idx = Math.floor(Math.random() * activeTurrets.length);
                             const t = activeTurrets[idx];
@@ -2276,7 +2277,7 @@ class GameController {
             const bossY = (this.boss && !this.boss.destroyed) ? this.boss.y : 160;
             const shoot = zorval.update(this.player.x, this.player.y, bossX, bossY);
             if (shoot && !this.player.isDead) {
-                const bSpeed = 3.0 * Math.min(2.0, 1.0 + (this.difficultyLevel - 1) * 0.1);
+                const bSpeed = 3.0 * Math.min(1.5, 1.0 + (this.difficultyLevel - 1) * 0.05);
                 this.enemyBullets.push(new EnemyBullet(zorval.x, zorval.y, this.player.x, this.player.y, null, bSpeed));
             }
         });
