@@ -1412,8 +1412,9 @@ class GameController {
         this.airSpawnTimer--;
         if (this.airSpawnTimer <= 0) {
             // Progressive wave frequency: continuous scaling without hard cap at Stage 10
-            const freqDiv = 1.0 + (this.difficultyLevel - 1) * 0.06;
-            this.airSpawnTimer = (250 + Math.random() * 100) / freqDiv;
+            // 20面、30面、50面と進むほど出現インターバルが少しずつ無限に短縮
+            const freqDiv = 1.0 + (this.difficultyLevel - 1) * 0.055;
+            this.airSpawnTimer = (250 + Math.random() * 90) / freqDiv;
             
             // Choose wave configuration based on stage theme (loops 1-10 themes)
             const currentStage = (((this.difficultyLevel - 1) % 10) + 1);
@@ -1431,9 +1432,9 @@ class GameController {
             };
             const stagePool = airTables[currentStage] || airTables[1];
 
-            // Progressive multiple simultaneous waves: 11面、21面と面が進むにつれて編隊数が増加
-            // 1〜5面: 1編隊, 6〜10面: 2編隊, 11〜17面: 3編隊, 18〜24面: 4編隊, 25面以降: 5編隊
-            const simultaneousWaves = Math.min(5, Math.floor(1 + (this.difficultyLevel - 1) * 0.16));
+            // Progressive multiple simultaneous waves: 決して上限で頭打ちにならず無限に増え続ける
+            // 1〜5面: 1編隊, 6〜10面: 2編隊, 11〜16面: 3編隊, 17〜23面: 4編隊, 24〜30面: 5編隊, 31面以降: 6編隊〜
+            const simultaneousWaves = Math.min(8, Math.floor(1 + (this.difficultyLevel - 1) * 0.16));
 
             for (let w = 0; w < simultaneousWaves; w++) {
                 const type = stagePool[Math.floor(Math.random() * stagePool.length)];
@@ -1442,13 +1443,13 @@ class GameController {
                 const isZegroff = (type === 'zegroff');
                 const isVortex = (type === 'vortex');
                 const baseCount = (type === 'carlbara') ? 1 : ((isDolgan || isGiradospario || isZegroff || isVortex) ? 3 : (4 + Math.floor(Math.random() * 3)));
-                // 11面以降は編隊あたりの機数も微増（最大+2機）
-                const bonusCount = Math.min(2, Math.floor((this.difficultyLevel - 1) * 0.08));
+                // 面が進むほど編隊内の機数も微増（最大+3機）
+                const bonusCount = Math.min(3, Math.floor((this.difficultyLevel - 1) * 0.08));
                 const count = (type === 'carlbara') ? 1 : (baseCount + bonusCount);
 
                 const startX = Math.random() * (this.virtualWidth - 140) + 70;
                 const waveType = Math.random();
-                const waveDelay = w * 180; // slight offset between simultaneous waves
+                const waveDelay = w * 160; // slight offset between simultaneous waves
                 
                 // Spawn wave in sequence
                 for (let i = 0; i < count; i++) {
@@ -2395,6 +2396,15 @@ class GameController {
                     
                     // Spawn score popup
                     this.scoreTexts.push(new ScoreText(enemy.x, enemy.screenY, String(points), '#ffb703'));
+
+                    // 地上砲台の撃ち返し弾（18面以降、面が進むにつれて確率上昇）
+                    if (this.difficultyLevel >= 18 && !this.player.isDead && enemy.type !== 'solmac' && enemy.type !== 'pirkan' && enemy.type !== 'grankan') {
+                        const groundRevChance = Math.min(0.75, (this.difficultyLevel - 15) * 0.025);
+                        if (Math.random() < groundRevChance) {
+                            const revSpeed = 3.0 * Math.min(1.5, 1.0 + (this.difficultyLevel - 1) * 0.05);
+                            this.enemyBullets.push(new EnemyBullet(enemy.x, enemy.screenY, this.player.x, this.player.y, null, revSpeed));
+                        }
+                    }
                     
                     // Spawn metal fragments
                     for (let p = 0; p < 8; p++) {
@@ -2826,6 +2836,16 @@ class GameController {
                         
                         this.addScore(points);
                         this.scoreTexts.push(new ScoreText(enemy.x, enemy.y, String(points), '#ffffff'));
+
+                        // 撃ち返し弾（撃破時反撃弾）: 15面以降、面が進むにつれて少しずつ確率で発射（どこまでも頭打ちにならない難易度要素）
+                        if (this.difficultyLevel >= 15 && !this.player.isDead) {
+                            // 15面: 10%, 20面: 20%, 30面: 40%, 40面: 60%, 50面: 80%...
+                            const revengeChance = Math.min(0.85, (this.difficultyLevel - 10) * 0.02);
+                            if (Math.random() < revengeChance) {
+                                const revSpeed = 3.2 * Math.min(1.5, 1.0 + (this.difficultyLevel - 1) * 0.05);
+                                this.enemyBullets.push(new EnemyBullet(enemy.x, enemy.y, this.player.x, this.player.y, null, revSpeed));
+                            }
+                        }
 
                         // Particles (colored based on destruction style)
                         const particleCount = enemy.type === 'carlbara' ? 12 : 6;
