@@ -1411,12 +1411,12 @@ class GameController {
         // A. Air Enemies Spawn (Periodic waves)
         this.airSpawnTimer--;
         if (this.airSpawnTimer <= 0) {
-            // Speed up wave spawning frequency as difficulty level increases
-            const freqDiv = Math.min(2.5, 1.0 + (this.difficultyLevel - 1) * 0.15);
-            this.airSpawnTimer = (260 + Math.random() * 120) / freqDiv;
+            // Progressive wave frequency: continuous scaling without hard cap at Stage 10
+            const freqDiv = 1.0 + (this.difficultyLevel - 1) * 0.06;
+            this.airSpawnTimer = (250 + Math.random() * 100) / freqDiv;
             
-            // Choose wave configuration based on stage theme (5〜7 enemy types per stage)
-            const currentStage = Math.max(1, Math.min(10, Math.floor(this.difficultyLevel || 1)));
+            // Choose wave configuration based on stage theme (loops 1-10 themes)
+            const currentStage = (((this.difficultyLevel - 1) % 10) + 1);
             const airTables = {
                 1: ['tonroid', 'chara', 'seeso', 'raidos', 'fleeno'], // 面1: ナスカ
                 2: ['tonroid', 'seeso', 'inakappe', 'kashi', 'fleeno', 'gyrol'], // 面2: 砂漠
@@ -1430,30 +1430,40 @@ class GameController {
                 10: ['carlbara', 'zegroff', 'giradospario', 'dolgan', 'spirox', 'vortex', 'miele'] // 面10: 精鋭総力戦
             };
             const stagePool = airTables[currentStage] || airTables[1];
-            const type = stagePool[Math.floor(Math.random() * stagePool.length)];
 
-            // Spawns 1 giant Carlbara, dolgan squads, zegroff or giradospario rapid energy streams
-            const isDolgan = (type === 'dolgan');
-            const isGiradospario = (type === 'giradospario');
-            const isZegroff = (type === 'zegroff');
-            const isVortex = (type === 'vortex');
-            const count = (type === 'carlbara') ? 1 : ((isDolgan || isGiradospario || isZegroff || isVortex) ? 3 : (4 + Math.floor(Math.random() * 3)));
-            const startX = Math.random() * (this.virtualWidth - 120) + 60;
-            const waveType = Math.random();
-            
-            // Spawn wave in sequence
-            for (let i = 0; i < count; i++) {
-                setTimeout(() => {
-                    if (this.state !== 'PLAYING' || this.bossActive) return;
-                    const offset = (isDolgan || isGiradospario || isZegroff) ? i * 45 : i * 20;
-                    const enemyX = (isDolgan || isGiradospario || isZegroff)
-                        ? startX + (isGiradospario ? (Math.random() * 80 - 40) : (i - 1) * 45)
-                        : startX + (waveType < 0.5 ? offset : -offset);
-                    const spawnY = -20 - (isGiradospario ? i * 40 : (isDolgan ? i * 30 : (isZegroff ? i * 35 : 0)));
-                    const ae = new AirEnemy(enemyX, spawnY, type);
-                    if (type === 'fleeno' || type === 'giradospario' || type === 'vortex') ae.spawnX = enemyX;
-                    this.airEnemies.push(ae);
-                }, i * (isGiradospario ? 120 : (isZegroff ? 180 : 220))); // Giradospario/Zegroff fire faster in succession
+            // Progressive multiple simultaneous waves: 11面、21面と面が進むにつれて編隊数が増加
+            // 1〜5面: 1編隊, 6〜10面: 2編隊, 11〜17面: 3編隊, 18〜24面: 4編隊, 25面以降: 5編隊
+            const simultaneousWaves = Math.min(5, Math.floor(1 + (this.difficultyLevel - 1) * 0.16));
+
+            for (let w = 0; w < simultaneousWaves; w++) {
+                const type = stagePool[Math.floor(Math.random() * stagePool.length)];
+                const isDolgan = (type === 'dolgan');
+                const isGiradospario = (type === 'giradospario');
+                const isZegroff = (type === 'zegroff');
+                const isVortex = (type === 'vortex');
+                const baseCount = (type === 'carlbara') ? 1 : ((isDolgan || isGiradospario || isZegroff || isVortex) ? 3 : (4 + Math.floor(Math.random() * 3)));
+                // 11面以降は編隊あたりの機数も微増（最大+2機）
+                const bonusCount = Math.min(2, Math.floor((this.difficultyLevel - 1) * 0.08));
+                const count = (type === 'carlbara') ? 1 : (baseCount + bonusCount);
+
+                const startX = Math.random() * (this.virtualWidth - 140) + 70;
+                const waveType = Math.random();
+                const waveDelay = w * 180; // slight offset between simultaneous waves
+                
+                // Spawn wave in sequence
+                for (let i = 0; i < count; i++) {
+                    setTimeout(() => {
+                        if (this.state !== 'PLAYING' || this.bossActive) return;
+                        const offset = (isDolgan || isGiradospario || isZegroff) ? i * 45 : i * 20;
+                        const enemyX = (isDolgan || isGiradospario || isZegroff)
+                            ? startX + (isGiradospario ? (Math.random() * 80 - 40) : (i - 1) * 45)
+                            : startX + (waveType < 0.5 ? offset : -offset);
+                        const spawnY = -20 - (isGiradospario ? i * 40 : (isDolgan ? i * 30 : (isZegroff ? i * 35 : 0)));
+                        const ae = new AirEnemy(enemyX, spawnY, type);
+                        if (type === 'fleeno' || type === 'giradospario' || type === 'vortex') ae.spawnX = enemyX;
+                        this.airEnemies.push(ae);
+                    }, waveDelay + i * (isGiradospario ? 120 : (isZegroff ? 180 : 220)));
+                }
             }
         }
 
@@ -1795,38 +1805,62 @@ class GameController {
                 const fastBulletSpeed = 5.2 * Math.min(1.5, 1.0 + (this.difficultyLevel - 1) * 0.05);
 
                 if (shootPattern === 'single') {
-                    this.enemyBullets.push(new EnemyBullet(sx, sy, px, py, null, bSpeed));
+                    // 11面以降は高難度でたまに2way弾に昇格（弾数の段階的増加）
+                    if (this.difficultyLevel >= 11 && Math.random() < Math.min(0.7, (this.difficultyLevel - 10) * 0.05)) {
+                        const angle = Math.atan2(py - sy, px - sx);
+                        this.enemyBullets.push(new EnemyBullet(sx, sy, px, py, angle - 0.15, bSpeed));
+                        this.enemyBullets.push(new EnemyBullet(sx, sy, px, py, angle + 0.15, bSpeed));
+                    } else {
+                        this.enemyBullets.push(new EnemyBullet(sx, sy, px, py, null, bSpeed));
+                    }
                 } else if (shootPattern === '3way') {
                     // Target angle
                     const angle = Math.atan2(py - sy, px - sx);
-                    // 3-way spread: target angle, angle - 0.25, angle + 0.25
-                    this.enemyBullets.push(new EnemyBullet(sx, sy, px, py, angle, bSpeed));
-                    this.enemyBullets.push(new EnemyBullet(sx, sy, px, py, angle - 0.25, bSpeed));
-                    this.enemyBullets.push(new EnemyBullet(sx, sy, px, py, angle + 0.25, bSpeed));
+                    // 16面以降は4way/5wayに微増
+                    if (this.difficultyLevel >= 16) {
+                        for (let i = -2; i <= 2; i++) {
+                            this.enemyBullets.push(new EnemyBullet(sx, sy, px, py, angle + i * 0.22, bSpeed));
+                        }
+                    } else {
+                        // 3-way spread: target angle, angle - 0.25, angle + 0.25
+                        this.enemyBullets.push(new EnemyBullet(sx, sy, px, py, angle, bSpeed));
+                        this.enemyBullets.push(new EnemyBullet(sx, sy, px, py, angle - 0.25, bSpeed));
+                        this.enemyBullets.push(new EnemyBullet(sx, sy, px, py, angle + 0.25, bSpeed));
+                    }
                 } else if (shootPattern === '5way') {
                     const angle = Math.atan2(py - sy, px - sx);
-                    // 5-way spread target fan
-                    for (let i = -2; i <= 2; i++) {
-                        this.enemyBullets.push(new EnemyBullet(sx, sy, px, py, angle + i * 0.22, bSpeed));
+                    // 21面以降は7wayに微増
+                    const spreadHalf = this.difficultyLevel >= 21 ? 3 : 2;
+                    for (let i = -spreadHalf; i <= spreadHalf; i++) {
+                        this.enemyBullets.push(new EnemyBullet(sx, sy, px, py, angle + i * 0.20, bSpeed));
                     }
                 } else if (shootPattern === 'radial5') {
                     const angle = Math.atan2(py - sy, px - sx);
-                    // 5-way wide radial fan
-                    for (let i = -2; i <= 2; i++) {
-                        this.enemyBullets.push(new EnemyBullet(sx, sy, px, py, angle + i * 0.35, bSpeed * 0.9));
+                    // 5-way wide radial fan (18面以降は7way放射)
+                    const spreadHalf = this.difficultyLevel >= 18 ? 3 : 2;
+                    for (let i = -spreadHalf; i <= spreadHalf; i++) {
+                        this.enemyBullets.push(new EnemyBullet(sx, sy, px, py, angle + i * 0.32, bSpeed * 0.9));
                     }
                 } else if (shootPattern === 'burst') {
-                    // Fire 3 bullets in sequence
-                    for (let b = 0; b < 3; b++) {
+                    // Fire sequence (11面以降は発射数が3→4発、21面以降は5発に漸増)
+                    const burstCount = Math.min(5, 3 + Math.floor((this.difficultyLevel - 1) * 0.08));
+                    for (let b = 0; b < burstCount; b++) {
                         setTimeout(() => {
                             if (this.state === 'PLAYING' && !enemy.toRemove && !this.player.isDead) {
                                 this.enemyBullets.push(new EnemyBullet(enemy.x, enemy.screenY, this.player.x, this.player.y, null, bSpeed));
                             }
-                        }, b * 160);
+                        }, b * 150);
                     }
                 } else if (shootPattern === 'fast') {
-                    // Fast targeted bullet
+                    // Fast targeted bullet (21面以降は高速2連射)
                     this.enemyBullets.push(new EnemyBullet(sx, sy, px, py, null, fastBulletSpeed));
+                    if (this.difficultyLevel >= 21) {
+                        setTimeout(() => {
+                            if (this.state === 'PLAYING' && !enemy.toRemove && !this.player.isDead) {
+                                this.enemyBullets.push(new EnemyBullet(enemy.x, enemy.screenY, this.player.x, this.player.y, null, fastBulletSpeed));
+                            }
+                        }, 120);
+                    }
                 } else if (shootPattern === 'twin') {
                     // Gilgar twin cannon shots
                     this.enemyBullets.push(new EnemyBullet(sx - 5, sy, px, py, null, bSpeed * 1.05));
@@ -1864,9 +1898,8 @@ class GameController {
                 const allDestroyed = this.boss.hatches.every(h => h.destroyed);
                 this.boss.coreExposed = allDestroyed;
 
-                // 弾数スケーリング: 1面から10面へ極めて緩やかに増加
-                // （Stage 1: 130F, Stage 5: 90F, Stage 10: 60F）
-                const bossFireInterval = Math.max(50, Math.round(130 - (this.difficultyLevel - 1) * 7.5));
+                // 弾数スケーリング: 11面以降も徐々に砲撃間隔が短縮（最速35フレームまで漸減）
+                const bossFireInterval = Math.max(35, Math.round(130 - (this.difficultyLevel - 1) * 4.5));
                 if (this.time % bossFireInterval === 0 && !this.player.isDead) {
                     const activeTurrets = [];
                     this.boss.hatches.forEach(hatch => {
@@ -1879,9 +1912,13 @@ class GameController {
                     });
 
                     if (activeTurrets.length > 0) {
-                        // 同時発射数: 1〜5面は1発、6面以降は2発に緩やかに制限
+                        // 同時発射数: 1〜5面は1発、6〜15面は2発、16面以降は3発、26面以降は4発
                         let maxFire = 1;
-                        if (this.difficultyLevel >= 6) {
+                        if (this.difficultyLevel >= 26) {
+                            maxFire = 4;
+                        } else if (this.difficultyLevel >= 16) {
+                            maxFire = 3;
+                        } else if (this.difficultyLevel >= 6) {
                             maxFire = 2;
                         }
                         const fireCount = Math.min(maxFire, activeTurrets.length);
