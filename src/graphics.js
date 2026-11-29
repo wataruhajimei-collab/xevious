@@ -1580,14 +1580,43 @@ class RetroGraphics {
             const eyeRad = w * 0.18;
 
             if (coreHealth <= 0) {
-                // Completely ruptured, hollow bloody socket
-                ctx.fillStyle = '#100206';
+                // ── COMPLETELY RUPTURED HOLLOW BLOODY SOCKET WITH TORN NERVE STUMPS & OOZING BLOOD ──
+                const voidGrad = ctx.createRadialGradient(0, 0, 4, 0, 0, eyeRad * 1.15);
+                voidGrad.addColorStop(0.0, '#0a0003');
+                voidGrad.addColorStop(0.6, '#28000c');
+                voidGrad.addColorStop(1.0, '#660a22');
+                ctx.fillStyle = voidGrad;
                 ctx.beginPath();
-                ctx.arc(0, 0, eyeRad, 0, Math.PI * 2);
+                ctx.arc(0, 0, eyeRad * 1.05, 0, Math.PI * 2);
                 ctx.fill();
-                ctx.strokeStyle = '#3d0514';
-                ctx.lineWidth = 3;
+                ctx.strokeStyle = '#3d0010';
+                ctx.lineWidth = 4;
                 ctx.stroke();
+
+                // Torn ragged nerve fiber stumps hanging out of the socket rim
+                ctx.strokeStyle = '#b71c1c';
+                ctx.lineWidth = 2.5;
+                for (let n = 0; n < 10; n++) {
+                    const ang = (n * Math.PI * 2) / 10 + 0.15;
+                    const stumpLen = eyeRad * (0.25 + 0.2 * Math.sin(n * 2.3));
+                    ctx.beginPath();
+                    ctx.moveTo(Math.cos(ang) * (eyeRad * 0.95), Math.sin(ang) * (eyeRad * 0.95));
+                    ctx.quadraticCurveTo(
+                        Math.cos(ang + 0.3) * (eyeRad * 0.7), Math.sin(ang + 0.3) * (eyeRad * 0.7),
+                        Math.cos(ang) * (eyeRad * 0.95 - stumpLen), Math.sin(ang) * (eyeRad * 0.95 - stumpLen)
+                    );
+                    ctx.stroke();
+                }
+
+                // Dripping viscera & overflowing blood pooling around the hollow cavity
+                ctx.fillStyle = 'rgba(183, 28, 28, 0.85)';
+                for (let d = 0; d < 8; d++) {
+                    const dAng = (d * Math.PI * 2) / 8 + Math.PI / 8;
+                    const dDist = eyeRad * (0.9 + 0.2 * Math.sin(time * 12 + d * 1.7));
+                    ctx.beginPath();
+                    ctx.arc(Math.cos(dAng) * dDist, Math.sin(dAng) * dDist, 5 + 3 * Math.sin(d * 1.5), 0, Math.PI * 2);
+                    ctx.fill();
+                }
             } else {
                 // Sclera (Eyeball globe with 3D spherical shading)
                 const scleraGrad = ctx.createRadialGradient(-eyeRad * 0.25, -eyeRad * 0.25, 4, 0, 0, eyeRad);
