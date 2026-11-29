@@ -60,7 +60,7 @@ class GameMap {
                 nazcaColor: 'rgba(242, 235, 218, 0.50)',
                 stageName: 'STAGE 1: SOUTH AMERICA'
             });
-            this.desertStartY = 2000; this.desertEndY = 5800; // 砂漠地帯
+            this.desertStartY = 2400; this.desertEndY = 5800; // 砂漠地帯（ボスエリア y <= 2000 は美しい緑の草原・森林地帯）
         } else if (s === 2) {
             // STAGE 2: サハラ砂漠 (エジプト・古代太陽神話)
             Object.assign(this.stageTheme, {
@@ -319,19 +319,19 @@ class GameMap {
         if (s <= 1) {
             // STAGE 1: 南米ナスカ（コンドル・ハチドリ・クモ・サル・滑走路など原作忠実＋ナスカ地上絵）
             this.nazcaDrawings = [
-                { type: 'spiral', x: 130, y: 1200 },
-                { type: 'squid', x: 320, y: 1800, scale: 1.2 },
-                { type: 'dog', x: 120, y: 2400, scale: 1.1 },
-                { type: 'runway', x: 230, y: 3000, points: [{x: -80, y: -90}, {x: 80, y: -90}, {x: 120, y: 90}, {x: -120, y: 90}] },
-                { type: 'tree', x: 340, y: 3500, scale: 1.3 },
-                { type: 'star', x: 120, y: 4000, scale: 1.5 },
-                { type: 'moon', x: 340, y: 4500, scale: 1.3 },
-                { type: 'monkey', x: 140, y: 5100, scale: 1.2 },
-                { type: 'hummingbird', x: 280, y: 5700, scale: 0.95 },
-                { type: 'octopus', x: 150, y: 6200, scale: 1.2 },
-                { type: 'ufo', x: 300, y: 6300, scale: 1.4 },
-                { type: 'condor', x: 220, y: 6400, scale: 1.4 },
-                { type: 'spider', x: 130, y: 6550, scale: 0.85 },
+                { type: 'spiral', x: 130, y: 2500 },
+                { type: 'squid', x: 320, y: 2800, scale: 1.2 },
+                { type: 'dog', x: 120, y: 3100, scale: 1.1 },
+                { type: 'runway', x: 230, y: 3400, points: [{x: -80, y: -90}, {x: 80, y: -90}, {x: 120, y: 90}, {x: -120, y: 90}] },
+                { type: 'tree', x: 340, y: 3800, scale: 1.3 },
+                { type: 'star', x: 120, y: 4200, scale: 1.5 },
+                { type: 'moon', x: 340, y: 4600, scale: 1.3 },
+                { type: 'monkey', x: 140, y: 5000, scale: 1.2 },
+                { type: 'hummingbird', x: 280, y: 5400, scale: 0.95 },
+                { type: 'octopus', x: 150, y: 5700, scale: 1.2 },
+                { type: 'ufo', x: 300, y: 6100, scale: 1.4 },
+                { type: 'condor', x: 220, y: 6300, scale: 1.4 },
+                { type: 'spider', x: 130, y: 6500, scale: 0.85 },
                 { type: 'whale', x: 280, y: 6600, scale: 1.2 }
             ];
         } else if (s === 2) {
