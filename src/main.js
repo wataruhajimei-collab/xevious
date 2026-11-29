@@ -625,6 +625,8 @@ class GameController {
         this.map.generateMap(this.difficultyLevel); // ステージ番号を渡す
         this.bossSpawned = false;
         this.zorvals = []; // 次のステージでメルメル入れ替え
+        this.groundBloodSplats = []; // Clear previous stage's boss blood stains completely!
+        this.bossFragments = []; // Clear lingering boss fragments
         this.audio.play1UP();
         this.scoreTexts.push(new ScoreText(
             this.virtualWidth / 2,
@@ -2073,11 +2075,12 @@ class GameController {
 
             this.bossFragments.forEach(frag => {
                 // Check if fragment should touch down onto the terrain:
-                // When boss body impacts ground, or when fragment's scale reaches terrain level (~0.5)
+                // Smooth landing trigger: when boss crashes down or fragment reaches ground altitude (scale ~0.5)
                 if (!frag.landed) {
-                    if (isBossLanded || frag.scale <= 0.52 || (frag.life && frag.life <= 80)) {
+                    if (isBossLanded || frag.scale <= 0.50 || (frag.life && frag.life <= 80)) {
                         frag.landed = true;
-                        frag.scale = 0.5;
+                        // Smoothly ease scale towards 0.5 without sudden snap
+                        frag.targetScale = 0.5;
                         frag.vx = 0;
                         frag.vy = 0;
                         frag.gravity = 0;
@@ -2085,9 +2088,9 @@ class GameController {
                         frag.vRotX = 0;
                         frag.vRotY = 0;
 
-                        // Bio fragment landing splashes huge blood onto terrain!
+                        // Bio fragment landing splashes blood onto terrain!
                         if (frag.type === 'giant_eyeball') {
-                            this.spawnGroundBlood(frag.x, frag.y, 80, 4);
+                            this.spawnGroundBlood(frag.x, frag.y, 65, 3);
                         } else if (frag.type === 'viscera_organ' || frag.type === 'severed_brain_lobe' || frag.type === 'meat_chunk') {
                             this.spawnGroundBlood(frag.x, frag.y, 35, 1);
                         }
@@ -2105,24 +2108,28 @@ class GameController {
                 }
 
                 if (frag.landed) {
-                    // GROUND PHASE: Rests on terrain and scrolls down with the map & boss wreckage!
-                    // Giant eyeball: Stays on ground right next to the fallen boss wreckage, trembling organically!
+                    // GROUND PHASE: Rests on terrain and scrolls down continuously with the map & boss wreckage!
+                    // Giant eyeball: stays attached to boss socket, softly resting and trembling
+                    if (frag.targetScale && frag.scale > frag.targetScale) {
+                        frag.scale += (frag.targetScale - frag.scale) * 0.1; // smooth ease-in to grounded scale
+                    }
+                    frag.y += this.scrollSpeed;
+
                     if (frag.type === 'giant_eyeball') {
-                        frag.y += this.scrollSpeed;
-                        // Gruesome organic shuddering / trembling ("ブルブルと揺れたまま地上に横たわる")
-                        frag.shiverX = (Math.sin(this.time * 0.8) * 1.6 + Math.cos(this.time * 1.5) * 0.8);
-                        frag.shiverY = (Math.cos(this.time * 0.9) * 1.2 + Math.sin(this.time * 1.7) * 0.6);
+                        // Soft organic shivering while lying on the ground ("ブルブルと揺れたまま地上に横たわる")
+                        frag.shiverX = Math.sin(this.time * 0.5) * 1.2 + Math.cos(this.time * 1.2) * 0.6;
+                        frag.shiverY = Math.cos(this.time * 0.6) * 0.9 + Math.sin(this.time * 1.4) * 0.4;
 
                         if (frag.nerveSegments) {
-                            // Anchor nerve root firmly to the boss wreckage center socket
+                            // Anchor nerve root to the boss wreckage center socket
                             frag.nerveSegments[frag.nerveSegments.length - 1].x = bossX;
                             frag.nerveSegments[frag.nerveSegments.length - 1].y = bossY;
                             for (let s = 0; s < frag.nerveSegments.length; s++) {
                                 frag.nerveSegments[s].y += this.scrollSpeed;
-                                // Trembling nerves
+                                // Subtle tremor through nerves
                                 if (s > 0 && s < frag.nerveSegments.length - 1) {
-                                    frag.nerveSegments[s].x += Math.sin(this.time * 0.4 + s * 1.1) * 0.5;
-                                    frag.nerveSegments[s].y += Math.cos(this.time * 0.35 + s) * 0.3;
+                                    frag.nerveSegments[s].x += Math.sin(this.time * 0.2 + s) * 0.35;
+                                    frag.nerveSegments[s].y += Math.cos(this.time * 0.25 + s) * 0.25;
                                 }
                             }
                         }
@@ -2132,7 +2139,6 @@ class GameController {
                             });
                         }
                     } else {
-                        frag.y += this.scrollSpeed;
                         if (frag.nerveSegments) {
                             frag.nerveSegments.forEach(seg => {
                                 seg.y += this.scrollSpeed;
@@ -2147,28 +2153,32 @@ class GameController {
                 } else {
                     // AIR PHASE: Flies outward and falls toward ground
                     if (frag.type === 'giant_eyeball') {
-                        // Eye leaps upward, then is dragged downward alongside the falling boss body!
+                        // Eye arcs upward, then falls alongside the descending boss body smoothly
                         frag.x += frag.vx;
                         frag.y += frag.vy;
                         if (frag.gravity) frag.vy += frag.gravity;
 
-                        // Tether constraint: dragged with the crashing boss body so it never outruns the boss!
+                        // Tether constraint: dragged with the crashing boss body so it falls in sync
                         const targetTetherX = bossX + (frag.tetherOffset ? frag.tetherOffset.x : 0);
                         const targetTetherY = bossY + (frag.tetherOffset ? frag.tetherOffset.y : 45);
-                        // Elastic pull keeping the eyeball near the falling boss
-                        frag.vx += (targetTetherX - frag.x) * 0.015;
-                        frag.vy += (targetTetherY - frag.y) * 0.015;
+                        frag.vx += (targetTetherX - frag.x) * 0.02;
+                        frag.vy += (targetTetherY - frag.y) * 0.02;
 
-                        // Shiver during crash
-                        frag.shiverX = Math.sin(this.time * 0.6) * 1.0;
-                        frag.shiverY = Math.cos(this.time * 0.7) * 1.0;
+                        // Damping so movement is smooth and non-erratic
+                        frag.vx *= 0.96;
+                        frag.vy *= 0.96;
 
-                        frag.rot += frag.vRot;
+                        // Gradual continuous scale reduction synced to boss scale as it plummets
                         if (this.boss) {
-                            frag.scale = this.boss.scale; // Matches boss scale as it descends toward ground!
+                            frag.scale += (this.boss.scale - frag.scale) * 0.08;
                         } else {
                             frag.scale = Math.max(0.5, frag.scale - 0.001);
                         }
+
+                        // Gentle tremor in flight
+                        frag.shiverX = Math.sin(this.time * 0.3) * 0.8;
+                        frag.shiverY = Math.cos(this.time * 0.4) * 0.8;
+                        frag.rot += frag.vRot;
 
                         // Update trailing nerve cords connected directly between eyeball (frag.x, frag.y) and boss socket (bossX, bossY)
                         if (frag.nerveSegments) {
@@ -2183,7 +2193,7 @@ class GameController {
                                 const prev = frag.nerveSegments[s - 1];
                                 const next = frag.nerveSegments[s + 1];
                                 const idealX = (prev.x + next.x) * 0.5;
-                                const idealY = (prev.y + next.y) * 0.5 + 1.2; // slight downward sag
+                                const idealY = (prev.y + next.y) * 0.5 + 1.2;
                                 frag.nerveSegments[s].x += (idealX - frag.nerveSegments[s].x) * 0.45;
                                 frag.nerveSegments[s].y += (idealY - frag.nerveSegments[s].y) * 0.45;
                             }
@@ -2245,7 +2255,6 @@ class GameController {
             });
 
             // Scroll out: naturally removed once scrolled past the bottom edge of the screen!
-            // (Eyeball scrolls with boss wreckage until off-screen, or is kept along with wreckage)
             this.bossFragments = this.bossFragments.filter(f => f.y - (f.size || 30) < this.virtualHeight + 120);
         }
 
@@ -2929,23 +2938,30 @@ class GameController {
         // 1. Draw Terrain Map
         this.map.draw(this.ctx, this.scrollY);
 
-        // 1.5 Draw Ground Blood Splats (Stage 10 Defeat blood pools staining the earth!)
+        // 1.5 Draw Ground Blood Splats (Stage 10 Defeat organic blood pools staining the earth)
         if (this.groundBloodSplats && this.groundBloodSplats.length > 0) {
             this.ctx.save();
             this.groundBloodSplats.forEach(b => {
                 const screenY = b.worldY - this.scrollY;
-                if (screenY > -b.r - 20 && screenY < this.virtualHeight + b.r + 20) {
+                if (screenY > -b.r - 30 && screenY < this.virtualHeight + b.r + 30) {
                     this.ctx.fillStyle = b.color;
                     this.ctx.beginPath();
-                    // Draw organic irregular visceral blood puddle
+                    // Draw smooth organic rounded viscous blood puddle with bezier curves (no harsh sharp angular triangles)
                     const pts = 8;
+                    const coords = [];
                     for (let i = 0; i < pts; i++) {
                         const ang = (i * Math.PI * 2) / pts;
-                        const dist = b.r * (0.8 + 0.35 * Math.sin(b.seed + i * 2.2));
-                        const px = b.x + Math.cos(ang) * dist;
-                        const py = screenY + Math.sin(ang) * dist * 0.72; // slight isometric foreshortening
-                        if (i === 0) this.ctx.moveTo(px, py);
-                        else this.ctx.lineTo(px, py);
+                        const dist = b.r * (0.85 + 0.22 * Math.sin(b.seed + i * 2.3));
+                        coords.push({
+                            x: b.x + Math.cos(ang) * dist,
+                            y: screenY + Math.sin(ang) * dist * 0.75
+                        });
+                    }
+                    this.ctx.moveTo((coords[0].x + coords[pts - 1].x) / 2, (coords[0].y + coords[pts - 1].y) / 2);
+                    for (let i = 0; i < pts; i++) {
+                        const curr = coords[i];
+                        const next = coords[(i + 1) % pts];
+                        this.ctx.quadraticCurveTo(curr.x, curr.y, (curr.x + next.x) / 2, (curr.y + next.y) / 2);
                     }
                     this.ctx.closePath();
                     this.ctx.fill();
@@ -2953,7 +2969,7 @@ class GameController {
                     // Darker clotted coagulated center core
                     this.ctx.fillStyle = b.coreColor;
                     this.ctx.beginPath();
-                    this.ctx.ellipse(b.x, screenY, b.r * 0.45, b.r * 0.35, b.seed, 0, Math.PI * 2);
+                    this.ctx.ellipse(b.x, screenY, b.r * 0.42, b.r * 0.32, b.seed, 0, Math.PI * 2);
                     this.ctx.fill();
                 }
             });
