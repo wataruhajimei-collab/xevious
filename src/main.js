@@ -560,7 +560,7 @@ class GameController {
             devOverlay.classList.remove('active');
         }
 
-        // Clean entity arrays
+        // Clean entity arrays and unconditionally clear previous boss states
         this.lasers = [];
         this.bombs = [];
         this.airEnemies = [];
@@ -572,6 +572,13 @@ class GameController {
         this.valchuras = [];
         this.zorvals = [];
         this.bossFragments = [];
+        this.boss = null;
+        this.bossActive = false;
+        this.bossSpawned = false;
+
+        // Base stage scroll speed
+        const normalSpeed = Math.min(2.5, 1.0 + (stageNum - 1) * 0.15);
+        this.scrollSpeed = normalSpeed;
 
         // Respawn player
         this.player.isDead = false;
@@ -597,10 +604,6 @@ class GameController {
         } else {
             // Start of stage (bottom of map)
             this.scrollY = this.map.mapLength - this.virtualHeight;
-            this.bossActive = false;
-            this.bossSpawned = false;
-            this.boss = null;
-            this.scrollSpeed = Math.min(2.5, 1.0 + (stageNum - 1) * 0.15);
             this.audio.stopBGM();
             this.audio.startBGM('gameplay');
             this.scoreTexts.push(new ScoreText(
@@ -1680,9 +1683,10 @@ class GameController {
             }
         }
 
+        const isBio = (stageTheme === 10);
         this.boss = {
             x: this.virtualWidth / 2,
-            y: -150,
+            y: -50, // closer to view so it glides smoothly onto screen without silent pause
             targetY: 160,
             size: 220,
             coreHealth: 1,
@@ -1690,6 +1694,7 @@ class GameController {
             entered: false,
             hitFlash: 0,
             destroyed: false,
+            isBioBoss: isBio,
             hatches: bossHatches
         };
         this.boss.entered = false;
@@ -1804,10 +1809,11 @@ class GameController {
 
         // Update Boss details
         if (this.bossActive && this.boss && !this.boss.destroyed) {
-            // Boss slow entry
+            // Boss majestic glide entry (fast enough to appear immediately, graceful into position)
             if (!this.boss.entered) {
                 if (this.boss.y < this.boss.targetY) {
-                    this.boss.y = Math.min(this.boss.targetY, this.boss.y + 0.6);
+                    const entrySpeed = (this.boss.y < 40) ? 2.5 : 1.4;
+                    this.boss.y = Math.min(this.boss.targetY, this.boss.y + entrySpeed);
                 } else {
                     this.boss.y = this.boss.targetY;
                     this.boss.entered = true;
@@ -2057,6 +2063,7 @@ class GameController {
 
                 if (this.boss.y - this.boss.size * 0.4 > this.virtualHeight + 80) {
                     this.boss = null;
+                    this.scrollSpeed = Math.min(2.5, 1.0 + (this.difficultyLevel - 1) * 0.15);
                 }
             }
         }
