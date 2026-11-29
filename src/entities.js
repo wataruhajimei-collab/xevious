@@ -804,12 +804,14 @@ class Explosion {
 
 // Metallic Sparks / Particle Debris
 class Particle {
-    constructor(x, y, color) {
+    constructor(x, y, color, size = 4, shape = 'rect') {
         this.x = x;
         this.y = y;
         this.vx = (Math.random() * 2.5 - 1.25) * 2;
         this.vy = (Math.random() * 2.5 - 1.25) * 2;
         this.color = color || '#ffffff';
+        this.size = size;
+        this.shape = shape; // 'rect', 'circle', 'splat'
         
         this.life = 0;
         this.maxLife = 20 + Math.random() * 20;

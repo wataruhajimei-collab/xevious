@@ -2103,16 +2103,44 @@ class GameController {
 
                 if (frag.landed) {
                     // GROUND PHASE: Rests on terrain and scrolls down with the map & boss wreckage!
-                    frag.y += this.scrollSpeed;
-                    if (frag.nerveSegments) {
-                        frag.nerveSegments.forEach(seg => {
-                            seg.y += this.scrollSpeed;
-                        });
-                    }
-                    if (frag.nerveBranch) {
-                        frag.nerveBranch.forEach(bSeg => {
-                            bSeg.y += this.scrollSpeed;
-                        });
+                    // Giant eyeball: stays resting on screen (caps near bottom of visible battlefield so it never vanishes below screen!)
+                    if (frag.type === 'giant_eyeball') {
+                        const targetGroundY = this.virtualHeight * 0.78;
+                        if (frag.y < targetGroundY) {
+                            frag.y += this.scrollSpeed;
+                            if (frag.nerveSegments) {
+                                frag.nerveSegments.forEach(seg => {
+                                    seg.y += this.scrollSpeed;
+                                });
+                            }
+                            if (frag.nerveBranch) {
+                                frag.nerveBranch.forEach(bSeg => {
+                                    bSeg.y += this.scrollSpeed;
+                                });
+                            }
+                        } else {
+                            // Laying on the ground, twitching and throbbing creepily
+                            frag.y = targetGroundY;
+                            // Slow gruesome organic twitching of nerves
+                            if (frag.nerveSegments) {
+                                for (let s = 1; s < frag.nerveSegments.length; s++) {
+                                    frag.nerveSegments[s].x += Math.sin(this.time * 0.1 + s * 1.2) * 0.35;
+                                    frag.nerveSegments[s].y += Math.cos(this.time * 0.08 + s) * 0.2;
+                                }
+                            }
+                        }
+                    } else {
+                        frag.y += this.scrollSpeed;
+                        if (frag.nerveSegments) {
+                            frag.nerveSegments.forEach(seg => {
+                                seg.y += this.scrollSpeed;
+                            });
+                        }
+                        if (frag.nerveBranch) {
+                            frag.nerveBranch.forEach(bSeg => {
+                                bSeg.y += this.scrollSpeed;
+                            });
+                        }
                     }
                 } else {
                     // AIR PHASE: Flies outward and falls toward ground
@@ -2193,7 +2221,8 @@ class GameController {
             });
 
             // Scroll out: naturally removed once scrolled past the bottom edge of the screen!
-            this.bossFragments = this.bossFragments.filter(f => f.y - (f.size || 30) < this.virtualHeight + 80);
+            // (Giant eyeball is NEVER removed so it stays lying on the ground creepily)
+            this.bossFragments = this.bossFragments.filter(f => f.type === 'giant_eyeball' || f.y - (f.size || 30) < this.virtualHeight + 80);
         }
 
         // Update Explosions
@@ -2537,16 +2566,28 @@ class GameController {
                 });
             }
 
-            // 6. Colossal geyser of blood particles drifting in slow-motion
-            const bloodColors = ['#ff1744', '#b71c1c', '#ff5252', '#880e4f', '#d50000', '#f48fb1', '#800020'];
-            for (let p = 0; p < 160; p++) {
-                const pt = new Particle(this.boss.x, this.boss.y, bloodColors[Math.floor(Math.random() * bloodColors.length)]);
+            // 6. Colossal full-screen geyser of blood blast covering the entire screen ("画面全てを覆うくらいに飛び散らせて")
+            const bloodColors = ['#ff1744', '#b71c1c', '#ff5252', '#880e4f', '#d50000', '#f48fb1', '#800020', '#4a0011'];
+            // 380 high-velocity blood droplets bursting radially to every corner of the screen
+            for (let p = 0; p < 380; p++) {
+                const color = bloodColors[Math.floor(Math.random() * bloodColors.length)];
+                const size = 5 + Math.random() * 12;
+                const shape = Math.random() < 0.4 ? 'splat' : 'circle';
+                const pt = new Particle(this.boss.x, this.boss.y, color, size, shape);
                 const ang = Math.random() * Math.PI * 2;
-                const spd = (Math.random() * 11 + 2.5) * 0.50; // 2x faster
+                // Speeds reaching up to 16px/frame, easily covering the 450x600 screen in 30-40 frames
+                const spd = Math.random() * 14 + 2.0;
                 pt.vx = Math.cos(ang) * spd;
-                pt.vy = Math.sin(ang) * spd + 0.90;
-                pt.maxLife = 50 + Math.random() * 45; // persists much longer
+                pt.vy = Math.sin(ang) * spd * 1.1 + 0.35; // expansive vertical and horizontal coverage
+                pt.maxLife = 55 + Math.random() * 45;
                 this.particles.push(pt);
+            }
+
+            // Scatter massive blood stains across the entire battlefield grid
+            for (let s = 0; s < 16; s++) {
+                const sx = Math.random() * this.virtualWidth;
+                const sy = Math.random() * this.virtualHeight;
+                this.spawnGroundBlood(sx, sy, 40 + Math.random() * 55, 2);
             }
         } else {
             // ── STAGES 1-9 MECHANICAL BOSSES: 5X SLOWER AIR BREAKUP & ARMOR BLOCKS ──
@@ -3154,21 +3195,31 @@ class GameController {
                         this.ctx.stroke();
                     }
 
-                    // Iris (Crimson bio-ring)
+                    // Iris (Crimson bio-ring, tracks player even while severed and twitching on the ground!)
+                    let eyeLookX = 0;
+                    let eyeLookY = 0;
+                    if (this.player) {
+                        const wAng = Math.atan2(this.player.y - frag.y, this.player.x - frag.x);
+                        const lAng = wAng - frag.rot;
+                        const maxLook = rad * 0.28;
+                        eyeLookX = Math.cos(lAng) * maxLook;
+                        eyeLookY = Math.sin(lAng) * maxLook;
+                    }
+
                     const irisRad = rad * 0.58;
-                    const irisGrad = this.ctx.createRadialGradient(0, 0, 2, 0, 0, irisRad);
+                    const irisGrad = this.ctx.createRadialGradient(eyeLookX, eyeLookY, 2, eyeLookX, eyeLookY, irisRad);
                     irisGrad.addColorStop(0.0, '#ff1744');
                     irisGrad.addColorStop(0.55, '#b71c1c');
                     irisGrad.addColorStop(1.0, '#40020a');
                     this.ctx.fillStyle = irisGrad;
                     this.ctx.beginPath();
-                    this.ctx.arc(0, 0, irisRad, 0, Math.PI * 2);
+                    this.ctx.arc(eyeLookX, eyeLookY, irisRad, 0, Math.PI * 2);
                     this.ctx.fill();
 
-                    // Dilated pupil (Deep black abyss)
+                    // Dilated pupil (Deep black abyss tracking player)
                     this.ctx.fillStyle = '#080002';
                     this.ctx.beginPath();
-                    this.ctx.arc(0, 0, irisRad * 0.48, 0, Math.PI * 2);
+                    this.ctx.arc(eyeLookX, eyeLookY, irisRad * 0.48, 0, Math.PI * 2);
                     this.ctx.fill();
 
                     // Glossy corneal reflection highlight
@@ -3178,7 +3229,7 @@ class GameController {
                     this.ctx.fill();
                     this.ctx.fillStyle = 'rgba(255, 255, 255, 0.6)';
                     this.ctx.beginPath();
-                    this.ctx.arc(rad * 0.15, rad * 0.18, rad * 0.08, 0, Math.PI * 2);
+                    this.ctx.arc(eyeLookX - 3, eyeLookY - 3, rad * 0.08, 0, Math.PI * 2);
                     this.ctx.fill();
 
                 } else if (frag.type === 'mini_eyeball') {
@@ -3455,10 +3506,23 @@ class GameController {
             this.ctx.save();
             this.ctx.globalAlpha = p.getAlpha();
             this.ctx.fillStyle = p.color;
-            // Draw diamond particle
-            this.ctx.beginPath();
-            this.ctx.rect(p.x - 2, p.y - 2, 4, 4);
-            this.ctx.fill();
+            if (p.shape === 'circle') {
+                this.ctx.beginPath();
+                this.ctx.arc(p.x, p.y, (p.size || 4) * 0.5, 0, Math.PI * 2);
+                this.ctx.fill();
+            } else if (p.shape === 'splat') {
+                this.ctx.beginPath();
+                const s = p.size || 8;
+                this.ctx.ellipse(p.x, p.y, s, s * 0.6, p.life * 0.1, 0, Math.PI * 2);
+                this.ctx.fill();
+            } else {
+                // Default rectangle/diamond particle
+                const s = p.size || 4;
+                const half = s * 0.5;
+                this.ctx.beginPath();
+                this.ctx.rect(p.x - half, p.y - half, s, s);
+                this.ctx.fill();
+            }
             this.ctx.restore();
         });
 

@@ -765,18 +765,21 @@ class RetroGraphics {
         };
 
         // ── OVERFLOWING INTERNAL CORE ENERGY & FIRE BURSTING FROM CRACKS ──
-        if (cleaveProgress > 0.05) {
+        // Fade out in mid-crash (vanishes completely before crash is halfway through)
+        if (cleaveProgress > 0.05 && cleaveProgress < 0.45) {
             ctx.save();
             ctx.globalCompositeOperation = 'lighter';
+            // Fade factor that vanishes smoothly as crash proceeds
+            const fadeFactor = 1.0 - (cleaveProgress - 0.05) / 0.40;
             const fireP = Math.min(1.0, cleaveProgress * 1.5);
             const coreFireRad = w * (0.20 + fireP * 0.32);
 
             // 1. Surging violent plasma blast welling up from within the hull
             const fireGrad = ctx.createRadialGradient(0, 0, 4, 0, 0, coreFireRad);
-            fireGrad.addColorStop(0.0, 'rgba(255, 255, 240, 0.95)');
-            fireGrad.addColorStop(0.2, 'rgba(255, 210, 40, 0.85)');
-            fireGrad.addColorStop(0.55, 'rgba(255, 80, 10, 0.70)');
-            fireGrad.addColorStop(0.85, 'rgba(220, 20, 0, 0.40)');
+            fireGrad.addColorStop(0.0, `rgba(255, 255, 240, ${0.95 * fadeFactor})`);
+            fireGrad.addColorStop(0.2, `rgba(255, 210, 40, ${0.85 * fadeFactor})`);
+            fireGrad.addColorStop(0.55, `rgba(255, 80, 10, ${0.70 * fadeFactor})`);
+            fireGrad.addColorStop(0.85, `rgba(220, 20, 0, ${0.40 * fadeFactor})`);
             fireGrad.addColorStop(1.0, 'rgba(160, 0, 0, 0)');
             ctx.fillStyle = fireGrad;
             ctx.beginPath();
@@ -788,8 +791,7 @@ class RetroGraphics {
             for (let f = 0; f < flareCount; f++) {
                 const flareAng = (f * Math.PI * 2) / flareCount + time * 1.8;
                 const flareLen = coreFireRad * (1.1 + 0.35 * Math.sin(time * 6 + f * 1.7));
-                const flareW = 12 * (1.0 - fireP * 0.3);
-                ctx.fillStyle = (f % 2 === 0) ? 'rgba(255, 200, 50, 0.65)' : 'rgba(255, 70, 10, 0.55)';
+                ctx.fillStyle = (f % 2 === 0) ? `rgba(255, 200, 50, ${0.65 * fadeFactor})` : `rgba(255, 70, 10, ${0.55 * fadeFactor})`;
                 ctx.beginPath();
                 ctx.moveTo(Math.cos(flareAng - 0.15) * (coreFireRad * 0.3), Math.sin(flareAng - 0.15) * (coreFireRad * 0.3));
                 ctx.quadraticCurveTo(
