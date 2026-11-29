@@ -1858,22 +1858,22 @@ class GameController {
         else if (this.boss && this.boss.crashing) {
             if (!this.boss.landed) {
                 this.boss.crashTimer--;
-                const totalCrash = this.boss.totalCrashTime || 260;
+                const totalCrash = this.boss.totalCrashTime || 1200;
                 const progress = (totalCrash - this.boss.crashTimer) / totalCrash;
                 const isBio = (this.boss.isBioBoss === true);
                 
-                // Plummets downwards gently with air resistance so destruction remains visible much longer
+                // 5x Slower Descent: floating slowly in mid-air with gentle aerodynamics
                 this.boss.x += (this.boss.vx || 0);
-                this.boss.y += this.scrollSpeed * 0.5 + 0.95;
+                this.boss.y += this.scrollSpeed * 0.12 + 0.18; // ~5x slower descent rate!
                 
-                // Slow, heavy death rotation
-                this.boss.rotation = (this.boss.rotation || 0) + (this.boss.rotSpeed || 0.006);
+                // 5x Slower rotation
+                this.boss.rotation = (this.boss.rotation || 0) + (this.boss.rotSpeed || 0.0014);
                 
-                // Shrinks gradually toward 50% scale to simulate falling from high altitude down to ground
+                // Shrinks gradually toward 50% scale over 1200 frames (~20 seconds)
                 this.boss.scale = Math.max(0.5, 1.0 - (1.0 - 0.5) * progress);
 
-                // Continuous internal explosions & visceral eruptions
-                if (this.time % 3 === 0) {
+                // Continuous slow-motion explosions & visceral eruptions
+                if (this.time % 6 === 0) {
                     const range = 65 * this.boss.scale;
                     const ox = this.boss.x + (Math.random() * range * 2 - range);
                     const oy = this.boss.y + (Math.random() * range * 2 - range);
@@ -1882,72 +1882,74 @@ class GameController {
                     this.explosions.push(new Explosion(ox, oy, expSize * this.boss.scale, type));
                     
                     if (isBio) {
-                        // ── CONTINUOUS MASSIVE BLOOD & VISCERA FOUNTAIN BURSTING OUT ──
+                        // ── CONTINUOUS 5X SLOW-MO BLOOD & VISCERA FOUNTAIN ──
                         const bloodColors = ['#ff1744', '#b71c1c', '#ff5252', '#880e4f', '#d50000', '#f48fb1', '#800020'];
-                        for (let p = 0; p < 12; p++) {
+                        for (let p = 0; p < 8; p++) {
                             const bColor = bloodColors[Math.floor(Math.random() * bloodColors.length)];
                             const pt = new Particle(ox, oy, bColor);
                             const bAng = Math.random() * Math.PI * 2;
-                            const bSpd = Math.random() * 6.0 + 2.0;
+                            const bSpd = (Math.random() * 6.0 + 2.0) * 0.22; // 5x slower
                             pt.vx = Math.cos(bAng) * bSpd;
-                            pt.vy = Math.sin(bAng) * bSpd + 1.8; // torrential forward blood geyser
+                            pt.vy = Math.sin(bAng) * bSpd + 0.35;
+                            pt.maxLife = 70 + Math.random() * 60;
                             this.particles.push(pt);
                         }
-                        // Continuously spawn flying meat shreds and torn visceral organs
-                        if (this.time % 6 === 0) {
+                        // Continuously spawn flying meat shreds and torn visceral organs (5x slower)
+                        if (this.time % 15 === 0) {
                             const oAng = Math.random() * Math.PI * 2;
                             this.bossFragments.push({
                                 type: (Math.random() > 0.5 ? 'meat_chunk' : 'viscera_organ'),
                                 x: ox,
                                 y: oy,
-                                vx: Math.cos(oAng) * (Math.random() * 3.0 + 1.5),
-                                vy: Math.sin(oAng) * 2.0 + 1.8,
-                                gravity: 0.05,
+                                vx: Math.cos(oAng) * (Math.random() * 0.6 + 0.3),
+                                vy: Math.sin(oAng) * 0.4 + 0.36,
+                                gravity: 0.01,
                                 rot: Math.random() * Math.PI * 2,
-                                vRot: (Math.random() * 0.12 - 0.06),
+                                vRot: (Math.random() * 0.024 - 0.012),
                                 scale: this.boss.scale * 0.75,
-                                decayScale: 0.0015,
+                                decayScale: 0.0003,
                                 size: 18 + Math.random() * 16,
-                                life: 160,
+                                life: 800,
                                 color: (Math.random() > 0.5 ? '#ff1744' : '#800c2a')
                             });
                         }
                     } else {
-                        // Heavy dense smoke & fiery spark trails
-                        for (let p = 0; p < 4; p++) {
+                        // Heavy dense smoke & fiery spark trails (5x slower)
+                        for (let p = 0; p < 3; p++) {
                             const pt = new Particle(ox, oy, Math.random() > 0.4 ? '#ff5500' : '#444444');
-                            pt.vx = (Math.random() * 4 - 2);
-                            pt.vy = (Math.random() * 4 - 2) - 1.0;
+                            pt.vx = (Math.random() * 0.8 - 0.4);
+                            pt.vy = (Math.random() * 0.8 - 0.4) - 0.2;
+                            pt.maxLife = 70 + Math.random() * 60;
                             this.particles.push(pt);
                         }
                     }
                     
-                    if (this.time % 12 === 0) {
+                    if (this.time % 20 === 0) {
                         this.audio.playAirExplosion();
                     }
                 }
 
-                // Occasionally a detached hull plate/chunk or torn organ chips off and falls
-                if (this.time % 14 === 0 && Math.random() < 0.8) {
+                // Occasionally a detached hull plate/chunk chips off and falls in 5x slow motion
+                if (this.time % 28 === 0 && Math.random() < 0.8) {
                     const chipAngle = Math.random() * Math.PI * 2;
                     const chipDist = 45 * this.boss.scale;
                     this.bossFragments.push({
                         type: isBio ? 'brain_clump' : 'armor_block',
                         x: this.boss.x + Math.cos(chipAngle) * chipDist,
                         y: this.boss.y + Math.sin(chipAngle) * chipDist,
-                        vx: Math.cos(chipAngle) * 1.8,
-                        vy: 1.4 + Math.random() * 1.2,
-                        gravity: 0.05,
+                        vx: Math.cos(chipAngle) * 0.36,
+                        vy: 0.28 + Math.random() * 0.24,
+                        gravity: 0.01,
                         rot: Math.random() * Math.PI * 2,
-                        vRot: (Math.random() * 0.10 - 0.05),
+                        vRot: (Math.random() * 0.02 - 0.01),
                         rotX: isBio ? 0 : Math.random() * Math.PI,
-                        vRotX: isBio ? 0 : (Math.random() * 0.10 - 0.05),
+                        vRotX: isBio ? 0 : (Math.random() * 0.02 - 0.01),
                         rotY: isBio ? 0 : Math.random() * Math.PI,
-                        vRotY: isBio ? 0 : (Math.random() * 0.10 - 0.05),
+                        vRotY: isBio ? 0 : (Math.random() * 0.02 - 0.01),
                         scale: this.boss.scale * 0.6,
-                        decayScale: 0.0012,
+                        decayScale: 0.00025,
                         size: 20 + Math.random() * 14,
-                        life: 140,
+                        life: 900,
                         landed: false
                     });
                 }
@@ -1956,14 +1958,14 @@ class GameController {
                 this.bossFragments.forEach(frag => {
                     frag.x += frag.vx;
                     if (frag.gravity) frag.vy += frag.gravity;
-                    frag.y += frag.vy + this.scrollSpeed * 0.2;
+                    frag.y += frag.vy + this.scrollSpeed * 0.05;
                     frag.rot += frag.vRot;
                     if (frag.vRotX) frag.rotX = (frag.rotX || 0) + frag.vRotX;
                     if (frag.vRotY) frag.rotY = (frag.rotY || 0) + frag.vRotY;
-                    frag.scale = Math.max(0.18, frag.scale - (frag.decayScale || 0.001));
+                    frag.scale = Math.max(0.18, frag.scale - (frag.decayScale || 0.0002));
                     frag.life--;
 
-                    // Update trailing nerve cord kinematics for giant eyeball
+                    // Update trailing nerve cord kinematics for giant eyeball (5x slower drag)
                     if (frag.type === 'giant_eyeball' && frag.nerveSegments) {
                         let prevX = frag.x;
                         let prevY = frag.y;
@@ -1974,32 +1976,40 @@ class GameController {
                             const dist = Math.sqrt(dx * dx + dy * dy);
                             const targetDist = 14;
                             if (dist > targetDist) {
-                                seg.x += (dx / dist) * (dist - targetDist);
-                                seg.y += (dy / dist) * (dist - targetDist);
+                                seg.x += (dx / dist) * (dist - targetDist) * 0.5; // smoother slower stretch
+                                seg.y += (dy / dist) * (dist - targetDist) * 0.5;
                             }
                             // gentle trailing drag
-                            seg.y -= 0.6;
+                            seg.y -= 0.12;
                             prevX = seg.x;
                             prevY = seg.y;
                         }
                     }
 
                     // Continuous blood / spark trails
-                    if (this.time % 2 === 0) {
+                    if (this.time % 5 === 0) {
                         if (frag.type === 'giant_eyeball') {
-                            // Slippery blood drips leaking from severed nerve cords
                             const bloodPt = new Particle(frag.x, frag.y, Math.random() > 0.4 ? '#b71c1c' : '#ff1744');
-                            bloodPt.vx = (Math.random() * 1.6 - 0.8);
-                            bloodPt.vy = -1.0;
+                            bloodPt.vx = (Math.random() * 0.4 - 0.2);
+                            bloodPt.vy = -0.2;
+                            bloodPt.maxLife = 50;
                             this.particles.push(bloodPt);
-                        } else if (frag.type === 'viscera_organ' || frag.type === 'brain_clump') {
-                            this.particles.push(new Particle(frag.x, frag.y, Math.random() > 0.5 ? '#b71c1c' : '#ff4081'));
+                        } else if (frag.type === 'viscera_organ' || frag.type === 'brain_clump' || frag.type === 'severed_brain_lobe') {
+                            const pt = new Particle(frag.x, frag.y, Math.random() > 0.5 ? '#b71c1c' : '#ff4081');
+                            pt.vx = (Math.random() * 0.4 - 0.2);
+                            pt.vy = (Math.random() * 0.4 - 0.2);
+                            pt.maxLife = 50;
+                            this.particles.push(pt);
                         } else {
-                            this.particles.push(new Particle(frag.x, frag.y, Math.random() > 0.4 ? '#ff6600' : '#444444'));
+                            const pt = new Particle(frag.x, frag.y, Math.random() > 0.4 ? '#ff6600' : '#444444');
+                            pt.vx = (Math.random() * 0.4 - 0.2);
+                            pt.vy = (Math.random() * 0.4 - 0.2);
+                            pt.maxLife = 40;
+                            this.particles.push(pt);
                         }
                     }
                 });
-                this.bossFragments = this.bossFragments.filter(f => f.life > 0 && f.y < this.virtualHeight + 120);
+                this.bossFragments = this.bossFragments.filter(f => f.life > 0 && f.y < this.virtualHeight + 150);
 
                 // FINAL GROUND IMPACT: Body crashes onto the terrain with a colossal explosion
                 if (this.boss.crashTimer <= 0) {
@@ -2229,12 +2239,12 @@ class GameController {
     destroyBoss() {
         this.boss.destroyed = true;
         this.boss.crashing = true;
-        this.boss.totalCrashTime = 260; // ~4.3 seconds long-lasting dramatic destruction
-        this.boss.crashTimer = 260;
+        this.boss.totalCrashTime = 1200; // ~20 seconds: 5x slower cinematic slow-motion destruction
+        this.boss.crashTimer = 1200;
         this.boss.scale = 1.0;
         this.boss.rotation = 0;
-        this.boss.rotSpeed = 0.006; // majestic slow death spin
-        this.boss.vx = (Math.random() * 0.6 - 0.3); // slight drift
+        this.boss.rotSpeed = 0.0014; // 5x slower majestic death spin
+        this.boss.vx = (Math.random() * 0.14 - 0.07); // 5x slower drift
         this.boss.crackLines = []; // internal structural fractures across the hull
 
         const stageTheme = ((this.difficultyLevel - 1) % 10) + 1;
@@ -2261,21 +2271,21 @@ class GameController {
         this.explosions.push(new Explosion(this.boss.x, this.boss.y, 80, 'air'));
 
         if (isBioBoss) {
-            // ── STAGE 10 DREADFUL VISCERAL MASSACRE: FULL GRADIUS STAGE 3 BIO-ERUPTION! ──
-            // 1. Primary Giant Eyeball pops out forward with slippery trailing optic nerve cords!
+            // ── STAGE 10 5X SLOW-MOTION VISCERAL POP-OUT: FULL GRADIUS BIO-ERUPTION! ──
+            // 1. Primary Giant Eyeball pops out forward (5x slower leisurely arc with trailing nerve cords!)
             this.bossFragments.push({
                 type: 'giant_eyeball',
                 x: this.boss.x,
                 y: this.boss.y,
-                vx: (Math.random() * 1.6 - 0.8),
-                vy: 2.0, // leaps forward down-screen toward player
-                gravity: 0.038,
+                vx: (Math.random() * 0.36 - 0.18), // 5x slower
+                vy: 0.44, // 5x slower forward leap
+                gravity: 0.008, // 5x slower gravity
                 rot: 0,
-                vRot: (Math.random() > 0.5 ? 0.035 : -0.035), // Z-axis rotation ONLY
-                scale: 1.1,
-                decayScale: 0.0005, // stays large and visible for a very long time
-                size: 48,
-                life: 270,
+                vRot: (Math.random() > 0.5 ? 0.007 : -0.007), // 5x slower Z-axis rotation
+                scale: 1.15,
+                decayScale: 0.0001, // persists for ~1200 frames!
+                size: 50,
+                life: 1200,
                 nerveSegments: [
                     { x: this.boss.x, y: this.boss.y },
                     { x: this.boss.x, y: this.boss.y },
@@ -2288,116 +2298,145 @@ class GameController {
                 ]
             });
 
-            // 2. Secondary Mini-Eyeballs bursting out laterally (from the bio-hatch sockets)
+            // 2. Secondary Mini-Eyeballs bursting out laterally (5x slower)
             for (let e = 0; e < 2; e++) {
                 const sideDir = (e === 0) ? -1 : 1;
                 this.bossFragments.push({
                     type: 'mini_eyeball',
                     x: this.boss.x + sideDir * 35,
                     y: this.boss.y + 10,
-                    vx: sideDir * (Math.random() * 2.2 + 1.8),
-                    vy: Math.random() * 2.0 + 0.8,
-                    gravity: 0.045,
+                    vx: sideDir * (Math.random() * 0.45 + 0.35),
+                    vy: Math.random() * 0.4 + 0.18,
+                    gravity: 0.009,
                     rot: Math.random() * Math.PI * 2,
-                    vRot: sideDir * 0.06,
+                    vRot: sideDir * 0.012,
                     scale: 1.0,
-                    decayScale: 0.0008,
-                    size: 22,
-                    life: 240
+                    decayScale: 0.00016,
+                    size: 24,
+                    life: 1150
                 });
             }
 
-            // 3. Severed Giant Cerebral Hemispheres (Left & Right Massive Brain Lobes blown apart)
+            // 3. Severed Giant Cerebral Hemispheres (Left & Right Massive Brain Lobes drifting apart 5x slower)
             this.bossFragments.push({
                 type: 'severed_brain_lobe',
                 side: 'left',
                 x: this.boss.x - 45,
                 y: this.boss.y - 15,
-                vx: -2.4,
-                vy: 1.4,
-                gravity: 0.04,
+                vx: -0.48, // 5x slower
+                vy: 0.30,
+                gravity: 0.008,
                 rot: 0,
-                vRot: -0.02,
+                vRot: -0.004,
                 scale: 1.0,
-                decayScale: 0.0008,
-                size: 65,
-                life: 260
+                decayScale: 0.00016,
+                size: 68,
+                life: 1200
             });
             this.bossFragments.push({
                 type: 'severed_brain_lobe',
                 side: 'right',
                 x: this.boss.x + 45,
                 y: this.boss.y - 15,
-                vx: 2.4,
-                vy: 1.4,
-                gravity: 0.04,
+                vx: 0.48, // 5x slower
+                vy: 0.30,
+                gravity: 0.008,
                 rot: 0,
-                vRot: 0.02,
+                vRot: 0.004,
                 scale: 1.0,
-                decayScale: 0.0008,
-                size: 65,
-                life: 260
+                decayScale: 0.00016,
+                size: 68,
+                life: 1200
             });
 
-            // 4. Writhing Intestine / Gut Tentacles spewing out
+            // 4. Writhing Intestine / Gut Tentacles spewing out (5x slower)
             for (let t = 0; t < 5; t++) {
                 const tAng = (t * Math.PI * 2) / 5 + (Math.random() * 0.4 - 0.2);
                 this.bossFragments.push({
                     type: 'intestine_gut',
                     x: this.boss.x,
                     y: this.boss.y,
-                    vx: Math.cos(tAng) * (Math.random() * 2.5 + 1.2),
-                    vy: Math.sin(tAng) * 2.0 + 1.6,
-                    gravity: 0.05,
+                    vx: Math.cos(tAng) * (Math.random() * 0.5 + 0.25),
+                    vy: Math.sin(tAng) * 0.4 + 0.32,
+                    gravity: 0.01,
                     rot: Math.random() * Math.PI * 2,
-                    vRot: (Math.random() * 0.08 - 0.04),
+                    vRot: (Math.random() * 0.016 - 0.008),
                     scale: 1.0,
-                    decayScale: 0.001,
-                    size: 38,
-                    life: 230
+                    decayScale: 0.0002,
+                    size: 40,
+                    life: 1100
                 });
             }
 
-            // 5. Huge swarm of 20+ flying internal viscera blobs, lungs, livers & pulsating tissue chunks
+            // 5. Huge swarm of 22 flying internal viscera blobs drifting leisurely (5x slower)
             for (let v = 0; v < 22; v++) {
                 const vAng = (v * Math.PI * 2) / 22 + (Math.random() * 0.2 - 0.1);
-                const vSpd = Math.random() * 3.4 + 1.2;
+                const vSpd = (Math.random() * 3.4 + 1.2) * 0.20; // 5x slower
                 const organTypes = ['viscera_organ', 'brain_clump', 'meat_chunk', 'bloody_tendon'];
                 this.bossFragments.push({
                     type: organTypes[v % organTypes.length],
                     x: this.boss.x + Math.cos(vAng) * 25,
                     y: this.boss.y + Math.sin(vAng) * 25,
                     vx: Math.cos(vAng) * vSpd,
-                    vy: Math.sin(vAng) * vSpd + 1.4, // heavily biased toward screen/player
-                    gravity: 0.055,
+                    vy: Math.sin(vAng) * vSpd + 0.30,
+                    gravity: 0.011,
                     rot: Math.random() * Math.PI * 2,
-                    vRot: (Math.random() * 0.10 - 0.05),
+                    vRot: (Math.random() * 0.02 - 0.01),
                     scale: 1.0,
-                    decayScale: 0.001,
+                    decayScale: 0.0002,
                     size: 24 + Math.random() * 20,
-                    life: 240,
+                    life: 1150,
                     color: (v % 3 === 0) ? '#ff1744' : ((v % 3 === 1) ? '#b52355' : '#6b0820')
                 });
             }
 
-            // 6. Colossal geyser of 150+ blood & fluid particles bursting across the entire sky
+            // 6. Colossal geyser of blood particles drifting in slow-motion
             const bloodColors = ['#ff1744', '#b71c1c', '#ff5252', '#880e4f', '#d50000', '#f48fb1', '#800020'];
             for (let p = 0; p < 160; p++) {
                 const pt = new Particle(this.boss.x, this.boss.y, bloodColors[Math.floor(Math.random() * bloodColors.length)]);
                 const ang = Math.random() * Math.PI * 2;
-                const spd = Math.random() * 11 + 2.5;
+                const spd = (Math.random() * 11 + 2.5) * 0.25; // 5x slower
                 pt.vx = Math.cos(ang) * spd;
-                pt.vy = Math.sin(ang) * spd + 2.0; // volcanic forward spray
+                pt.vy = Math.sin(ang) * spd + 0.45;
+                pt.maxLife = 90 + Math.random() * 90; // persists much longer
                 this.particles.push(pt);
             }
         } else {
-            // Core containment rupture sparks (Stages 1-9 Mechanical)
-            for (let p = 0; p < 35; p++) {
+            // ── STAGES 1-9 MECHANICAL BOSSES: 5X SLOWER AIR BREAKUP & ARMOR BLOCKS ──
+            // Spawn 8 to 12 major separating armor blocks that tumble in 5x slow-motion
+            const armorSectors = 8;
+            for (let a = 0; a < armorSectors; a++) {
+                const aAng = (a * Math.PI * 2) / armorSectors + (Math.random() * 0.2 - 0.1);
+                const spd = (Math.random() * 2.5 + 1.2) * 0.20; // 5x slower
+                this.bossFragments.push({
+                    type: 'armor_block',
+                    x: this.boss.x + Math.cos(aAng) * 35,
+                    y: this.boss.y + Math.sin(aAng) * 35,
+                    vx: Math.cos(aAng) * spd,
+                    vy: Math.sin(aAng) * spd + 0.25, // gentle forward drift
+                    gravity: 0.01,
+                    rot: Math.random() * Math.PI * 2,
+                    vRot: (Math.random() * 0.02 - 0.01),
+                    rotX: Math.random() * Math.PI,
+                    vRotX: (Math.random() * 0.02 - 0.01),
+                    rotY: Math.random() * Math.PI,
+                    vRotY: (Math.random() * 0.02 - 0.01),
+                    scale: 1.0,
+                    decayScale: 0.0002,
+                    size: 28 + Math.random() * 16,
+                    life: 1150,
+                    landed: false
+                });
+            }
+
+            // Core containment rupture sparks (5x slower drift, longer life)
+            for (let p = 0; p < 60; p++) {
                 const pt = new Particle(this.boss.x, this.boss.y, Math.random() > 0.5 ? '#ffffff' : (Math.random() > 0.5 ? '#ffaa00' : '#ff3b30'));
                 const ang = Math.random() * Math.PI * 2;
-                const spd = Math.random() * 7 + 2;
+                const spd = (Math.random() * 7 + 2) * 0.25;
                 pt.vx = Math.cos(ang) * spd;
                 pt.vy = Math.sin(ang) * spd;
+                pt.maxLife = 80 + Math.random() * 70;
                 this.particles.push(pt);
             }
         }
@@ -2414,9 +2453,9 @@ class GameController {
         this.addScore(2000);
         this.scoreTexts.push(new ScoreText(this.boss.x, this.boss.y, "2000", '#00ffd8'));
 
-        // Resume map scroll and disable bossActive so screen starts moving
+        // Resume gentle map scroll (0.35) during crash so screen drifts slowly and keeps boss on screen
         this.bossActive = false;
-        this.scrollSpeed = 1.2;
+        this.scrollSpeed = 0.35;
     }
 
     checkCollisions() {
