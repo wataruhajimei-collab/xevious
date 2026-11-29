@@ -2068,6 +2068,9 @@ class GameController {
         // ── UPDATE BOSS FRAGMENTS: AIR TRAVEL, GROUND LANDING & TERRAIN SCROLL-OUT ──
         if (this.bossFragments && this.bossFragments.length > 0) {
             const isBossLanded = Boolean(this.boss && this.boss.landed);
+            const bossX = this.boss ? this.boss.x : this.virtualWidth / 2;
+            const bossY = this.boss ? this.boss.y : this.virtualHeight * 0.7;
+
             this.bossFragments.forEach(frag => {
                 // Check if fragment should touch down onto the terrain:
                 // When boss body impacts ground, or when fragment's scale reaches terrain level (~0.5)
@@ -2084,7 +2087,7 @@ class GameController {
 
                         // Bio fragment landing splashes huge blood onto terrain!
                         if (frag.type === 'giant_eyeball') {
-                            this.spawnGroundBlood(frag.x, frag.y, 75, 4);
+                            this.spawnGroundBlood(frag.x, frag.y, 80, 4);
                         } else if (frag.type === 'viscera_organ' || frag.type === 'severed_brain_lobe' || frag.type === 'meat_chunk') {
                             this.spawnGroundBlood(frag.x, frag.y, 35, 1);
                         }
@@ -2103,31 +2106,30 @@ class GameController {
 
                 if (frag.landed) {
                     // GROUND PHASE: Rests on terrain and scrolls down with the map & boss wreckage!
-                    // Giant eyeball: stays resting on screen (caps near bottom of visible battlefield so it never vanishes below screen!)
+                    // Giant eyeball: Stays on ground right next to the fallen boss wreckage, trembling organically!
                     if (frag.type === 'giant_eyeball') {
-                        const targetGroundY = this.virtualHeight * 0.78;
-                        if (frag.y < targetGroundY) {
-                            frag.y += this.scrollSpeed;
-                            if (frag.nerveSegments) {
-                                frag.nerveSegments.forEach(seg => {
-                                    seg.y += this.scrollSpeed;
-                                });
-                            }
-                            if (frag.nerveBranch) {
-                                frag.nerveBranch.forEach(bSeg => {
-                                    bSeg.y += this.scrollSpeed;
-                                });
-                            }
-                        } else {
-                            // Laying on the ground, twitching and throbbing creepily
-                            frag.y = targetGroundY;
-                            // Slow gruesome organic twitching of nerves
-                            if (frag.nerveSegments) {
-                                for (let s = 1; s < frag.nerveSegments.length; s++) {
-                                    frag.nerveSegments[s].x += Math.sin(this.time * 0.1 + s * 1.2) * 0.35;
-                                    frag.nerveSegments[s].y += Math.cos(this.time * 0.08 + s) * 0.2;
+                        frag.y += this.scrollSpeed;
+                        // Gruesome organic shuddering / trembling ("ブルブルと揺れたまま地上に横たわる")
+                        frag.shiverX = (Math.sin(this.time * 0.8) * 1.6 + Math.cos(this.time * 1.5) * 0.8);
+                        frag.shiverY = (Math.cos(this.time * 0.9) * 1.2 + Math.sin(this.time * 1.7) * 0.6);
+
+                        if (frag.nerveSegments) {
+                            // Anchor nerve root firmly to the boss wreckage center socket
+                            frag.nerveSegments[frag.nerveSegments.length - 1].x = bossX;
+                            frag.nerveSegments[frag.nerveSegments.length - 1].y = bossY;
+                            for (let s = 0; s < frag.nerveSegments.length; s++) {
+                                frag.nerveSegments[s].y += this.scrollSpeed;
+                                // Trembling nerves
+                                if (s > 0 && s < frag.nerveSegments.length - 1) {
+                                    frag.nerveSegments[s].x += Math.sin(this.time * 0.4 + s * 1.1) * 0.5;
+                                    frag.nerveSegments[s].y += Math.cos(this.time * 0.35 + s) * 0.3;
                                 }
                             }
+                        }
+                        if (frag.nerveBranch) {
+                            frag.nerveBranch.forEach(bSeg => {
+                                bSeg.y += this.scrollSpeed;
+                            });
                         }
                     } else {
                         frag.y += this.scrollSpeed;
@@ -2144,37 +2146,49 @@ class GameController {
                     }
                 } else {
                     // AIR PHASE: Flies outward and falls toward ground
-                    frag.x += frag.vx;
-                    if (frag.gravity) frag.vy += frag.gravity;
-                    frag.y += frag.vy + this.scrollSpeed * 0.1;
-                    frag.rot += frag.vRot;
-                    if (frag.vRotX) frag.rotX = (frag.rotX || 0) + frag.vRotX;
-                    if (frag.vRotY) frag.rotY = (frag.rotY || 0) + frag.vRotY;
-                    frag.scale = Math.max(0.5, frag.scale - (frag.decayScale || 0.0008));
-                    if (frag.life) frag.life--;
-
-                    // Trailing nerve cords for giant eyeball
                     if (frag.type === 'giant_eyeball') {
+                        // Eye leaps upward, then is dragged downward alongside the falling boss body!
+                        frag.x += frag.vx;
+                        frag.y += frag.vy;
+                        if (frag.gravity) frag.vy += frag.gravity;
+
+                        // Tether constraint: dragged with the crashing boss body so it never outruns the boss!
+                        const targetTetherX = bossX + (frag.tetherOffset ? frag.tetherOffset.x : 0);
+                        const targetTetherY = bossY + (frag.tetherOffset ? frag.tetherOffset.y : 45);
+                        // Elastic pull keeping the eyeball near the falling boss
+                        frag.vx += (targetTetherX - frag.x) * 0.015;
+                        frag.vy += (targetTetherY - frag.y) * 0.015;
+
+                        // Shiver during crash
+                        frag.shiverX = Math.sin(this.time * 0.6) * 1.0;
+                        frag.shiverY = Math.cos(this.time * 0.7) * 1.0;
+
+                        frag.rot += frag.vRot;
+                        if (this.boss) {
+                            frag.scale = this.boss.scale; // Matches boss scale as it descends toward ground!
+                        } else {
+                            frag.scale = Math.max(0.5, frag.scale - 0.001);
+                        }
+
+                        // Update trailing nerve cords connected directly between eyeball (frag.x, frag.y) and boss socket (bossX, bossY)
                         if (frag.nerveSegments) {
-                            let prevX = frag.x;
-                            let prevY = frag.y;
-                            for (let s = 0; s < frag.nerveSegments.length; s++) {
-                                const seg = frag.nerveSegments[s];
-                                const dx = prevX - seg.x;
-                                const dy = prevY - seg.y;
-                                const dist = Math.sqrt(dx * dx + dy * dy);
-                                const targetDist = 12;
-                                if (dist > targetDist) {
-                                    seg.x += (dx / dist) * (dist - targetDist) * 0.65;
-                                    seg.y += (dy / dist) * (dist - targetDist) * 0.65;
-                                }
-                                seg.y -= 0.25;
-                                prevX = seg.x;
-                                prevY = seg.y;
+                            // First segment stays on eyeball, last segment anchors in boss center socket
+                            frag.nerveSegments[0].x = frag.x;
+                            frag.nerveSegments[0].y = frag.y;
+                            frag.nerveSegments[frag.nerveSegments.length - 1].x = bossX;
+                            frag.nerveSegments[frag.nerveSegments.length - 1].y = bossY;
+
+                            // Smooth catenary / bezier relaxation along the nerve cord
+                            for (let s = 1; s < frag.nerveSegments.length - 1; s++) {
+                                const prev = frag.nerveSegments[s - 1];
+                                const next = frag.nerveSegments[s + 1];
+                                const idealX = (prev.x + next.x) * 0.5;
+                                const idealY = (prev.y + next.y) * 0.5 + 1.2; // slight downward sag
+                                frag.nerveSegments[s].x += (idealX - frag.nerveSegments[s].x) * 0.45;
+                                frag.nerveSegments[s].y += (idealY - frag.nerveSegments[s].y) * 0.45;
                             }
                         }
                         if (frag.nerveBranch) {
-                            // Secondary branch roots off segment 4
                             const root = frag.nerveSegments ? (frag.nerveSegments[4] || frag) : frag;
                             let bPrevX = root.x + 8;
                             let bPrevY = root.y;
@@ -2183,7 +2197,7 @@ class GameController {
                                 const bdx = bPrevX - bSeg.x;
                                 const bdy = bPrevY - bSeg.y;
                                 const bdist = Math.sqrt(bdx * bdx + bdy * bdy);
-                                const bTarget = 10;
+                                const bTarget = 8;
                                 if (bdist > bTarget) {
                                     bSeg.x += (bdx / bdist) * (bdist - bTarget) * 0.65;
                                     bSeg.y += (bdy / bdist) * (bdist - bTarget) * 0.65;
@@ -2193,6 +2207,16 @@ class GameController {
                                 bPrevY = bSeg.y;
                             }
                         }
+                    } else {
+                        // Standard debris
+                        frag.x += frag.vx;
+                        if (frag.gravity) frag.vy += frag.gravity;
+                        frag.y += frag.vy + this.scrollSpeed * 0.1;
+                        frag.rot += frag.vRot;
+                        if (frag.vRotX) frag.rotX = (frag.rotX || 0) + frag.vRotX;
+                        if (frag.vRotY) frag.rotY = (frag.rotY || 0) + frag.vRotY;
+                        frag.scale = Math.max(0.5, frag.scale - (frag.decayScale || 0.0008));
+                        if (frag.life) frag.life--;
                     }
 
                     // Continuous blood / spark trails during flight
@@ -2221,8 +2245,8 @@ class GameController {
             });
 
             // Scroll out: naturally removed once scrolled past the bottom edge of the screen!
-            // (Giant eyeball is NEVER removed so it stays lying on the ground creepily)
-            this.bossFragments = this.bossFragments.filter(f => f.type === 'giant_eyeball' || f.y - (f.size || 30) < this.virtualHeight + 80);
+            // (Eyeball scrolls with boss wreckage until off-screen, or is kept along with wreckage)
+            this.bossFragments = this.bossFragments.filter(f => f.y - (f.size || 30) < this.virtualHeight + 120);
         }
 
         // Update Explosions
@@ -2438,8 +2462,8 @@ class GameController {
         this.explosions.push(new Explosion(this.boss.x, this.boss.y, 90, 'fire'));
 
         if (isBioBoss) {
-            // ── STAGE 10 5X SLOW-MOTION VISCERAL POP-OUT: FULL GRADIUS BIO-ERUPTION! ──
-            // 1. Primary Giant Eyeball pops out forward with thick, long multi-branched optic nerves ("ニュルッと飛び出させて")
+            // ── STAGE 10 VISCERAL POP-OUT: FULL BIO-ERUPTION! ──
+            // 1. Primary Giant Eyeball pops out UPWARD & FORWARD ("まず真下よりやや上方に飛び出てそのままズルズルと本体と共に墜落して着地する")
             const baseSegments = [];
             for (let s = 0; s < 18; s++) {
                 baseSegments.push({ x: this.boss.x, y: this.boss.y });
@@ -2451,22 +2475,24 @@ class GameController {
             this.bossFragments.push({
                 type: 'giant_eyeball',
                 x: this.boss.x,
-                y: this.boss.y,
+                y: this.boss.y - 10,
+                // Pop out upward (negative vy: upward leap) and slightly to one side
                 vx: (Math.random() * 0.8 - 0.4),
-                vy: 1.1, // strong forward pop-out leap
-                gravity: 0.018,
+                vy: -2.8, // leaps upward first!
+                gravity: 0.045, // pulled down by gravity with the falling boss body
                 rot: 0,
-                vRot: (Math.random() > 0.5 ? 0.016 : -0.016),
-                scale: 1.25,
-                decayScale: 0.0007,
-                size: 54,
-                life: 600,
+                vRot: 0.005,
+                scale: 1.0,
+                decayScale: 0.0004,
+                size: 52,
+                life: 9999, // stays forever
                 landed: false,
+                tetherOffset: { x: (Math.random() * 60 - 30), y: 40 }, // offset relative to boss center where it rests
                 nerveSegments: baseSegments,
                 nerveBranch: branchSegments
             });
 
-            // Flood the ground with initial massive crimson blood pools
+            // Initial blood spill around boss core
             this.spawnGroundBlood(this.boss.x, this.boss.y, 110, 4);
 
             // 2. Secondary Mini-Eyeballs bursting out laterally (5x slower)
@@ -3069,7 +3095,10 @@ class GameController {
         if (this.bossFragments && this.bossFragments.length > 0) {
             this.bossFragments.forEach(frag => {
                 this.ctx.save();
-                this.ctx.translate(frag.x, frag.y);
+                // Apply organic shiver/tremble offset when present
+                const renderX = frag.x + (frag.shiverX || 0);
+                const renderY = frag.y + (frag.shiverY || 0);
+                this.ctx.translate(renderX, renderY);
                 if (frag.type === 'giant_eyeball') {
                     // ── GIANT POPPED-OUT EYEBALL (Z-AXIS ROTATION ONLY - NEVER LOOKS THIN!) ──
                     // Trailing severed multi-segment optic nerve cords (drawn in world coords before eye globe)
