@@ -1883,15 +1883,34 @@ class GameController {
                     
                     if (isBio) {
                         // ── CONTINUOUS MASSIVE BLOOD & VISCERA FOUNTAIN BURSTING OUT ──
-                        const bloodColors = ['#ff1744', '#b71c1c', '#ff5252', '#880e4f', '#d50000', '#f48fb1'];
-                        for (let p = 0; p < 6; p++) {
+                        const bloodColors = ['#ff1744', '#b71c1c', '#ff5252', '#880e4f', '#d50000', '#f48fb1', '#800020'];
+                        for (let p = 0; p < 12; p++) {
                             const bColor = bloodColors[Math.floor(Math.random() * bloodColors.length)];
                             const pt = new Particle(ox, oy, bColor);
                             const bAng = Math.random() * Math.PI * 2;
-                            const bSpd = Math.random() * 4.5 + 1.5;
+                            const bSpd = Math.random() * 6.0 + 2.0;
                             pt.vx = Math.cos(bAng) * bSpd;
-                            pt.vy = Math.sin(bAng) * bSpd + 1.2; // flows forward
+                            pt.vy = Math.sin(bAng) * bSpd + 1.8; // torrential forward blood geyser
                             this.particles.push(pt);
+                        }
+                        // Continuously spawn flying meat shreds and torn visceral organs
+                        if (this.time % 6 === 0) {
+                            const oAng = Math.random() * Math.PI * 2;
+                            this.bossFragments.push({
+                                type: (Math.random() > 0.5 ? 'meat_chunk' : 'viscera_organ'),
+                                x: ox,
+                                y: oy,
+                                vx: Math.cos(oAng) * (Math.random() * 3.0 + 1.5),
+                                vy: Math.sin(oAng) * 2.0 + 1.8,
+                                gravity: 0.05,
+                                rot: Math.random() * Math.PI * 2,
+                                vRot: (Math.random() * 0.12 - 0.06),
+                                scale: this.boss.scale * 0.75,
+                                decayScale: 0.0015,
+                                size: 18 + Math.random() * 16,
+                                life: 160,
+                                color: (Math.random() > 0.5 ? '#ff1744' : '#800c2a')
+                            });
                         }
                     } else {
                         // Heavy dense smoke & fiery spark trails
@@ -2242,24 +2261,24 @@ class GameController {
         this.explosions.push(new Explosion(this.boss.x, this.boss.y, 80, 'air'));
 
         if (isBioBoss) {
-            // ── STAGE 10 VISCERAL POP-OUT: GIANT EYEBALL & INTERNAL ORGANS BURST OUT! ──
-            // 1. Giant Eyeball pops out forward with slippery trailing optic nerve cords!
-            // Strictly Z-axis rotation only (no X/Y tumble so it retains full circular shape without looking paper-thin)
-            // Initial velocity: leaps forward toward the player/screen (vy: +1.8 to +2.6) while arching
+            // ── STAGE 10 DREADFUL VISCERAL MASSACRE: FULL GRADIUS STAGE 3 BIO-ERUPTION! ──
+            // 1. Primary Giant Eyeball pops out forward with slippery trailing optic nerve cords!
             this.bossFragments.push({
                 type: 'giant_eyeball',
                 x: this.boss.x,
                 y: this.boss.y,
-                vx: (Math.random() * 1.6 - 0.8), // gentle lateral sway
-                vy: 2.2, // leaps forward down-screen toward player
-                gravity: 0.04, // light gravity so it stays on-screen for a long time
+                vx: (Math.random() * 1.6 - 0.8),
+                vy: 2.0, // leaps forward down-screen toward player
+                gravity: 0.038,
                 rot: 0,
                 vRot: (Math.random() > 0.5 ? 0.035 : -0.035), // Z-axis rotation ONLY
-                scale: 1.0,
-                decayScale: 0.0006, // stays large and visible for longer
-                size: 44,
-                life: 250,
+                scale: 1.1,
+                decayScale: 0.0005, // stays large and visible for a very long time
+                size: 48,
+                life: 270,
                 nerveSegments: [
+                    { x: this.boss.x, y: this.boss.y },
+                    { x: this.boss.x, y: this.boss.y },
                     { x: this.boss.x, y: this.boss.y },
                     { x: this.boss.x, y: this.boss.y },
                     { x: this.boss.x, y: this.boss.y },
@@ -2269,35 +2288,106 @@ class GameController {
                 ]
             });
 
-            // 2. Flying internal viscera blobs & pulsating brain chunks (thrown forward/outward)
-            for (let v = 0; v < 12; v++) {
-                const vAng = (v * Math.PI * 2) / 12 + (Math.random() * 0.3 - 0.15);
-                const vSpd = Math.random() * 2.8 + 1.2;
+            // 2. Secondary Mini-Eyeballs bursting out laterally (from the bio-hatch sockets)
+            for (let e = 0; e < 2; e++) {
+                const sideDir = (e === 0) ? -1 : 1;
                 this.bossFragments.push({
-                    type: (v % 3 === 0) ? 'brain_clump' : 'viscera_organ',
-                    x: this.boss.x + Math.cos(vAng) * 22,
-                    y: this.boss.y + Math.sin(vAng) * 22,
-                    vx: Math.cos(vAng) * vSpd,
-                    vy: Math.sin(vAng) * vSpd + 1.2, // bias forward toward screen
-                    gravity: 0.06,
+                    type: 'mini_eyeball',
+                    x: this.boss.x + sideDir * 35,
+                    y: this.boss.y + 10,
+                    vx: sideDir * (Math.random() * 2.2 + 1.8),
+                    vy: Math.random() * 2.0 + 0.8,
+                    gravity: 0.045,
                     rot: Math.random() * Math.PI * 2,
-                    vRot: (Math.random() * 0.08 - 0.04),
+                    vRot: sideDir * 0.06,
                     scale: 1.0,
-                    decayScale: 0.0012,
-                    size: 22 + Math.random() * 16,
-                    life: 220,
-                    color: (v % 2 === 0) ? '#b52355' : '#800c2a'
+                    decayScale: 0.0008,
+                    size: 22,
+                    life: 240
                 });
             }
 
-            // 3. Massive organic blood & visceral fluid eruption
-            const bloodColors = ['#ff1744', '#b71c1c', '#ff5252', '#880e4f', '#d50000', '#f48fb1'];
-            for (let p = 0; p < 80; p++) {
+            // 3. Severed Giant Cerebral Hemispheres (Left & Right Massive Brain Lobes blown apart)
+            this.bossFragments.push({
+                type: 'severed_brain_lobe',
+                side: 'left',
+                x: this.boss.x - 45,
+                y: this.boss.y - 15,
+                vx: -2.4,
+                vy: 1.4,
+                gravity: 0.04,
+                rot: 0,
+                vRot: -0.02,
+                scale: 1.0,
+                decayScale: 0.0008,
+                size: 65,
+                life: 260
+            });
+            this.bossFragments.push({
+                type: 'severed_brain_lobe',
+                side: 'right',
+                x: this.boss.x + 45,
+                y: this.boss.y - 15,
+                vx: 2.4,
+                vy: 1.4,
+                gravity: 0.04,
+                rot: 0,
+                vRot: 0.02,
+                scale: 1.0,
+                decayScale: 0.0008,
+                size: 65,
+                life: 260
+            });
+
+            // 4. Writhing Intestine / Gut Tentacles spewing out
+            for (let t = 0; t < 5; t++) {
+                const tAng = (t * Math.PI * 2) / 5 + (Math.random() * 0.4 - 0.2);
+                this.bossFragments.push({
+                    type: 'intestine_gut',
+                    x: this.boss.x,
+                    y: this.boss.y,
+                    vx: Math.cos(tAng) * (Math.random() * 2.5 + 1.2),
+                    vy: Math.sin(tAng) * 2.0 + 1.6,
+                    gravity: 0.05,
+                    rot: Math.random() * Math.PI * 2,
+                    vRot: (Math.random() * 0.08 - 0.04),
+                    scale: 1.0,
+                    decayScale: 0.001,
+                    size: 38,
+                    life: 230
+                });
+            }
+
+            // 5. Huge swarm of 20+ flying internal viscera blobs, lungs, livers & pulsating tissue chunks
+            for (let v = 0; v < 22; v++) {
+                const vAng = (v * Math.PI * 2) / 22 + (Math.random() * 0.2 - 0.1);
+                const vSpd = Math.random() * 3.4 + 1.2;
+                const organTypes = ['viscera_organ', 'brain_clump', 'meat_chunk', 'bloody_tendon'];
+                this.bossFragments.push({
+                    type: organTypes[v % organTypes.length],
+                    x: this.boss.x + Math.cos(vAng) * 25,
+                    y: this.boss.y + Math.sin(vAng) * 25,
+                    vx: Math.cos(vAng) * vSpd,
+                    vy: Math.sin(vAng) * vSpd + 1.4, // heavily biased toward screen/player
+                    gravity: 0.055,
+                    rot: Math.random() * Math.PI * 2,
+                    vRot: (Math.random() * 0.10 - 0.05),
+                    scale: 1.0,
+                    decayScale: 0.001,
+                    size: 24 + Math.random() * 20,
+                    life: 240,
+                    color: (v % 3 === 0) ? '#ff1744' : ((v % 3 === 1) ? '#b52355' : '#6b0820')
+                });
+            }
+
+            // 6. Colossal geyser of 150+ blood & fluid particles bursting across the entire sky
+            const bloodColors = ['#ff1744', '#b71c1c', '#ff5252', '#880e4f', '#d50000', '#f48fb1', '#800020'];
+            for (let p = 0; p < 160; p++) {
                 const pt = new Particle(this.boss.x, this.boss.y, bloodColors[Math.floor(Math.random() * bloodColors.length)]);
                 const ang = Math.random() * Math.PI * 2;
-                const spd = Math.random() * 9 + 3;
+                const spd = Math.random() * 11 + 2.5;
                 pt.vx = Math.cos(ang) * spd;
-                pt.vy = Math.sin(ang) * spd + 1.5; // forward splatter
+                pt.vy = Math.sin(ang) * spd + 2.0; // volcanic forward spray
                 this.particles.push(pt);
             }
         } else {
@@ -2782,6 +2872,116 @@ class GameController {
                     this.ctx.arc(rad * 0.15, rad * 0.18, rad * 0.08, 0, Math.PI * 2);
                     this.ctx.fill();
 
+                } else if (frag.type === 'mini_eyeball') {
+                    // ── SEVERED MINI-EYEBALL (Z-AXIS ONLY) ──
+                    this.ctx.rotate(frag.rot);
+                    this.ctx.scale(frag.scale, frag.scale);
+                    const mRad = frag.size;
+                    const mGrad = this.ctx.createRadialGradient(-mRad * 0.25, -mRad * 0.25, 2, 0, 0, mRad);
+                    mGrad.addColorStop(0.0, '#ffffff');
+                    mGrad.addColorStop(0.6, '#fcedef');
+                    mGrad.addColorStop(1.0, '#661122');
+                    this.ctx.fillStyle = mGrad;
+                    this.ctx.strokeStyle = '#22040b';
+                    this.ctx.lineWidth = 2.0;
+                    this.ctx.beginPath();
+                    this.ctx.arc(0, 0, mRad, 0, Math.PI * 2);
+                    this.ctx.fill(); this.ctx.stroke();
+
+                    // Bloodshot red veins
+                    this.ctx.strokeStyle = '#d50000';
+                    this.ctx.lineWidth = 1.2;
+                    for (let a = 0; a < 4; a++) {
+                        const ang = a * Math.PI / 2;
+                        this.ctx.beginPath();
+                        this.ctx.moveTo(Math.cos(ang) * mRad * 0.4, Math.sin(ang) * mRad * 0.4);
+                        this.ctx.lineTo(Math.cos(ang + 0.3) * mRad * 0.9, Math.sin(ang + 0.3) * mRad * 0.9);
+                        this.ctx.stroke();
+                    }
+
+                    // Iris & Pupil
+                    this.ctx.fillStyle = '#ff1744';
+                    this.ctx.beginPath();
+                    this.ctx.arc(0, 0, mRad * 0.55, 0, Math.PI * 2);
+                    this.ctx.fill();
+                    this.ctx.fillStyle = '#0a0002';
+                    this.ctx.beginPath();
+                    this.ctx.arc(0, 0, mRad * 0.28, 0, Math.PI * 2);
+                    this.ctx.fill();
+
+                } else if (frag.type === 'severed_brain_lobe') {
+                    // ── GIANT SEVERED CEREBRAL HEMISPHERE (MASSIVE GORE CHUNK) ──
+                    this.ctx.rotate(frag.rot);
+                    this.ctx.scale(frag.scale, frag.scale);
+                    const lRad = frag.size;
+                    const isLeft = (frag.side === 'left');
+
+                    const lobeGrad = this.ctx.createRadialGradient(isLeft ? -lRad * 0.2 : lRad * 0.2, -lRad * 0.1, 8, 0, 0, lRad);
+                    lobeGrad.addColorStop(0.0, '#ff7399');
+                    lobeGrad.addColorStop(0.45, '#b52355');
+                    lobeGrad.addColorStop(0.85, '#5c0c28');
+                    lobeGrad.addColorStop(1.0, '#260410');
+                    this.ctx.fillStyle = lobeGrad;
+                    this.ctx.strokeStyle = '#18020a';
+                    this.ctx.lineWidth = 3.2;
+
+                    this.ctx.beginPath();
+                    if (isLeft) {
+                        this.ctx.moveTo(0, -lRad * 0.6);
+                        this.ctx.bezierCurveTo(-lRad * 0.6, -lRad * 0.7, -lRad * 0.9, -lRad * 0.3, -lRad * 0.9, 0);
+                        this.ctx.bezierCurveTo(-lRad * 0.9, lRad * 0.4, -lRad * 0.5, lRad * 0.7, 0, lRad * 0.6);
+                    } else {
+                        this.ctx.moveTo(0, -lRad * 0.6);
+                        this.ctx.bezierCurveTo(lRad * 0.6, -lRad * 0.7, lRad * 0.9, -lRad * 0.3, lRad * 0.9, 0);
+                        this.ctx.bezierCurveTo(lRad * 0.9, lRad * 0.4, lRad * 0.5, lRad * 0.7, 0, lRad * 0.6);
+                    }
+                    this.ctx.closePath();
+                    this.ctx.fill(); this.ctx.stroke();
+
+                    // Deep folded cerebral sulci
+                    this.ctx.strokeStyle = '#3e0618';
+                    this.ctx.lineWidth = 2.4;
+                    for (let s = -2; s <= 2; s++) {
+                        const sy = s * lRad * 0.18;
+                        this.ctx.beginPath();
+                        this.ctx.moveTo(0, sy);
+                        this.ctx.quadraticCurveTo(isLeft ? -lRad * 0.4 : lRad * 0.4, sy - 8, isLeft ? -lRad * 0.75 : lRad * 0.75, sy + 4);
+                        this.ctx.stroke();
+                    }
+
+                    // Dripping torn bloody flesh cords at severance margin
+                    this.ctx.strokeStyle = '#ff1744';
+                    this.ctx.lineWidth = 2.0;
+                    for (let c = -3; c <= 3; c++) {
+                        const cy = c * lRad * 0.15;
+                        this.ctx.beginPath();
+                        this.ctx.moveTo(0, cy);
+                        this.ctx.lineTo(isLeft ? 8 : -8, cy + 6);
+                        this.ctx.stroke();
+                    }
+
+                } else if (frag.type === 'intestine_gut') {
+                    // ── WRITHING INTESTINE / GUT TENTACLE ──
+                    this.ctx.rotate(frag.rot);
+                    this.ctx.scale(frag.scale, frag.scale);
+                    const iLen = frag.size;
+                    this.ctx.strokeStyle = '#d84368';
+                    this.ctx.lineWidth = 7.0;
+                    this.ctx.lineCap = 'round';
+                    this.ctx.beginPath();
+                    this.ctx.moveTo(-iLen * 0.5, 0);
+                    this.ctx.bezierCurveTo(-iLen * 0.2, -14, 0, 14, iLen * 0.3, -10);
+                    this.ctx.quadraticCurveTo(iLen * 0.5, -18, iLen * 0.6, -4);
+                    this.ctx.stroke();
+
+                    // Inner bloody vessel trace
+                    this.ctx.strokeStyle = '#800c28';
+                    this.ctx.lineWidth = 3.2;
+                    this.ctx.stroke();
+                    this.ctx.strokeStyle = '#ff1744';
+                    this.ctx.lineWidth = 1.2;
+                    this.ctx.stroke();
+
                 } else if (frag.type === 'brain_clump') {
                     // Pulsating cerebrum clump with folded sulci
                     this.ctx.rotate(frag.rot);
@@ -2789,7 +2989,7 @@ class GameController {
                     const bRad = frag.size * 0.7;
                     this.ctx.fillStyle = frag.color || '#b52355';
                     this.ctx.strokeStyle = '#260410';
-                    this.ctx.lineWidth = 2.0;
+                    this.ctx.lineWidth = 2.4;
                     this.ctx.beginPath();
                     this.ctx.arc(-bRad * 0.35, 0, bRad * 0.65, 0, Math.PI * 2);
                     this.ctx.arc(bRad * 0.35, 0, bRad * 0.65, 0, Math.PI * 2);
@@ -2797,7 +2997,7 @@ class GameController {
 
                     // Brain fold lines
                     this.ctx.strokeStyle = '#4a081e';
-                    this.ctx.lineWidth = 1.8;
+                    this.ctx.lineWidth = 2.0;
                     this.ctx.beginPath();
                     this.ctx.moveTo(-bRad * 0.4, -bRad * 0.3);
                     this.ctx.lineTo(-bRad * 0.1, bRad * 0.3);
@@ -2805,17 +3005,30 @@ class GameController {
                     this.ctx.lineTo(bRad * 0.1, bRad * 0.3);
                     this.ctx.stroke();
 
-                } else if (frag.type === 'viscera_organ') {
-                    // Organ tissue blob
+                } else if (frag.type === 'meat_chunk' || frag.type === 'bloody_tendon' || frag.type === 'viscera_organ') {
+                    // Pulsating fleshy organ tissue blob
                     this.ctx.rotate(frag.rot);
                     this.ctx.scale(frag.scale, frag.scale);
                     const oRad = frag.size * 0.6;
                     this.ctx.fillStyle = frag.color || '#800c2a';
                     this.ctx.strokeStyle = '#180108';
-                    this.ctx.lineWidth = 2.0;
+                    this.ctx.lineWidth = 2.2;
                     this.ctx.beginPath();
-                    this.ctx.ellipse(0, 0, oRad * 1.2, oRad * 0.7, 0.4, 0, Math.PI * 2);
+                    this.ctx.ellipse(0, 0, oRad * 1.2, oRad * 0.75, 0.4, 0, Math.PI * 2);
                     this.ctx.fill(); this.ctx.stroke();
+
+                    // Wet glistening highlight & blood vein
+                    this.ctx.strokeStyle = '#ff1744';
+                    this.ctx.lineWidth = 1.5;
+                    this.ctx.beginPath();
+                    this.ctx.moveTo(-oRad * 0.6, -oRad * 0.2);
+                    this.ctx.quadraticCurveTo(0, oRad * 0.3, oRad * 0.6, -oRad * 0.1);
+                    this.ctx.stroke();
+
+                    this.ctx.fillStyle = 'rgba(255, 200, 220, 0.6)';
+                    this.ctx.beginPath();
+                    this.ctx.arc(-oRad * 0.3, -oRad * 0.2, oRad * 0.18, 0, Math.PI * 2);
+                    this.ctx.fill();
 
                 } else {
                     this.ctx.rotate(frag.rot);
