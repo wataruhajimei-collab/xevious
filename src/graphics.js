@@ -1009,15 +1009,17 @@ class RetroGraphics {
             ctx.restore();
 
             // Ice-crystal swept fins
+            const finDriftX = cleaveDist > 0 ? cleaveDist * 0.7 : 0;
+            const finDriftY = cleaveDist > 0 ? -cleaveDist * 0.7 : 0;
             ctx.fillStyle = trimColor;
             ctx.beginPath();
-            ctx.moveTo(-w * 0.54 + dTL.x, dTL.y); 
-            ctx.lineTo(-w * 0.64 + dTL.x, -h * 0.16 + dTL.y); 
-            ctx.lineTo(-w * 0.36 + dTL.x, -h * 0.26 + dTL.y); 
+            ctx.moveTo(-w * 0.54 - finDriftX, finDriftY); 
+            ctx.lineTo(-w * 0.64 - finDriftX, -h * 0.16 + finDriftY); 
+            ctx.lineTo(-w * 0.36 - finDriftX, -h * 0.26 + finDriftY); 
             ctx.closePath();
-            ctx.moveTo(w * 0.54 + dTR.x, dTR.y);  
-            ctx.lineTo(w * 0.64 + dTR.x, -h * 0.16 + dTR.y);  
-            ctx.lineTo(w * 0.36 + dTR.x, -h * 0.26 + dTR.y);  
+            ctx.moveTo(w * 0.54 + finDriftX, finDriftY);  
+            ctx.lineTo(w * 0.64 + finDriftX, -h * 0.16 + finDriftY);  
+            ctx.lineTo(w * 0.36 + finDriftX, -h * 0.26 + finDriftY);  
             ctx.closePath();
             ctx.fill(); ctx.stroke();
 
