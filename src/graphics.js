@@ -579,7 +579,8 @@ class RetroGraphics {
     }
 
     // Giant Boss (Stage-Specific Custom Silhouettes, Shapes & 3D Shading)
-    drawBandoagenesis(ctx, x, y, size, coreExposed, coreHealth, time, rotation = 0, scale = 1.0, hatches = [], stageThemeIndex = 1, cleaveProgress = 0) {
+    drawBandoagenesis(ctx, x, y, size, coreExposed, coreHealth, time, rotation = 0, scale = 1.0, hatches = [], rawStageTheme = 1, cleaveProgress = 0) {
+        const stageThemeIndex = (((Number(rawStageTheme) || 1) - 1) % 10) + 1;
         ctx.save();
         ctx.translate(x, y);
 

@@ -2617,6 +2617,7 @@ class GameController {
             // Calculate gradual cleaving progress (0.0 to 1.0) as the crashing hull plummets toward ground
             const cleaveProgress = this.boss.crashing ? Math.min(1.0, ((this.boss.totalCrashTime || 260) - this.boss.crashTimer) / ((this.boss.totalCrashTime || 260) * 0.85)) : 0;
 
+            const currentStageTheme = ((this.difficultyLevel - 1) % 10) + 1;
             this.graphics.drawBandoagenesis(
                 this.ctx, 
                 bx, 
@@ -2628,7 +2629,7 @@ class GameController {
                 this.boss.rotation || 0,
                 this.boss.scale || 1.0,
                 this.boss.hatches || [],
-                this.difficultyLevel,
+                currentStageTheme,
                 cleaveProgress
             );
             
