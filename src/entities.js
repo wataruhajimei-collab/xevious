@@ -245,6 +245,28 @@ class AirEnemy {
             this.vx = (Math.random() * 1.6 - 0.8); // small horizontal drift for diagonal path
             this.health = 1;
         }
+        // Vortex (ヴォルテクス): プレイヤー周辺を公転旋回する青白いプラズマリング
+        else if (type === 'vortex') {
+            this.w = 26;
+            this.h = 26;
+            this.vy = 2.2;
+            this.vx = 0;
+            this.orbitAngle = Math.random() * Math.PI * 2;
+            this.orbitRadius = 70 + Math.random() * 40;
+            this.orbitSpeed = 0.05 * (Math.random() < 0.5 ? 1 : -1);
+            this.health = 1;
+        }
+        // Zegroff (ゼグロフ): 重装甲ステルス重巡（耐久2）、超高速進入後に急制動して離脱
+        else if (type === 'zegroff') {
+            this.w = 32;
+            this.h = 32;
+            this.vy = 6.5; // 初期超高速
+            this.vx = 0;
+            this.state = 'rush';
+            this.stateTimer = 40;
+            this.health = 2;
+            this.hitFlash = 0;
+        }
 
         // Firing behavior
         this.fired = false;
@@ -472,6 +494,43 @@ class AirEnemy {
             // ギラドスパリオは高速直進エネルギー弾（射撃しない）
             this.x += this.vx;
         }
+        else if (this.type === 'vortex') {
+            // ヴォルテクス: 画面内に入るとプレイヤーの位置を中心として公転旋回
+            this.orbitAngle += this.orbitSpeed;
+            if (this.y < playerY - 40) {
+                this.y += this.vy;
+            } else {
+                const targetX = playerX + Math.cos(this.orbitAngle) * this.orbitRadius;
+                const targetY = (playerY - 80) + Math.sin(this.orbitAngle) * (this.orbitRadius * 0.7);
+                this.x += (targetX - this.x) * 0.08;
+                this.y += (targetY - this.y) * 0.08;
+            }
+            if (this.shootDelay <= 0 && !this.fired) {
+                this.fired = true;
+                return true;
+            }
+        }
+        else if (this.type === 'zegroff') {
+            if (this.hitFlash > 0) this.hitFlash--;
+            if (this.state === 'rush') {
+                this.y += this.vy;
+                this.stateTimer--;
+                if (this.stateTimer <= 0) {
+                    this.state = 'break';
+                    this.stateTimer = 50;
+                    this.sideDir = (this.x < playerX) ? -1 : 1;
+                }
+            } else if (this.state === 'break') {
+                this.vy *= 0.94;
+                this.y += Math.max(0.8, this.vy);
+                this.x += this.sideDir * 3.5;
+                this.stateTimer--;
+                if (this.shootDelay <= 0 && !this.fired) {
+                    this.fired = true;
+                    return true;
+                }
+            }
+        }
 
         if (this.y > 650 || this.y < -150 || this.x < -100 || this.x > 550) {
             this.toRemove = true;
@@ -530,6 +589,18 @@ class GroundEnemy {
             this.nruState = 'hidden'; // 'hidden', 'growing', 'revealed'
             this.growth = 0;
             this.shootTimer = Infinity; // Does not shoot
+        } else if (type === 'zolgos') {
+            // ゾルゴス: 六角形重地雷サイロ砲台（ボム接近でシールド展開）
+            this.w = 36; this.h = 36;
+            this.health = 1;
+            this.shieldActive = false;
+            this.shootTimer = 80 + Math.random() * 40;
+        } else if (type === 'gilgar') {
+            // ギルガル: ツインキャノンキャタピラ戦車（地上前進連射）
+            this.w = 34; this.h = 34;
+            this.health = 1;
+            this.shootTimer = 70 + Math.random() * 35;
+            this.moveSpeed = 0.6;
         } else {
             this.health = 1;
             this.shootTimer = 90 + Math.random() * 60;
@@ -618,6 +689,26 @@ class GroundEnemy {
             }
         }
 
+        // Zolgos: Detect incoming bombs and raise electric hexagonal shield
+        if (this.type === 'zolgos') {
+            let bombThreat = false;
+            bombs.forEach(b => {
+                if (b.progress > 0.4 && b.progress < 0.95) {
+                    const dist = Math.hypot(this.x - b.targetX, this.screenY - b.targetY);
+                    if (dist < 45) bombThreat = true;
+                }
+            });
+            this.shieldActive = bombThreat;
+        }
+
+        // Gilgar: crawls slowly forward (downward)
+        if (this.type === 'gilgar') {
+            this.mapY += this.moveSpeed; // slowly crawls forward
+            // slight zigzag
+            this.x += Math.sin(this.mapY * 0.03) * 0.4;
+            this.x = Math.max(50, Math.min(400, this.x));
+        }
+
         // Firing routines (only for firing ground units on-screen)
         // Note: Pyramids (pirkan, grankan) do not attack anymore.
         if (this.screenY > 20 && this.screenY < 480) {
@@ -639,6 +730,12 @@ class GroundEnemy {
                 } else if (this.type === 'karezaku') {
                     this.shootTimer = 85 + Math.random() * 35;
                     return 'fast';
+                } else if (this.type === 'zolgos') {
+                    this.shootTimer = 90 + Math.random() * 40;
+                    return 'burst';
+                } else if (this.type === 'gilgar') {
+                    this.shootTimer = 75 + Math.random() * 35;
+                    return 'twin';
                 }
             }
         }

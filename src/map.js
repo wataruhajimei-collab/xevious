@@ -277,9 +277,20 @@ class GameMap {
             this.forests.push({ x: centerX, y: y, trees: trees });
         }
 
-        // 4. 地上敵スポーン
-        const spawnTypes = ['papara', 'solmac', 'porosgul', 'kurobuta', 'kilogram',
-                            'atarasis', 'bosaraba', 'karezaku', 'pirkan', 'grankan'];
+        // 4. 地上敵スポーン（ステージテーマ別の出現テーブル：各面5〜7種の多彩な敵を配備）
+        const groundTables = {
+            1: ['papara', 'solmac', 'kilogram', 'pirkan', 'papara', 'solmac'], // 面1: 南米ナスカ
+            2: ['pirkan', 'grankan', 'kurobuta', 'papara', 'gilgar', 'solmac'], // 面2: 砂漠
+            3: ['porosgul', 'atarasis', 'kurobuta', 'kilogram', 'pirkan', 'porosgul'], // 面3: 雪原
+            4: ['papara', 'porosgul', 'atarasis', 'kilogram', 'gilgar', 'solmac'], // 面4: 密林
+            5: ['karezaku', 'bosaraba', 'zolgos', 'atarasis', 'porosgul', 'karezaku'], // 面5: 夜景
+            6: ['bosaraba', 'atarasis', 'kurobuta', 'gilgar', 'karezaku', 'grankan'], // 面6: 溶岩
+            7: ['solmac', 'porosgul', 'zolgos', 'kilogram', 'bosaraba', 'porosgul'], // 面7: 深海
+            8: ['grankan', 'pirkan', 'atarasis', 'bosaraba', 'zolgos', 'gilgar'], // 面8: 黄金
+            9: ['karezaku', 'bosaraba', 'porosgul', 'kurobuta', 'gilgar', 'zolgos'], // 面9: 天空
+            10: ['bosaraba', 'karezaku', 'zolgos', 'atarasis', 'porosgul', 'kurobuta', 'gilgar'] // 面10: 中枢防衛線
+        };
+        const spawnTypes = groundTables[s] || groundTables[1];
         for (let y = 1600; y < this.mapLength - 1400; y += 450) {
             const count = Math.random() < 0.4 ? 2 : 1;
             for (let c = 0; c < count; c++) {
@@ -294,7 +305,7 @@ class GameMap {
                     x: sx, y: y + (c * 100), type: type
                 });
                 if (['papara', 'solmac', 'porosgul', 'atarasis', 'bosaraba',
-                     'karezaku', 'pirkan', 'grankan'].includes(type)) {
+                     'karezaku', 'pirkan', 'grankan', 'zolgos'].includes(type)) {
                     const platSize = (type === 'bosaraba' || type === 'grankan') ? 60 : 48;
                     this.groundPlats.push({
                         x: sx, y: y + (c * 100), w: platSize, h: platSize

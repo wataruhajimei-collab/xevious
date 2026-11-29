@@ -244,7 +244,7 @@
                                 </div>
 
                                 <!-- Air Enemies -->
-                                <div class="codex-section-title">── 空中敵キャラ（13種）──</div>
+                                <div class="codex-section-title">── 空中敵キャラ（15種）──</div>
 
                                 <div class="codex-item">
                                     <div class="codex-header">
@@ -376,8 +376,28 @@
                                     </div>
                                 </div>
 
+                                <div class="codex-item">
+                                    <div class="codex-header">
+                                        <canvas class="codex-canvas" id="cdx-vortex" width="52" height="52"></canvas>
+                                        <div class="codex-info">
+                                            <h4>ヴォルテクス <span class="codex-en">Vortex</span> <span class="codex-pts">180pt</span></h4>
+                                            <p>青白く発光するプラズマ回転ドローン。プレイヤーの周りを大きな円軌道で公転旋回しながら弾を撃ち込む新敵。</p>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="codex-item">
+                                    <div class="codex-header">
+                                        <canvas class="codex-canvas" id="cdx-zegroff" width="52" height="52"></canvas>
+                                        <div class="codex-info">
+                                            <h4>ゼグロフ <span class="codex-en">Zegroff</span> <span class="codex-pts">300pt</span></h4>
+                                            <p>重装甲ステルス重巡戦闘機。<strong style="color:#ffcc00">耐久力2</strong>。超高速で進入したのち急ブレーキをかけて横へ強襲離脱する。</p>
+                                        </div>
+                                    </div>
+                                </div>
+
                                 <!-- Ground Enemies -->
-                                <div class="codex-section-title">── 地上敵キャラ（10種）──</div>
+                                <div class="codex-section-title">── 地上敵キャラ（13種）──</div>
 
                                 <div class="codex-item">
                                     <div class="codex-header">
@@ -451,6 +471,36 @@
 
                                 <div class="codex-item">
                                     <div class="codex-header">
+                                        <canvas class="codex-canvas" id="cdx-karezaku" width="52" height="52"></canvas>
+                                        <div class="codex-info">
+                                            <h4>カレザク <span class="codex-en">Karezaku</span> <span class="codex-pts">400pt</span></h4>
+                                            <p>常にプレイヤーへアンテナを向ける指向性レーダー基地。高速弾を放つ。</p>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="codex-item">
+                                    <div class="codex-header">
+                                        <canvas class="codex-canvas" id="cdx-zolgos" width="52" height="52"></canvas>
+                                        <div class="codex-info">
+                                            <h4>ゾルゴス <span class="codex-en">Zolgos</span> <span class="codex-pts">500pt</span></h4>
+                                            <p>六角形の重地雷サイロ砲台。ボム接近時に電磁バリアシールドを展開して身を守る新敵。</p>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="codex-item">
+                                    <div class="codex-header">
+                                        <canvas class="codex-canvas" id="cdx-gilgar" width="52" height="52"></canvas>
+                                        <div class="codex-info">
+                                            <h4>ギルガル <span class="codex-en">Gilgar</span> <span class="codex-pts">350pt</span></h4>
+                                            <p>重厚なキャタピラで地上を前進するツインキャノン戦車。2連装砲から正面へ弾を連射する新敵。</p>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="codex-item">
+                                    <div class="codex-header">
                                         <canvas class="codex-canvas" id="cdx-pirkan" width="52" height="52"></canvas>
                                         <div class="codex-info">
                                             <h4>ピルカン <span class="codex-en">Pirkan</span> <span class="codex-pts">150pt</span></h4>
@@ -517,17 +567,17 @@
     </div>
 
     <!-- Game Scripts (キャッシュを確実に破棄して最新版を即時読み込み) -->
-    <script src="src/audio.js?v=6.70"></script>
-    <script src="src/graphics.js?v=6.70"></script>
-    <script src="src/map.js?v=6.70"></script>
-    <script src="src/entities.js?v=6.70"></script>
-    <script src="src/main.js?v=6.70"></script>
+    <script src="src/audio.js?v=6.80"></script>
+    <script src="src/graphics.js?v=6.80"></script>
+    <script src="src/map.js?v=6.80"></script>
+    <script src="src/entities.js?v=6.80"></script>
+    <script src="src/main.js?v=6.80"></script>
 
     <!-- Service Worker 登録: バージョン更新時に自動でキャッシュを更新 -->
     <script>
         if ('serviceWorker' in navigator) {
             window.addEventListener('load', () => {
-                navigator.serviceWorker.register('./sw.js?v=6.40')
+                navigator.serviceWorker.register('./sw.js?v=6.80')
                     .then((reg) => {
                         console.log('[SW] 登録成功:', reg.scope);
                         if (reg.waiting) {

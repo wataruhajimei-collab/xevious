@@ -787,6 +787,12 @@ class GameController {
         ctx = getCtx('cdx-giradospario');
         if (ctx) g.drawGiradospario(ctx, cx, cy, 28, 28, t * 0.05);
 
+        ctx = getCtx('cdx-vortex');
+        if (ctx) g.drawVortex(ctx, cx, cy, 32, 32, t * 0.05);
+
+        ctx = getCtx('cdx-zegroff');
+        if (ctx) g.drawZegroff(ctx, cx, cy, 32, 32, t * 0.05, false);
+
         // ── Ground enemies ──
         ctx = getCtx('cdx-papara');
         if (ctx) g.drawPapara(ctx, cx, cy, 30, 30);
@@ -820,6 +826,12 @@ class GameController {
 
         ctx = getCtx('cdx-nru');
         if (ctx) g.drawNru(ctx, cx, cy, 14, 'revealed', 1.0); // maxH = 14*3=42, fits in 52px canvas
+
+        ctx = getCtx('cdx-zolgos');
+        if (ctx) g.drawZolgos(ctx, cx, cy, 34, 34, t * 0.05, false);
+
+        ctx = getCtx('cdx-gilgar');
+        if (ctx) g.drawGilgar(ctx, cx, cy, 34, 34, t * 0.05);
     }
 
 
@@ -1398,27 +1410,29 @@ class GameController {
             const freqDiv = Math.min(2.5, 1.0 + (this.difficultyLevel - 1) * 0.15);
             this.airSpawnTimer = (260 + Math.random() * 120) / freqDiv;
             
-            // Choose wave configuration with expanded enemy pool
-            const r = Math.random();
-            let type = 'tonroid';
-            if (r < 0.15)      type = 'tonroid';
-            else if (r < 0.27) type = 'seeso';
-            else if (r < 0.37) type = 'miele';
-            else if (r < 0.47) type = 'chara';
-            else if (r < 0.55) type = 'inakappe';
-            else if (r < 0.62) type = 'kashi';
-            else if (r < 0.68) type = 'raidos';
-            else if (r < 0.74) type = 'fleeno';
-            else if (r < 0.79) type = 'gyrol';
-            else if (r < 0.84) type = 'spirox';
-            else if (r < 0.88) type = 'dolgan';
-            else if (r < 0.94) type = 'giradospario';
-            else               type = 'carlbara';
+            // Choose wave configuration based on stage theme (5〜7 enemy types per stage)
+            const currentStage = Math.max(1, Math.min(10, Math.floor(this.difficultyLevel || 1)));
+            const airTables = {
+                1: ['tonroid', 'chara', 'seeso', 'raidos', 'fleeno'], // 面1: ナスカ
+                2: ['tonroid', 'seeso', 'inakappe', 'kashi', 'fleeno', 'gyrol'], // 面2: 砂漠
+                3: ['miele', 'chara', 'kashi', 'dolgan', 'gyrol', 'vortex'], // 面3: 雪原
+                4: ['raidos', 'fleeno', 'inakappe', 'spirox', 'tonroid', 'chara'], // 面4: 密林
+                5: ['miele', 'gyrol', 'spirox', 'dolgan', 'zegroff', 'vortex'], // 面5: 夜景
+                6: ['spirox', 'giradospario', 'carlbara', 'dolgan', 'inakappe', 'zegroff'], // 面6: 溶岩
+                7: ['fleeno', 'gyrol', 'vortex', 'giradospario', 'raidos', 'dolgan'], // 面7: 深海
+                8: ['carlbara', 'dolgan', 'zegroff', 'seeso', 'miele', 'giradospario'], // 面8: 黄金
+                9: ['spirox', 'vortex', 'zegroff', 'giradospario', 'carlbara', 'kashi'], // 面9: 天空
+                10: ['carlbara', 'zegroff', 'giradospario', 'dolgan', 'spirox', 'vortex', 'miele'] // 面10: 精鋭総力戦
+            };
+            const stagePool = airTables[currentStage] || airTables[1];
+            const type = stagePool[Math.floor(Math.random() * stagePool.length)];
 
-            // Spawns 1 giant Carlbara, dolgan squads, or giradospario rapid energy streams
+            // Spawns 1 giant Carlbara, dolgan squads, zegroff or giradospario rapid energy streams
             const isDolgan = (type === 'dolgan');
             const isGiradospario = (type === 'giradospario');
-            const count = (type === 'carlbara') ? 1 : ((isDolgan || isGiradospario) ? 4 : (4 + Math.floor(Math.random() * 3)));
+            const isZegroff = (type === 'zegroff');
+            const isVortex = (type === 'vortex');
+            const count = (type === 'carlbara') ? 1 : ((isDolgan || isGiradospario || isZegroff || isVortex) ? 3 : (4 + Math.floor(Math.random() * 3)));
             const startX = Math.random() * (this.virtualWidth - 120) + 60;
             const waveType = Math.random();
             
@@ -1426,15 +1440,15 @@ class GameController {
             for (let i = 0; i < count; i++) {
                 setTimeout(() => {
                     if (this.state !== 'PLAYING' || this.bossActive) return;
-                    const offset = (isDolgan || isGiradospario) ? i * 50 : i * 20;
-                    const enemyX = (isDolgan || isGiradospario)
-                        ? startX + (isGiradospario ? (Math.random() * 80 - 40) : (i - 1) * 50)
+                    const offset = (isDolgan || isGiradospario || isZegroff) ? i * 45 : i * 20;
+                    const enemyX = (isDolgan || isGiradospario || isZegroff)
+                        ? startX + (isGiradospario ? (Math.random() * 80 - 40) : (i - 1) * 45)
                         : startX + (waveType < 0.5 ? offset : -offset);
-                    const spawnY = -20 - (isGiradospario ? i * 40 : (isDolgan ? i * 30 : 0));
+                    const spawnY = -20 - (isGiradospario ? i * 40 : (isDolgan ? i * 30 : (isZegroff ? i * 35 : 0)));
                     const ae = new AirEnemy(enemyX, spawnY, type);
-                    if (type === 'fleeno' || type === 'giradospario') ae.spawnX = enemyX;
+                    if (type === 'fleeno' || type === 'giradospario' || type === 'vortex') ae.spawnX = enemyX;
                     this.airEnemies.push(ae);
-                }, i * (isGiradospario ? 120 : 220)); // Giradospario fires faster in succession
+                }, i * (isGiradospario ? 120 : (isZegroff ? 180 : 220))); // Giradospario/Zegroff fire faster in succession
             }
         }
 
@@ -1807,6 +1821,10 @@ class GameController {
                 } else if (shootPattern === 'fast') {
                     // Fast targeted bullet
                     this.enemyBullets.push(new EnemyBullet(sx, sy, px, py, null, fastBulletSpeed));
+                } else if (shootPattern === 'twin') {
+                    // Gilgar twin cannon shots
+                    this.enemyBullets.push(new EnemyBullet(sx - 5, sy, px, py, null, bSpeed * 1.05));
+                    this.enemyBullets.push(new EnemyBullet(sx + 5, sy, px, py, null, bSpeed * 1.05));
                 }
             }
         });
@@ -2210,6 +2228,8 @@ class GameController {
                     else if (enemy.type === 'bosaraba') points = 600;
                     else if (enemy.type === 'pirkan')   points = 150;
                     else if (enemy.type === 'nru')      points = 2000;
+                    else if (enemy.type === 'zolgos')   points = 500;
+                    else if (enemy.type === 'gilgar')   points = 350;
 
                     // Trigger ground explosion
                     this.explosions.push(new Explosion(enemy.x, enemy.screenY, 40, 'ground'));
@@ -2595,6 +2615,9 @@ class GameController {
                         else if (enemy.type === 'gyrol')    points = 100;
                         else if (enemy.type === 'spirox')   points = 200;
                         else if (enemy.type === 'dolgan')   points = 150; // per ship (3 ships = 450 total)
+                        else if (enemy.type === 'giradospario') points = 150;
+                        else if (enemy.type === 'vortex')   points = 180;
+                        else if (enemy.type === 'zegroff')  points = 300;
                         
                         this.addScore(points);
                         this.scoreTexts.push(new ScoreText(enemy.x, enemy.y, String(points), '#ffffff'));
@@ -2792,6 +2815,10 @@ class GameController {
                         this.graphics.drawGrankan(this.ctx, enemy.x, enemy.screenY, enemy.w, enemy.h);
                     } else if (enemy.type === 'nru') {
                         this.graphics.drawNru(this.ctx, enemy.x, enemy.screenY, enemy.w, enemy.nruState, enemy.growth);
+                    } else if (enemy.type === 'zolgos') {
+                        this.graphics.drawZolgos(this.ctx, enemy.x, enemy.screenY, enemy.w, enemy.h, this.time * 0.05, enemy.shieldActive);
+                    } else if (enemy.type === 'gilgar') {
+                        this.graphics.drawGilgar(this.ctx, enemy.x, enemy.screenY, enemy.w, enemy.h, this.time * 0.05);
                     }
                 }
             }
@@ -3222,6 +3249,10 @@ class GameController {
                 this.graphics.drawDolgan(this.ctx, enemy.x, enemy.y, enemy.w, enemy.h, t, enemy.hitFlash > 0);
             } else if (enemy.type === 'giradospario') {
                 this.graphics.drawGiradospario(this.ctx, enemy.x, enemy.y, enemy.w, enemy.h, t);
+            } else if (enemy.type === 'vortex') {
+                this.graphics.drawVortex(this.ctx, enemy.x, enemy.y, enemy.w, enemy.h, t);
+            } else if (enemy.type === 'zegroff') {
+                this.graphics.drawZegroff(this.ctx, enemy.x, enemy.y, enemy.w, enemy.h, t, enemy.hitFlash > 0);
             }
         });
 

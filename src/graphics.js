@@ -2399,6 +2399,10 @@ class RetroGraphics {
                 this.drawDolgan(ctx, 0, 0, w, h, t, false);
             } else if (type === 'giradospario') {
                 this.drawGiradospario(ctx, 0, 0, w, h, t);
+            } else if (type === 'vortex') {
+                this.drawVortex(ctx, 0, 0, w, h, t);
+            } else if (type === 'zegroff') {
+                this.drawZegroff(ctx, 0, 0, w, h, t, false);
             } else if (type === 'zorval') {
                 this.drawZorval(ctx, 0, 0, radius * 0.45, t);
             } else {
@@ -3463,5 +3467,307 @@ class RetroGraphics {
 
         ctx.restore();
     }
+
+    // ─────────────────────────────────────────────────────────────
+    // NEW ORIGINAL ENEMIES (4 TYPES: Vortex, Zegroff, Zolgos, Gilgar)
+    // ─────────────────────────────────────────────────────────────
+
+    // 1. Vortex (ヴォルテクス): 青白いプラズマ回転リングドローン (空中)
+    drawVortex(ctx, x, y, w, h, time) {
+        ctx.save();
+        ctx.translate(x, y);
+
+        const r = w * 0.5;
+
+        // Shadow
+        ctx.fillStyle = this.colors.shadow;
+        ctx.beginPath();
+        ctx.arc(8, 8, r * 0.9, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Outer Metallic Ring
+        ctx.strokeStyle = '#00f2fe';
+        ctx.lineWidth = 3.5;
+        ctx.beginPath();
+        ctx.arc(0, 0, r * 0.85, 0, Math.PI * 2);
+        ctx.stroke();
+
+        // Glowing cyan energy ring
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.arc(0, 0, r * 0.85, 0, Math.PI * 2);
+        ctx.stroke();
+
+        // 3 Orbiting metallic vanes (Spinning)
+        const rot = time * 3;
+        for (let i = 0; i < 3; i++) {
+            const ang = rot + (i * Math.PI * 2 / 3);
+            const vx = Math.cos(ang) * (r * 0.7);
+            const vy = Math.sin(ang) * (r * 0.7);
+            
+            ctx.save();
+            ctx.translate(vx, vy);
+            ctx.rotate(ang + Math.PI / 2);
+            
+            ctx.fillStyle = '#b0c4de';
+            ctx.strokeStyle = '#1b2a4a';
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.moveTo(0, -6);
+            ctx.lineTo(4, 4);
+            ctx.lineTo(-4, 4);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+            ctx.restore();
+        }
+
+        // Center Pulsing Core
+        const coreR = 5 + Math.sin(time * 6) * 1.5;
+        const grad = ctx.createRadialGradient(0, 0, 1, 0, 0, coreR);
+        grad.addColorStop(0, '#ffffff');
+        grad.addColorStop(0.5, '#00d2ff');
+        grad.addColorStop(1, '#0040aa');
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.arc(0, 0, coreR, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.restore();
+    }
+
+    // 2. Zegroff (ゼグロフ): 重装甲ステルス重巡戦闘機 (空中・耐久2)
+    drawZegroff(ctx, x, y, w, h, time, hitFlash = false) {
+        ctx.save();
+        ctx.translate(x, y);
+
+        const halfW = w * 0.55;
+        const halfH = h * 0.65;
+
+        // Ground shadow
+        ctx.fillStyle = this.colors.shadow;
+        ctx.beginPath();
+        ctx.moveTo(10, -halfH + 10);
+        ctx.lineTo(halfW + 10, halfH + 10);
+        ctx.lineTo(0, halfH * 0.6 + 10);
+        ctx.lineTo(-halfW + 10, halfH + 10);
+        ctx.closePath();
+        ctx.fill();
+
+        if (hitFlash) {
+            ctx.fillStyle = '#ffffff';
+            ctx.beginPath();
+            ctx.moveTo(0, -halfH);
+            ctx.lineTo(halfW, halfH);
+            ctx.lineTo(0, halfH * 0.5);
+            ctx.lineTo(-halfW, halfH);
+            ctx.closePath();
+            ctx.fill();
+            ctx.restore();
+            return;
+        }
+
+        // Angular Arrowhead Jet Silhouette with Xevious Metallic Shading
+        // Left Wing / Facet (Light silver highlight)
+        ctx.fillStyle = '#d0d8e8';
+        ctx.beginPath();
+        ctx.moveTo(0, -halfH);
+        ctx.lineTo(0, halfH * 0.5);
+        ctx.lineTo(-halfW * 0.45, halfH * 0.7);
+        ctx.lineTo(-halfW, halfH);
+        ctx.lineTo(-halfW * 0.25, 0);
+        ctx.closePath();
+        ctx.fill();
+
+        // Right Wing / Facet (Shadow side)
+        ctx.fillStyle = '#687289';
+        ctx.beginPath();
+        ctx.moveTo(0, -halfH);
+        ctx.lineTo(halfW * 0.25, 0);
+        ctx.lineTo(halfW, halfH);
+        ctx.lineTo(halfW * 0.45, halfH * 0.7);
+        ctx.lineTo(0, halfH * 0.5);
+        ctx.closePath();
+        ctx.fill();
+
+        // Center spine / cockpit canopy (Red / Gold Xenon visor)
+        ctx.fillStyle = '#22252e';
+        ctx.beginPath();
+        ctx.moveTo(0, -halfH * 0.6);
+        ctx.lineTo(4, -halfH * 0.1);
+        ctx.lineTo(0, halfH * 0.25);
+        ctx.lineTo(-4, -halfH * 0.1);
+        ctx.closePath();
+        ctx.fill();
+
+        // Pulsing visor glow
+        ctx.fillStyle = '#ff3344';
+        ctx.beginPath();
+        ctx.arc(0, -halfH * 0.1, 2.5, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Twin Thrusters
+        const thrusterFlame = 4 + Math.sin(time * 15) * 3;
+        ctx.fillStyle = '#ffaa00';
+        ctx.fillRect(-halfW * 0.35, halfH * 0.65, 3, thrusterFlame);
+        ctx.fillRect(halfW * 0.35 - 3, halfH * 0.65, 3, thrusterFlame);
+
+        // Crisp Black Contours
+        ctx.strokeStyle = '#121622';
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.moveTo(0, -halfH);
+        ctx.lineTo(halfW, halfH);
+        ctx.lineTo(0, halfH * 0.5);
+        ctx.lineTo(-halfW, halfH);
+        ctx.closePath();
+        ctx.stroke();
+
+        ctx.restore();
+    }
+
+    // 3. Zolgos (ゾルゴス): 六角形重地雷サイロ砲台 (地上・シールド開閉)
+    drawZolgos(ctx, x, y, w, h, time, shieldActive = false) {
+        ctx.save();
+        ctx.translate(x, y);
+
+        const r = w * 0.5;
+
+        // Cast Ground Shadow
+        ctx.fillStyle = this.colors.shadow;
+        ctx.beginPath();
+        ctx.ellipse(8, 8, r * 1.05, r * 0.9, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Heavy Concrete / Hexagonal Metallic Base
+        ctx.fillStyle = '#4a5263';
+        ctx.strokeStyle = '#252934';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        for (let i = 0; i < 6; i++) {
+            const ang = (i * Math.PI / 3) + Math.PI / 6;
+            const px = Math.cos(ang) * r;
+            const py = Math.sin(ang) * (r * 0.88);
+            if (i === 0) ctx.moveTo(px, py);
+            else ctx.lineTo(px, py);
+        }
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // 3D Metallic Bevel Facets
+        ctx.fillStyle = '#838e9e';
+        ctx.beginPath();
+        for (let i = 0; i < 6; i++) {
+            const ang = (i * Math.PI / 3) + Math.PI / 6;
+            const px = Math.cos(ang) * (r * 0.75);
+            const py = Math.sin(ang) * (r * 0.66);
+            if (i === 0) ctx.moveTo(px, py);
+            else ctx.lineTo(px, py);
+        }
+        ctx.closePath();
+        ctx.fill();
+
+        // Center Silo Pit
+        ctx.fillStyle = '#161920';
+        ctx.beginPath();
+        ctx.arc(0, 0, r * 0.45, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Heavy Plasma Cannon or Shield Emitter in Center
+        if (shieldActive) {
+            // Hexagonal Shimmering Barrier Shield
+            ctx.strokeStyle = 'rgba(0, 240, 255, ' + (0.6 + Math.sin(time * 12) * 0.3) + ')';
+            ctx.fillStyle = 'rgba(0, 240, 255, 0.25)';
+            ctx.lineWidth = 2.5;
+            ctx.beginPath();
+            ctx.arc(0, 0, r * 1.15, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+
+            // Inner electric spark
+            ctx.fillStyle = '#ffffff';
+            ctx.beginPath();
+            ctx.arc(0, 0, 4, 0, Math.PI * 2);
+            ctx.fill();
+        } else {
+            // Glowing Warning Red Core / Ready to fire
+            const pulse = 3 + Math.sin(time * 8) * 1.5;
+            ctx.fillStyle = '#ff2233';
+            ctx.beginPath();
+            ctx.arc(0, 0, pulse, 0, Math.PI * 2);
+            ctx.fill();
+        }
+
+        ctx.restore();
+    }
+
+    // 4. Gilgar (ギルガル): ツインキャノンキャタピラ戦車 (地上)
+    drawGilgar(ctx, x, y, w, h, time, direction = 'down') {
+        ctx.save();
+        ctx.translate(x, y);
+
+        const hw = w * 0.5;
+        const hh = h * 0.5;
+
+        // Shadow
+        ctx.fillStyle = this.colors.shadow;
+        ctx.fillRect(-hw + 8, -hh + 8, w, h);
+
+        // Tread 1: Left Crawler Track (Dark Charcoal with moving segments)
+        ctx.fillStyle = '#2b2f3a';
+        ctx.fillRect(-hw, -hh, hw * 0.45, h);
+        // Tread 2: Right Crawler Track
+        ctx.fillRect(hw - hw * 0.45, -hh, hw * 0.45, h);
+
+        // Tread rungs (animation based on time)
+        ctx.strokeStyle = '#555e70';
+        ctx.lineWidth = 1;
+        const offset = (time * 20) % 6;
+        for (let ty = -hh + offset; ty < hh; ty += 6) {
+            ctx.beginPath();
+            ctx.moveTo(-hw, ty); ctx.lineTo(-hw + hw * 0.45, ty);
+            ctx.moveTo(hw - hw * 0.45, ty); ctx.lineTo(hw, ty);
+            ctx.stroke();
+        }
+
+        // Main Hull (Xevious Metallic Silver & Dark Grey)
+        ctx.fillStyle = '#7a8599';
+        ctx.strokeStyle = '#1b1e26';
+        ctx.lineWidth = 1.2;
+        ctx.fillRect(-hw * 0.55, -hh * 0.8, hw * 1.1, hh * 1.6);
+        ctx.strokeRect(-hw * 0.55, -hh * 0.8, hw * 1.1, hh * 1.6);
+
+        // Top Armor Chamfer (Light highlight facet)
+        ctx.fillStyle = '#c5cfe0';
+        ctx.beginPath();
+        ctx.moveTo(-hw * 0.45, -hh * 0.7);
+        ctx.lineTo(hw * 0.45, -hh * 0.7);
+        ctx.lineTo(hw * 0.3, 0);
+        ctx.lineTo(-hw * 0.3, 0);
+        ctx.closePath();
+        ctx.fill();
+
+        // Twin Cannon Barrels (Pointing downward towards player)
+        ctx.fillStyle = '#1e222d';
+        ctx.strokeStyle = '#000000';
+        ctx.lineWidth = 1;
+        // Left barrel
+        ctx.fillRect(-6, hh * 0.2, 3.5, hh * 0.9);
+        ctx.strokeRect(-6, hh * 0.2, 3.5, hh * 0.9);
+        // Right barrel
+        ctx.fillRect(2.5, hh * 0.2, 3.5, hh * 0.9);
+        ctx.strokeRect(2.5, hh * 0.2, 3.5, hh * 0.9);
+
+        // Turret Center Dome (Bronze/Gold Commander Hatch)
+        ctx.fillStyle = '#e5a525';
+        ctx.beginPath();
+        ctx.arc(0, 0, 4, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.restore();
+    }
 }
+
 
