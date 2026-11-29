@@ -579,7 +579,7 @@ class RetroGraphics {
     }
 
     // Giant Boss (Stage-Specific Custom Silhouettes, Shapes & 3D Shading)
-    drawBandoagenesis(ctx, x, y, size, coreExposed, coreHealth, time, rotation = 0, scale = 1.0, hatches = [], rawStageTheme = 1, cleaveProgress = 0) {
+    drawBandoagenesis(ctx, x, y, size, coreExposed, coreHealth, time, rotation = 0, scale = 1.0, hatches = [], rawStageTheme = 1, cleaveProgress = 0, playerX = null, playerY = null) {
         const stageThemeIndex = (((Number(rawStageTheme) || 1) - 1) % 10) + 1;
         ctx.save();
         ctx.translate(x, y);
@@ -1583,7 +1583,7 @@ class RetroGraphics {
             const eyeRad = w * 0.18;
 
             if (coreHealth <= 0) {
-                // ── COMPLETELY RUPTURED HOLLOW BLOODY SOCKET WITH TORN NERVE STUMPS & OOZING BLOOD ──
+                // ── COMPLETELY RUPTURED HOLLOW BLOODY SOCKET WITH TORN LONG NERVE STUMPS & OOZING BLOOD ──
                 const voidGrad = ctx.createRadialGradient(0, 0, 4, 0, 0, eyeRad * 1.15);
                 voidGrad.addColorStop(0.0, '#0a0003');
                 voidGrad.addColorStop(0.6, '#28000c');
@@ -1593,31 +1593,39 @@ class RetroGraphics {
                 ctx.arc(0, 0, eyeRad * 1.05, 0, Math.PI * 2);
                 ctx.fill();
                 ctx.strokeStyle = '#3d0010';
-                ctx.lineWidth = 4;
+                ctx.lineWidth = 5;
                 ctx.stroke();
 
-                // Torn ragged nerve fiber stumps hanging out of the socket rim
-                ctx.strokeStyle = '#b71c1c';
-                ctx.lineWidth = 2.5;
-                for (let n = 0; n < 10; n++) {
-                    const ang = (n * Math.PI * 2) / 10 + 0.15;
-                    const stumpLen = eyeRad * (0.25 + 0.2 * Math.sin(n * 2.3));
+                // Torn ragged nerve fiber stumps - significantly thicker, longer & writhing outwards
+                for (let n = 0; n < 14; n++) {
+                    const ang = (n * Math.PI * 2) / 14 + 0.15;
+                    const stumpLen = eyeRad * (0.8 + 0.45 * Math.sin(time * 8 + n * 1.9));
+                    const wiggle = Math.sin(time * 12 + n * 2.3) * (eyeRad * 0.35);
+                    ctx.strokeStyle = (n % 2 === 0) ? '#d50000' : '#880e4f';
+                    ctx.lineWidth = (n % 3 === 0) ? 6.5 : 4.2;
+                    ctx.lineCap = 'round';
                     ctx.beginPath();
-                    ctx.moveTo(Math.cos(ang) * (eyeRad * 0.95), Math.sin(ang) * (eyeRad * 0.95));
+                    ctx.moveTo(Math.cos(ang) * (eyeRad * 0.85), Math.sin(ang) * (eyeRad * 0.85));
                     ctx.quadraticCurveTo(
-                        Math.cos(ang + 0.3) * (eyeRad * 0.7), Math.sin(ang + 0.3) * (eyeRad * 0.7),
-                        Math.cos(ang) * (eyeRad * 0.95 - stumpLen), Math.sin(ang) * (eyeRad * 0.95 - stumpLen)
+                        Math.cos(ang + 0.4) * (eyeRad * 1.1) + wiggle, Math.sin(ang + 0.4) * (eyeRad * 1.1) + wiggle,
+                        Math.cos(ang) * (eyeRad * 0.85 + stumpLen), Math.sin(ang) * (eyeRad * 0.85 + stumpLen)
                     );
                     ctx.stroke();
+
+                    // Bulging viscous bloody nodules along nerve stumps
+                    ctx.fillStyle = '#ff1744';
+                    ctx.beginPath();
+                    ctx.arc(Math.cos(ang) * (eyeRad * 0.85 + stumpLen * 0.6), Math.sin(ang) * (eyeRad * 0.85 + stumpLen * 0.6), 3.5, 0, Math.PI * 2);
+                    ctx.fill();
                 }
 
                 // Dripping viscera & overflowing blood pooling around the hollow cavity
-                ctx.fillStyle = 'rgba(183, 28, 28, 0.85)';
-                for (let d = 0; d < 8; d++) {
-                    const dAng = (d * Math.PI * 2) / 8 + Math.PI / 8;
-                    const dDist = eyeRad * (0.9 + 0.2 * Math.sin(time * 12 + d * 1.7));
+                ctx.fillStyle = 'rgba(183, 28, 28, 0.9)';
+                for (let d = 0; d < 10; d++) {
+                    const dAng = (d * Math.PI * 2) / 10 + Math.PI / 10;
+                    const dDist = eyeRad * (0.95 + 0.25 * Math.sin(time * 14 + d * 1.7));
                     ctx.beginPath();
-                    ctx.arc(Math.cos(dAng) * dDist, Math.sin(dAng) * dDist, 5 + 3 * Math.sin(d * 1.5), 0, Math.PI * 2);
+                    ctx.arc(Math.cos(dAng) * dDist, Math.sin(dAng) * dDist, 6 + 3.5 * Math.sin(d * 1.5), 0, Math.PI * 2);
                     ctx.fill();
                 }
             } else {
@@ -1649,29 +1657,46 @@ class RetroGraphics {
                     ctx.stroke();
                 });
 
-                // Iris (Deep crimson bio-ring with pulsating striated fibers)
-                const irisRad = eyeRad * 0.65;
-                const irisGrad = ctx.createRadialGradient(0, 0, 2, 0, 0, irisRad);
+                // Calculate Pupil & Iris offset tracking the player!
+                let lookOffsetX = 0;
+                let lookOffsetY = 0;
+                if (playerX !== null && playerY !== null) {
+                    const worldAngle = Math.atan2(playerY - y, playerX - x);
+                    const localAngle = worldAngle - rotation;
+                    const maxLookDist = eyeRad * 0.32;
+                    lookOffsetX = Math.cos(localAngle) * maxLookDist;
+                    lookOffsetY = Math.sin(localAngle) * maxLookDist;
+                }
+
+                // Iris (Deep crimson bio-ring with pulsating striated fibers, tracks player)
+                const irisRad = eyeRad * 0.62;
+                const irisGrad = ctx.createRadialGradient(lookOffsetX, lookOffsetY, 2, lookOffsetX, lookOffsetY, irisRad);
                 irisGrad.addColorStop(0.0, '#ff1a35');
                 irisGrad.addColorStop(0.5, '#b30018');
                 irisGrad.addColorStop(0.85, '#5e000d');
                 irisGrad.addColorStop(1.0, '#220005');
                 ctx.fillStyle = irisGrad;
                 ctx.beginPath();
-                ctx.arc(0, 0, irisRad, 0, Math.PI * 2);
+                ctx.arc(lookOffsetX, lookOffsetY, irisRad, 0, Math.PI * 2);
                 ctx.fill();
 
-                // Pupil (Black slit/abyss that dilates when exposed)
+                // Pupil (Black abyss tracking player, dilates when exposed)
                 const pupilRad = coreExposed ? (irisRad * (0.45 + pulse * 0.12)) : (irisRad * 0.32);
                 ctx.fillStyle = '#080002';
                 ctx.beginPath();
-                ctx.ellipse(0, 0, pupilRad, pupilRad * 1.15, 0, 0, Math.PI * 2);
+                ctx.ellipse(lookOffsetX, lookOffsetY, pupilRad, pupilRad * 1.15, 0, 0, Math.PI * 2);
                 ctx.fill();
 
-                // Cornea Specular Gloss Reflection
+                // Cornea Specular Gloss Reflection (Fixed gloss on spherical surface)
                 ctx.fillStyle = 'rgba(255, 255, 255, 0.75)';
                 ctx.beginPath();
                 ctx.ellipse(-eyeRad * 0.35, -eyeRad * 0.35, eyeRad * 0.22, eyeRad * 0.12, -Math.PI / 4, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Secondary small specular twinkle on pupil
+                ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
+                ctx.beginPath();
+                ctx.arc(lookOffsetX - pupilRad * 0.35, lookOffsetY - pupilRad * 0.35, 2.5, 0, Math.PI * 2);
                 ctx.fill();
 
                 if (!coreExposed) {
@@ -2276,6 +2301,54 @@ class RetroGraphics {
             ctx.arc(0, 0, currentRadius, 0, Math.PI * 2);
             ctx.fill();
         } 
+        else if (style === 'gasoline' || type === 'gasoline') {
+            // ── GASOLINE FIRE BILLOWING ERUPTION ("火のついたガソリンがモワッと出るような演出") ──
+            const opacity = Math.max(0, 1 - progress);
+            const expandRad = currentRadius * (1.0 + progress * 0.4);
+
+            // 1. Heavy rolling black/sooty smoke plume backdrop
+            ctx.fillStyle = `rgba(25, 12, 10, ${opacity * 0.65})`;
+            for (let s = 0; s < 7; s++) {
+                const sAng = (s * Math.PI * 2) / 7 + progress * 0.8;
+                const sDist = expandRad * 0.72;
+                const sR = expandRad * 0.52;
+                ctx.beginPath();
+                ctx.arc(Math.cos(sAng) * sDist, Math.sin(sAng) * sDist - expandRad * 0.15, sR, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            // 2. Heavy dark-crimson billowing flame mantle
+            ctx.fillStyle = `rgba(180, 25, 0, ${opacity * 0.82})`;
+            for (let f = 0; f < 6; f++) {
+                const fAng = (f * Math.PI * 2) / 6 + 0.35 + progress * 0.5;
+                const fDist = expandRad * 0.52;
+                const fR = expandRad * 0.44;
+                ctx.beginPath();
+                ctx.arc(Math.cos(fAng) * fDist, Math.sin(fAng) * fDist - expandRad * 0.1, fR, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            // 3. Atomized burning gasoline fiery orange cloud
+            const gasGrad = ctx.createRadialGradient(0, -expandRad * 0.1, expandRad * 0.08, 0, 0, expandRad * 0.78);
+            gasGrad.addColorStop(0.0, `rgba(255, 255, 220, ${opacity})`);
+            gasGrad.addColorStop(0.25, `rgba(255, 200, 30, ${opacity * 0.95})`);
+            gasGrad.addColorStop(0.60, `rgba(255, 75, 5, ${opacity * 0.88})`);
+            gasGrad.addColorStop(0.90, `rgba(160, 20, 0, ${opacity * 0.50})`);
+            gasGrad.addColorStop(1.0, 'rgba(40, 5, 0, 0)');
+            ctx.fillStyle = gasGrad;
+            ctx.beginPath();
+            ctx.arc(0, -expandRad * 0.1, expandRad * 0.78, 0, Math.PI * 2);
+            ctx.fill();
+
+            // 4. White-hot ignition flash core at the center (fades fast)
+            if (progress < 0.65) {
+                const coreOp = (1 - progress / 0.65);
+                ctx.fillStyle = `rgba(255, 250, 210, ${coreOp * 0.95})`;
+                ctx.beginPath();
+                ctx.arc(0, 0, expandRad * 0.38 * (1 - progress * 0.5), 0, Math.PI * 2);
+                ctx.fill();
+            }
+        }
         else {
             // Air enemy types
             if (style === 'fire') {

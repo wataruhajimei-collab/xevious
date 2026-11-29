@@ -37,6 +37,7 @@ class GameController {
         this.valchuras = [];
         this.zorvals = [];
         this.bossFragments = [];
+        this.groundBloodSplats = [];
         
         // Spawning wave timers
         this.airSpawnTimer = 0;
@@ -487,6 +488,7 @@ class GameController {
         this.bossActive = false;
         this.boss = null;
         this.bossFragments = [];
+        this.groundBloodSplats = [];
         this.zorvals = [];
         this.bossSpawned = false;
         this.nextExtendScore = 20000;
@@ -572,6 +574,7 @@ class GameController {
         this.valchuras = [];
         this.zorvals = [];
         this.bossFragments = [];
+        this.groundBloodSplats = [];
         this.boss = null;
         this.bossActive = false;
         this.bossSpawned = false;
@@ -1914,11 +1917,17 @@ class GameController {
                     const range = 65 * this.boss.scale;
                     const ox = this.boss.x + (Math.random() * range * 2 - range);
                     const oy = this.boss.y + (Math.random() * range * 2 - range);
-                    const expSize = (Math.random() > 0.6) ? 65 : 42;
-                    const type = isBio ? ((Math.random() > 0.5) ? 'fire' : 'both') : ((Math.random() > 0.5) ? 'fire' : 'air');
-                    this.explosions.push(new Explosion(ox, oy, expSize * this.boss.scale, type));
+                    const expSize = (Math.random() > 0.6) ? 75 : 50;
+                    const isGas = Math.random() < 0.65;
+                    const type = isGas ? 'gasoline' : (isBio ? 'fire' : 'air');
+                    const style = isGas ? 'gasoline' : (isBio ? 'both' : 'fire');
+                    this.explosions.push(new Explosion(ox, oy, expSize * this.boss.scale, type, style));
                     
                     if (isBio) {
+                        // Continuous blood dropping to ground during descent
+                        if (this.time % 18 === 0) {
+                            this.spawnGroundBlood(ox, oy, 40 * this.boss.scale, 2);
+                        }
                         // ── CONTINUOUS 5X SLOW-MO BLOOD & VISCERA FOUNTAIN ──
                         const bloodColors = ['#ff1744', '#b71c1c', '#ff5252', '#880e4f', '#d50000', '#f48fb1', '#800020'];
                         for (let p = 0; p < 8; p++) {
@@ -1999,27 +2008,39 @@ class GameController {
                     this.boss.scale = 0.5;
                     this.boss.landedRotation = this.boss.rotation;
 
-                    this.explosions.push(new Explosion(this.boss.x, this.boss.y, 140, 'ground'));
-                    this.explosions.push(new Explosion(this.boss.x - 35, this.boss.y - 25, 90, 'both'));
-                    this.explosions.push(new Explosion(this.boss.x + 35, this.boss.y + 20, 90, 'both'));
+                    // Colossal gasoline fiery explosion
+                    this.explosions.push(new Explosion(this.boss.x, this.boss.y, 160, 'gasoline', 'gasoline'));
+                    this.explosions.push(new Explosion(this.boss.x - 35, this.boss.y - 25, 110, 'gasoline', 'gasoline'));
+                    this.explosions.push(new Explosion(this.boss.x + 35, this.boss.y + 20, 110, 'gasoline', 'gasoline'));
+                    this.explosions.push(new Explosion(this.boss.x, this.boss.y, 130, 'ground'));
 
-                    for (let p = 0; p < 45; p++) {
-                        const pt = new Particle(this.boss.x, this.boss.y, Math.random() > 0.5 ? '#ff4444' : '#ffcc00');
+                    // Ground blood staining on impact for bio boss
+                    if (isBio) {
+                        this.spawnGroundBlood(this.boss.x, this.boss.y, 130, 8);
+                    }
+
+                    // Crisp fast-fading sparks (yellow lingering shortened)
+                    for (let p = 0; p < 35; p++) {
+                        const pt = new Particle(this.boss.x, this.boss.y, Math.random() > 0.5 ? '#ff4444' : '#ffaa00');
                         pt.vx = (Math.random() * 8 - 4);
                         pt.vy = (Math.random() * 8 - 4);
+                        pt.maxLife = 20 + Math.random() * 12;
                         this.particles.push(pt);
                     }
 
                     this.audio.playGroundExplosion();
                     this.audio.playGroundExplosion();
 
-                    // Delayed secondary ground detonations in the smoking crater
+                    // Delayed secondary gasoline ground detonations in the smoking crater
                     for (let i = 0; i < 3; i++) {
-                        const ex = this.boss.x + (Math.random() * 70 - 35);
-                        const ey = this.boss.y + (Math.random() * 70 - 35);
+                        const ex = this.boss.x + (Math.random() * 80 - 40);
+                        const ey = this.boss.y + (Math.random() * 80 - 40);
                         setTimeout(() => {
                             if (this.boss && this.state === 'PLAYING') {
-                                this.explosions.push(new Explosion(ex, ey, 55, 'ground'));
+                                this.explosions.push(new Explosion(ex, ey, 75, 'gasoline', 'gasoline'));
+                                if (isBio) {
+                                    this.spawnGroundBlood(ex, ey, 45, 2);
+                                }
                                 this.audio.playGroundExplosion();
                             }
                         }, 120 + i * 160);
@@ -2060,6 +2081,14 @@ class GameController {
                         frag.vRot = 0;
                         frag.vRotX = 0;
                         frag.vRotY = 0;
+
+                        // Bio fragment landing splashes huge blood onto terrain!
+                        if (frag.type === 'giant_eyeball') {
+                            this.spawnGroundBlood(frag.x, frag.y, 75, 4);
+                        } else if (frag.type === 'viscera_organ' || frag.type === 'severed_brain_lobe' || frag.type === 'meat_chunk') {
+                            this.spawnGroundBlood(frag.x, frag.y, 35, 1);
+                        }
+
                         // Small impact thud / dust
                         const impactColor = (frag.type === 'giant_eyeball' || frag.type === 'viscera_organ' || frag.type === 'severed_brain_lobe') ? '#880e4f' : '#666666';
                         for (let d = 0; d < 5; d++) {
@@ -2080,6 +2109,11 @@ class GameController {
                             seg.y += this.scrollSpeed;
                         });
                     }
+                    if (frag.nerveBranch) {
+                        frag.nerveBranch.forEach(bSeg => {
+                            bSeg.y += this.scrollSpeed;
+                        });
+                    }
                 } else {
                     // AIR PHASE: Flies outward and falls toward ground
                     frag.x += frag.vx;
@@ -2092,22 +2126,44 @@ class GameController {
                     if (frag.life) frag.life--;
 
                     // Trailing nerve cords for giant eyeball
-                    if (frag.type === 'giant_eyeball' && frag.nerveSegments) {
-                        let prevX = frag.x;
-                        let prevY = frag.y;
-                        for (let s = 0; s < frag.nerveSegments.length; s++) {
-                            const seg = frag.nerveSegments[s];
-                            const dx = prevX - seg.x;
-                            const dy = prevY - seg.y;
-                            const dist = Math.sqrt(dx * dx + dy * dy);
-                            const targetDist = 14;
-                            if (dist > targetDist) {
-                                seg.x += (dx / dist) * (dist - targetDist) * 0.6;
-                                seg.y += (dy / dist) * (dist - targetDist) * 0.6;
+                    if (frag.type === 'giant_eyeball') {
+                        if (frag.nerveSegments) {
+                            let prevX = frag.x;
+                            let prevY = frag.y;
+                            for (let s = 0; s < frag.nerveSegments.length; s++) {
+                                const seg = frag.nerveSegments[s];
+                                const dx = prevX - seg.x;
+                                const dy = prevY - seg.y;
+                                const dist = Math.sqrt(dx * dx + dy * dy);
+                                const targetDist = 12;
+                                if (dist > targetDist) {
+                                    seg.x += (dx / dist) * (dist - targetDist) * 0.65;
+                                    seg.y += (dy / dist) * (dist - targetDist) * 0.65;
+                                }
+                                seg.y -= 0.25;
+                                prevX = seg.x;
+                                prevY = seg.y;
                             }
-                            seg.y -= 0.2;
-                            prevX = seg.x;
-                            prevY = seg.y;
+                        }
+                        if (frag.nerveBranch) {
+                            // Secondary branch roots off segment 4
+                            const root = frag.nerveSegments ? (frag.nerveSegments[4] || frag) : frag;
+                            let bPrevX = root.x + 8;
+                            let bPrevY = root.y;
+                            for (let b = 0; b < frag.nerveBranch.length; b++) {
+                                const bSeg = frag.nerveBranch[b];
+                                const bdx = bPrevX - bSeg.x;
+                                const bdy = bPrevY - bSeg.y;
+                                const bdist = Math.sqrt(bdx * bdx + bdy * bdy);
+                                const bTarget = 10;
+                                if (bdist > bTarget) {
+                                    bSeg.x += (bdx / bdist) * (bdist - bTarget) * 0.65;
+                                    bSeg.y += (bdy / bdist) * (bdist - bTarget) * 0.65;
+                                }
+                                bSeg.x += Math.sin(this.time * 0.2 + b) * 0.4;
+                                bPrevX = bSeg.x;
+                                bPrevY = bSeg.y;
+                            }
                         }
                     }
 
@@ -2346,39 +2402,43 @@ class GameController {
             });
         }
 
-        // Initial core rupture
+        // Initial core rupture: gasoline fire billowing eruption
         this.audio.playGroundExplosion();
-        this.explosions.push(new Explosion(this.boss.x, this.boss.y, 120, 'fire'));
-        this.explosions.push(new Explosion(this.boss.x, this.boss.y, 80, 'air'));
+        this.explosions.push(new Explosion(this.boss.x, this.boss.y, 140, 'gasoline', 'gasoline'));
+        this.explosions.push(new Explosion(this.boss.x + (Math.random() * 40 - 20), this.boss.y + (Math.random() * 40 - 20), 100, 'gasoline', 'gasoline'));
+        this.explosions.push(new Explosion(this.boss.x, this.boss.y, 90, 'fire'));
 
         if (isBioBoss) {
             // ── STAGE 10 5X SLOW-MOTION VISCERAL POP-OUT: FULL GRADIUS BIO-ERUPTION! ──
-            // 1. Primary Giant Eyeball pops out forward (5x slower leisurely arc with trailing nerve cords!)
+            // 1. Primary Giant Eyeball pops out forward with thick, long multi-branched optic nerves ("ニュルッと飛び出させて")
+            const baseSegments = [];
+            for (let s = 0; s < 18; s++) {
+                baseSegments.push({ x: this.boss.x, y: this.boss.y });
+            }
+            const branchSegments = [];
+            for (let s = 0; s < 12; s++) {
+                branchSegments.push({ x: this.boss.x, y: this.boss.y });
+            }
             this.bossFragments.push({
                 type: 'giant_eyeball',
                 x: this.boss.x,
                 y: this.boss.y,
-                vx: (Math.random() * 0.72 - 0.36), // 2x faster
-                vy: 0.88, // 2x faster forward leap
-                gravity: 0.016, // 2x faster gravity
+                vx: (Math.random() * 0.8 - 0.4),
+                vy: 1.1, // strong forward pop-out leap
+                gravity: 0.018,
                 rot: 0,
-                vRot: (Math.random() > 0.5 ? 0.014 : -0.014), // 2x faster Z-axis rotation
-                scale: 1.15,
+                vRot: (Math.random() > 0.5 ? 0.016 : -0.016),
+                scale: 1.25,
                 decayScale: 0.0007,
-                size: 50,
+                size: 54,
                 life: 600,
                 landed: false,
-                nerveSegments: [
-                    { x: this.boss.x, y: this.boss.y },
-                    { x: this.boss.x, y: this.boss.y },
-                    { x: this.boss.x, y: this.boss.y },
-                    { x: this.boss.x, y: this.boss.y },
-                    { x: this.boss.x, y: this.boss.y },
-                    { x: this.boss.x, y: this.boss.y },
-                    { x: this.boss.x, y: this.boss.y },
-                    { x: this.boss.x, y: this.boss.y }
-                ]
+                nerveSegments: baseSegments,
+                nerveBranch: branchSegments
             });
+
+            // Flood the ground with initial massive crimson blood pools
+            this.spawnGroundBlood(this.boss.x, this.boss.y, 110, 4);
 
             // 2. Secondary Mini-Eyeballs bursting out laterally (5x slower)
             for (let e = 0; e < 2; e++) {
@@ -2516,14 +2576,14 @@ class GameController {
                 });
             }
 
-            // Core containment rupture sparks (5x slower drift, longer life)
-            for (let p = 0; p < 60; p++) {
+            // Core containment rupture sparks (short-lived crisp sparks, yellow spore lingering removed!)
+            for (let p = 0; p < 35; p++) {
                 const pt = new Particle(this.boss.x, this.boss.y, Math.random() > 0.5 ? '#ffffff' : (Math.random() > 0.5 ? '#ffaa00' : '#ff3b30'));
                 const ang = Math.random() * Math.PI * 2;
-                const spd = (Math.random() * 7 + 2) * 0.25;
+                const spd = (Math.random() * 8 + 3) * 0.35;
                 pt.vx = Math.cos(ang) * spd;
                 pt.vy = Math.sin(ang) * spd;
-                pt.maxLife = 80 + Math.random() * 70;
+                pt.maxLife = 22 + Math.random() * 14; // Shortened, no more endless spinning
                 this.particles.push(pt);
             }
         }
@@ -2543,6 +2603,37 @@ class GameController {
         // Resume gentle map scroll (0.35) during crash so screen drifts slowly and keeps boss on screen
         this.bossActive = false;
         this.scrollSpeed = 0.35;
+    }
+
+    // Spawn sprawling crimson blood splats on the ground that scroll with terrain
+    spawnGroundBlood(screenX, screenY, baseRadius = 60, splatCount = 3) {
+        if (!this.groundBloodSplats) this.groundBloodSplats = [];
+        const worldY = this.scrollY + screenY;
+        const bloodAlphas = [
+            'rgba(140, 5, 25, 0.88)',
+            'rgba(180, 10, 35, 0.85)',
+            'rgba(90, 0, 18, 0.92)',
+            'rgba(120, 0, 20, 0.86)'
+        ];
+
+        for (let i = 0; i < splatCount; i++) {
+            const ox = (i === 0) ? 0 : (Math.random() * baseRadius * 1.6 - baseRadius * 0.8);
+            const oy = (i === 0) ? 0 : (Math.random() * baseRadius * 1.4 - baseRadius * 0.7);
+            const r = (i === 0) ? baseRadius : baseRadius * (0.45 + Math.random() * 0.65);
+            this.groundBloodSplats.push({
+                x: screenX + ox,
+                worldY: worldY + oy,
+                r: r,
+                color: bloodAlphas[Math.floor(Math.random() * bloodAlphas.length)],
+                coreColor: 'rgba(50, 0, 10, 0.95)',
+                seed: Math.random() * Math.PI * 2
+            });
+        }
+
+        // Limit maximum blood splats to prevent memory/performance issues
+        if (this.groundBloodSplats.length > 120) {
+            this.groundBloodSplats = this.groundBloodSplats.slice(this.groundBloodSplats.length - 120);
+        }
     }
 
     checkCollisions() {
@@ -2771,6 +2862,37 @@ class GameController {
         // 1. Draw Terrain Map
         this.map.draw(this.ctx, this.scrollY);
 
+        // 1.5 Draw Ground Blood Splats (Stage 10 Defeat blood pools staining the earth!)
+        if (this.groundBloodSplats && this.groundBloodSplats.length > 0) {
+            this.ctx.save();
+            this.groundBloodSplats.forEach(b => {
+                const screenY = b.worldY - this.scrollY;
+                if (screenY > -b.r - 20 && screenY < this.virtualHeight + b.r + 20) {
+                    this.ctx.fillStyle = b.color;
+                    this.ctx.beginPath();
+                    // Draw organic irregular visceral blood puddle
+                    const pts = 8;
+                    for (let i = 0; i < pts; i++) {
+                        const ang = (i * Math.PI * 2) / pts;
+                        const dist = b.r * (0.8 + 0.35 * Math.sin(b.seed + i * 2.2));
+                        const px = b.x + Math.cos(ang) * dist;
+                        const py = screenY + Math.sin(ang) * dist * 0.72; // slight isometric foreshortening
+                        if (i === 0) this.ctx.moveTo(px, py);
+                        else this.ctx.lineTo(px, py);
+                    }
+                    this.ctx.closePath();
+                    this.ctx.fill();
+
+                    // Darker clotted coagulated center core
+                    this.ctx.fillStyle = b.coreColor;
+                    this.ctx.beginPath();
+                    this.ctx.ellipse(b.x, screenY, b.r * 0.45, b.r * 0.35, b.seed, 0, Math.PI * 2);
+                    this.ctx.fill();
+                }
+            });
+            this.ctx.restore();
+        }
+
         // 2. Draw Ground Enemies
         this.groundEnemies.forEach(enemy => {
             if (enemy.screenY >= -60 && enemy.screenY <= this.virtualHeight + 60) {
@@ -2853,7 +2975,9 @@ class GameController {
                 this.boss.scale || 1.0,
                 this.boss.hatches || [],
                 currentStageTheme,
-                cleaveProgress
+                cleaveProgress,
+                this.player ? this.player.x : null,
+                this.player ? this.player.y : null
             );
             
             // Draw burning internal fracture cracks directly on the falling hull
@@ -2908,14 +3032,15 @@ class GameController {
                 if (frag.type === 'giant_eyeball') {
                     // ── GIANT POPPED-OUT EYEBALL (Z-AXIS ROTATION ONLY - NEVER LOOKS THIN!) ──
                     // Trailing severed multi-segment optic nerve cords (drawn in world coords before eye globe)
+                    // Significantly thicker, longer and viscous ("目玉の神経をもっと太く長くしてニュルッと飛び出させて")
                     if (frag.nerveSegments && frag.nerveSegments.length > 1) {
                         this.ctx.save();
                         // Reset matrix to world space for drawing nerve cord trail
                         this.ctx.setTransform(1, 0, 0, 1, 0, 0);
 
-                        // Main thick fleshy optic trunk
-                        this.ctx.strokeStyle = '#800c28';
-                        this.ctx.lineWidth = 5.5 * frag.scale;
+                        // Outer fleshy sheath / connective tissue
+                        this.ctx.strokeStyle = '#4a0014';
+                        this.ctx.lineWidth = 14.0 * frag.scale;
                         this.ctx.lineCap = 'round';
                         this.ctx.lineJoin = 'round';
                         this.ctx.beginPath();
@@ -2925,9 +3050,9 @@ class GameController {
                         }
                         this.ctx.stroke();
 
-                        // Inner bloody core vessel
-                        this.ctx.strokeStyle = '#d50000';
-                        this.ctx.lineWidth = 2.4 * frag.scale;
+                        // Main thick fleshy optic trunk
+                        this.ctx.strokeStyle = '#99002b';
+                        this.ctx.lineWidth = 10.0 * frag.scale;
                         this.ctx.beginPath();
                         this.ctx.moveTo(frag.x, frag.y);
                         for (let s = 0; s < frag.nerveSegments.length; s++) {
@@ -2935,11 +3060,62 @@ class GameController {
                         }
                         this.ctx.stroke();
 
-                        // Dripping nerve end strands
-                        const lastSeg = frag.nerveSegments[frag.nerveSegments.length - 1];
-                        this.ctx.fillStyle = '#ff1744';
+                        // Inner bloody core vessel
+                        this.ctx.strokeStyle = '#ff1744';
+                        this.ctx.lineWidth = 4.5 * frag.scale;
                         this.ctx.beginPath();
-                        this.ctx.arc(lastSeg.x, lastSeg.y, 4 * frag.scale, 0, Math.PI * 2);
+                        this.ctx.moveTo(frag.x, frag.y);
+                        for (let s = 0; s < frag.nerveSegments.length; s++) {
+                            this.ctx.lineTo(frag.nerveSegments[s].x, frag.nerveSegments[s].y);
+                        }
+                        this.ctx.stroke();
+
+                        // Pulsating highlighted nerve fibers
+                        this.ctx.strokeStyle = '#ff80ab';
+                        this.ctx.lineWidth = 1.8 * frag.scale;
+                        this.ctx.beginPath();
+                        this.ctx.moveTo(frag.x, frag.y);
+                        for (let s = 0; s < frag.nerveSegments.length; s++) {
+                            const offset = Math.sin(this.time * 0.15 + s * 0.8) * 2.5 * frag.scale;
+                            this.ctx.lineTo(frag.nerveSegments[s].x + offset, frag.nerveSegments[s].y);
+                        }
+                        this.ctx.stroke();
+
+                        // Secondary branching nerve fiber if present
+                        if (frag.nerveBranch && frag.nerveBranch.length > 1) {
+                            const root = frag.nerveSegments[4] || frag;
+                            this.ctx.strokeStyle = '#b71c1c';
+                            this.ctx.lineWidth = 6.0 * frag.scale;
+                            this.ctx.beginPath();
+                            this.ctx.moveTo(root.x, root.y);
+                            for (let b = 0; b < frag.nerveBranch.length; b++) {
+                                this.ctx.lineTo(frag.nerveBranch[b].x, frag.nerveBranch[b].y);
+                            }
+                            this.ctx.stroke();
+
+                            this.ctx.strokeStyle = '#ff5252';
+                            this.ctx.lineWidth = 2.5 * frag.scale;
+                            this.ctx.beginPath();
+                            this.ctx.moveTo(root.x, root.y);
+                            for (let b = 0; b < frag.nerveBranch.length; b++) {
+                                this.ctx.lineTo(frag.nerveBranch[b].x, frag.nerveBranch[b].y);
+                            }
+                            this.ctx.stroke();
+                        }
+
+                        // Dripping severed nerve end clumps & blood globules
+                        for (let s = 2; s < frag.nerveSegments.length; s += 3) {
+                            const seg = frag.nerveSegments[s];
+                            this.ctx.fillStyle = '#ff1744';
+                            this.ctx.beginPath();
+                            this.ctx.arc(seg.x, seg.y, (3.5 + Math.sin(this.time * 0.2 + s)) * frag.scale, 0, Math.PI * 2);
+                            this.ctx.fill();
+                        }
+
+                        const lastSeg = frag.nerveSegments[frag.nerveSegments.length - 1];
+                        this.ctx.fillStyle = '#d50000';
+                        this.ctx.beginPath();
+                        this.ctx.arc(lastSeg.x, lastSeg.y, 6.5 * frag.scale, 0, Math.PI * 2);
                         this.ctx.fill();
 
                         this.ctx.restore();

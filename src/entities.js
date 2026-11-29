@@ -785,7 +785,7 @@ class Explosion {
         this.type = type;
         this.style = style;
         
-        this.maxFrames = type === 'player' ? 70 : (type === 'ground' ? 40 : (type === 'carlbara' ? 35 : 25));
+        this.maxFrames = type === 'player' ? 70 : (type === 'gasoline' || style === 'gasoline' ? 55 : (type === 'ground' ? 40 : (type === 'carlbara' ? 35 : 25)));
         this.currentFrame = 0;
         this.toRemove = false;
     }
