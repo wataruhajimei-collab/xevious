@@ -1451,7 +1451,7 @@ class GameController {
                 7: ['fleeno', 'gyrol', 'vortex', 'giradospario', 'raidos', 'dolgan'], // 面7: 深海
                 8: ['carlbara', 'dolgan', 'zegroff', 'seeso', 'miele', 'giradospario'], // 面8: 黄金
                 9: ['spirox', 'vortex', 'zegroff', 'giradospario', 'carlbara', 'kashi'], // 面9: 天空
-                10: ['carlbara', 'zegroff', 'giradospario', 'dolgan', 'spirox', 'vortex', 'miele'] // 面10: 精鋭総力戦
+                10: ['carlbara', 'spirox', 'miele', 'dolgan', 'gyrol', 'kashi', 'seeso'] // 面10: 10面調整（11面より体感簡単になるよう精鋭の過密出現を緩和）
             };
             const stagePool = airTables[currentStage] || airTables[1];
 
@@ -1725,7 +1725,7 @@ class GameController {
             ];
             coords.forEach(c => bossHatches.push({ ...c, destroyed: false }));
         } else {
-            // Stage 10: Omega Genesis (8 Turrets: 4 on outer fortress wall, 4 on inner cyber ring)
+            // Stage 10: Omega Genesis / Bio-Brain Core (6 Turrets: 外郭4門＋内輪2門に調整し11面より体感突破しやすく)
             for (let i = 0; i < 4; i++) {
                 const ang = (i * Math.PI / 2) + Math.PI / 4;
                 bossHatches.push({
@@ -1734,14 +1734,9 @@ class GameController {
                     destroyed: false
                 });
             }
-            for (let i = 0; i < 4; i++) {
-                const ang = i * Math.PI / 2;
-                bossHatches.push({
-                    lx: Math.round(Math.cos(ang) * 52),
-                    ly: Math.round(Math.sin(ang) * 52),
-                    destroyed: false
-                });
-            }
+            // 内輪2門（上下）
+            bossHatches.push({ lx: 0, ly: -52, destroyed: false });
+            bossHatches.push({ lx: 0, ly: 52, destroyed: false });
         }
 
         const isBio = (stageTheme === 10);

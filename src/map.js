@@ -288,7 +288,7 @@ class GameMap {
             7: ['solmac', 'porosgul', 'zolgos', 'kilogram', 'bosaraba', 'porosgul'], // 面7: 深海
             8: ['grankan', 'pirkan', 'atarasis', 'bosaraba', 'zolgos', 'gilgar'], // 面8: 黄金
             9: ['karezaku', 'bosaraba', 'porosgul', 'kurobuta', 'gilgar', 'zolgos'], // 面9: 天空
-            10: ['bosaraba', 'karezaku', 'zolgos', 'atarasis', 'porosgul', 'kurobuta', 'gilgar'] // 面10: 中枢防衛線
+            10: ['papara', 'porosgul', 'kurobuta', 'atarasis', 'zolgos', 'solmac'] // 面10: 10面調整（11面より体感簡単になるよう地上弾幕をマイルド化）
         };
         const spawnTypes = groundTables[s] || groundTables[1];
         for (let y = 1600; y < this.mapLength - 1400; y += 450) {
