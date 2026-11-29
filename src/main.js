@@ -1546,7 +1546,15 @@ class GameController {
     triggerBossBattle() {
         this.bossActive = true;
         this.scrollSpeed = 0; // stop map scroll
-        this.audio.stopBGM(); 
+        this.audio.stopBGM();
+
+        // Clear any ground enemies / spawns in the boss arena (y < 1500) so no pyramids appear
+        if (this.groundEnemies) {
+            this.groundEnemies = this.groundEnemies.filter(e => e.mapY > 1500);
+        }
+        if (this.map && this.map.groundEnemySpawns) {
+            this.map.groundEnemySpawns = this.map.groundEnemySpawns.filter(s => s.y > 1500);
+        } 
         
         // Start the tense Boss BGM loop after a short dramatic pause
         setTimeout(() => {
@@ -1692,6 +1700,7 @@ class GameController {
             coreHealth: 1,
             coreExposed: false,
             entered: false,
+            driftTimer: 0,
             hitFlash: 0,
             destroyed: false,
             isBioBoss: isBio,
@@ -1809,19 +1818,23 @@ class GameController {
 
         // Update Boss details
         if (this.bossActive && this.boss && !this.boss.destroyed) {
-            // Boss majestic glide entry (fast enough to appear immediately, graceful into position)
+            // Boss majestic glide entry (continuous descent, then seamless sway without teleport)
             if (!this.boss.entered) {
+                this.boss.x = this.virtualWidth / 2;
                 if (this.boss.y < this.boss.targetY) {
                     const entrySpeed = (this.boss.y < 40) ? 2.5 : 1.4;
                     this.boss.y = Math.min(this.boss.targetY, this.boss.y + entrySpeed);
                 } else {
                     this.boss.y = this.boss.targetY;
                     this.boss.entered = true;
+                    this.boss.driftTimer = 0;
                 }
             } else {
-                // Float drift: 少数のままスムーズに計算し、描画時のみ Math.round する
-                this.boss.x = this.virtualWidth / 2 + Math.sin(this.time * 0.012) * 75;
-                this.boss.y = this.boss.targetY + Math.cos(this.time * 0.008) * 18;
+                // Smooth ease-in sway drift: Begins seamlessly at center with zero sudden jump!
+                this.boss.driftTimer = (this.boss.driftTimer || 0) + 1;
+                const easeIn = Math.min(1.0, this.boss.driftTimer / 75); // 1.25s smooth gentle sway ramp-up
+                this.boss.x = this.virtualWidth / 2 + Math.sin(this.boss.driftTimer * 0.012) * (75 * easeIn);
+                this.boss.y = this.boss.targetY + Math.sin(this.boss.driftTimer * 0.008) * (18 * easeIn);
 
                 // Core becomes exposed (red, destroyable) only when ALL 8 hatches are gone
                 const allDestroyed = this.boss.hatches.every(h => h.destroyed);

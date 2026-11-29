@@ -280,7 +280,7 @@ class GameMap {
         // 4. 地上敵スポーン
         const spawnTypes = ['papara', 'solmac', 'porosgul', 'kurobuta', 'kilogram',
                             'atarasis', 'bosaraba', 'karezaku', 'pirkan', 'grankan'];
-        for (let y = 600; y < this.mapLength - 1400; y += 450) {
+        for (let y = 1600; y < this.mapLength - 1400; y += 450) {
             const count = Math.random() < 0.4 ? 2 : 1;
             for (let c = 0; c < count; c++) {
                 let sx = Math.random() * (this.width - 120) + 60;
@@ -441,6 +441,7 @@ class GameMap {
         // 6. 隠しキャラ「ンル (Nru)」の配置
         // 地上絵の近く
         this.nazcaDrawings.forEach(d => {
+            if (d.y < 1500) return; // Keep boss arena completely clear
             if (Math.random() > 0.3) {
                 const nx = d.x + (Math.random() < 0.5 ? 80 : -80);
                 const ny = d.y + (Math.random() * 60 - 30);
@@ -452,6 +453,7 @@ class GameMap {
         
         // 橋を渡った少し先
         this.bridges.forEach(b => {
+            if (b.y < 1500) return; // Keep boss arena completely clear
             if (Math.random() > 0.4) {
                 const nx = b.x + (Math.random() < 0.5 ? 40 : -40);
                 const ny = b.y - 120; // 橋の向こう側

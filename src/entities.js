@@ -807,42 +807,53 @@ class Zorval {
         this.toRemove = false;
         this.health = 1;
 
-        // Move toward target at constant speed
-        const dx = targetX - x;
-        const dy = targetY - y;
-        const dist = Math.sqrt(dx * dx + dy * dy);
-        const speed = 1.8;
-        this.vx = (dx / dist) * speed;
-        this.vy = (dy / dist) * speed;
-
-        // After reaching target, orbit around boss center
-        this.state = 'approach'; // 'approach' | 'orbit'
+        // Smooth orbit properties
+        this.targetRadius = 112;
+        this.orbitSpeed = (Math.random() > 0.5 ? 0.015 : -0.015);
         this.orbitAngle = Math.atan2(y - targetY, x - targetX);
-        this.orbitRadius = 110;
-        this.orbitSpeed = 0.012;
-        this.orbitCenterX = targetX;
-        this.orbitCenterY = targetY;
+        this.currentRadius = Math.hypot(x - targetX, y - targetY);
+        this.mode = 'approach'; // 'approach' -> 'orbit'
 
         this.shootTimer = 90 + Math.random() * 60;
     }
 
     update(playerX, playerY, bossX, bossY) {
-        if (this.state === 'approach') {
-            this.x += this.vx;
-            this.y += this.vy;
-            // 軌道座標に到達したらorbitに切り替え
-            const dx = this.orbitCenterX - this.x;
-            const dy = this.orbitCenterY - this.y;
-            if (Math.sqrt(dx*dx + dy*dy) < this.orbitRadius + 5) {
-                this.state = 'orbit';
+        const targetX = bossX;
+        const targetY = bossY;
+
+        if (this.mode === 'approach') {
+            const dx = targetX - this.x;
+            const dy = targetY - this.y;
+            const dist = Math.hypot(dx, dy);
+
+            // Continuously track polar angle from boss center
+            const curAngle = Math.atan2(this.y - targetY, this.x - targetX);
+            this.orbitAngle = curAngle;
+            this.currentRadius = dist;
+
+            // When entering orbit proximity, transition seamlessly with ZERO jump!
+            if (dist <= this.targetRadius + 6) {
+                this.mode = 'orbit';
+            } else {
+                // Fly inward with curved trajectory that naturally aligns with tangential orbit
+                const speed = 2.4;
+                const toCenterVx = (dx / dist) * speed;
+                const toCenterVy = (dy / dist) * speed;
+                const tangDir = (this.orbitSpeed > 0 ? 1 : -1);
+                const tangVx = -Math.sin(curAngle) * tangDir * 1.4;
+                const tangVy = Math.cos(curAngle) * tangDir * 1.4;
+
+                this.x += toCenterVx * 0.72 + tangVx * 0.28;
+                this.y += toCenterVy * 0.72 + tangVy * 0.28;
             }
-        } else {
-            // ボスの周りを回る
-            this.orbitCenterX = bossX;
-            this.orbitCenterY = bossY;
+        }
+
+        if (this.mode === 'orbit') {
+            // Smoothly settle radius into exact target radius (no sudden snap)
+            this.currentRadius += (this.targetRadius - this.currentRadius) * 0.06;
             this.orbitAngle += this.orbitSpeed;
-            this.x = this.orbitCenterX + Math.cos(this.orbitAngle) * this.orbitRadius;
-            this.y = this.orbitCenterY + Math.sin(this.orbitAngle) * this.orbitRadius;
+            this.x = targetX + Math.cos(this.orbitAngle) * this.currentRadius;
+            this.y = targetY + Math.sin(this.orbitAngle) * this.currentRadius;
         }
 
         this.shootTimer--;
