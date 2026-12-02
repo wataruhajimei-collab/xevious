@@ -2,7 +2,7 @@
 // Service Worker - XEVIOS
 // バージョンを変えるだけで自動キャッシュ更新
 // ========================================
-const CACHE_VERSION = 'xevios-v8.10';
+const CACHE_VERSION = 'xevios-v8.20';
 const ASSETS = [
     './',
     './index.html',
@@ -47,7 +47,7 @@ self.addEventListener('activate', (event) => {
     );
 });
 
-// フェッチ: キャッシュ優先、なければネットワーク取得
+// フェッチ: ネットワーク優先（オンライン時は常に最新版を取得、オフライン時はキャッシュ利用）
 self.addEventListener('fetch', (event) => {
     // ランキングAPIへのリクエストはキャッシュせずネットワーク直接
     if (event.request.url.includes('workers.dev') || event.request.url.includes('keyvalue.immanuel.co')) {
@@ -56,8 +56,14 @@ self.addEventListener('fetch', (event) => {
     }
 
     event.respondWith(
-        caches.match(event.request).then((cached) => {
-            return cached || fetch(event.request);
-        })
+        fetch(event.request)
+            .then((response) => {
+                if (response && response.status === 200 && event.request.method === 'GET') {
+                    const copy = response.clone();
+                    caches.open(CACHE_VERSION).then((cache) => cache.put(event.request, copy));
+                }
+                return response;
+            })
+            .catch(() => caches.match(event.request))
     );
 });

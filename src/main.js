@@ -611,10 +611,10 @@ class GameController {
         this.player.invulnerable = false;
         this.player.respawn(this.virtualWidth / 2, this.virtualHeight * 0.75);
 
-        // Generate Stage (Reset previous stage transition completely on warp)
+        // Generate Stage (Reset previous stage transition completely AFTER generateMap on warp)
+        this.map.generateMap(stageNum);
         this.map.prevStageTheme = null;
         this.map.prevGrassPattern = null;
-        this.map.generateMap(stageNum);
 
         if (isBoss) {
             // Warp directly to boss area (scrollY = 600) and spawn boss!
@@ -3013,7 +3013,7 @@ class GameController {
         this.ctx.clearRect(0, 0, this.virtualWidth, this.virtualHeight);
 
         // 1. Draw Terrain Map
-        this.map.draw(this.ctx, this.scrollY);
+        this.map.draw(this.ctx, this.scrollY, this.time);
 
         // 1.5 Draw Ground Blood Splats (Stage 10 Defeat organic blood pools staining the earth)
         if (this.groundBloodSplats && this.groundBloodSplats.length > 0) {
