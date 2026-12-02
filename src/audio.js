@@ -1123,4 +1123,109 @@ class RetroAudio {
             }
         }
     }
+
+    // 機械要塞からの加速脱出アフターバーナー音
+    playEscapeBoost() {
+        if (!this.isInitialized || this.isMuted || !this.ctx) return;
+        const now = this.ctx.currentTime;
+
+        // 1. ジェット加速スウィープ
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(95, now);
+        osc.frequency.exponentialRampToValueAtTime(640, now + 1.6);
+        osc.frequency.exponentialRampToValueAtTime(220, now + 2.4);
+
+        const filter = this.ctx.createBiquadFilter();
+        filter.type = 'lowpass';
+        filter.frequency.setValueAtTime(320, now);
+        filter.frequency.exponentialRampToValueAtTime(2400, now + 1.5);
+        filter.frequency.exponentialRampToValueAtTime(480, now + 2.5);
+
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.linearRampToValueAtTime(0.18, now + 0.35);
+        gain.gain.setValueAtTime(0.18, now + 1.45);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 2.55);
+
+        osc.connect(filter);
+        filter.connect(gain);
+        gain.connect(this.masterVolume);
+        osc.start(now);
+        osc.stop(now + 2.6);
+
+        // 2. バーナー噴射ノイズ
+        if (this.noiseBuffer) {
+            const noise = this.ctx.createBufferSource();
+            noise.buffer = this.noiseBuffer;
+            noise.loop = true;
+            const bp = this.ctx.createBiquadFilter();
+            bp.type = 'bandpass';
+            bp.frequency.setValueAtTime(450, now);
+            bp.frequency.exponentialRampToValueAtTime(2200, now + 1.5);
+            bp.Q.value = 1.2;
+
+            const nGain = this.ctx.createGain();
+            nGain.gain.setValueAtTime(0.001, now);
+            nGain.gain.linearRampToValueAtTime(0.16, now + 0.3);
+            nGain.gain.exponentialRampToValueAtTime(0.001, now + 2.4);
+
+            noise.connect(bp);
+            bp.connect(nGain);
+            nGain.connect(this.masterVolume);
+            noise.start(now);
+            noise.stop(now + 2.5);
+        }
+    }
+
+    // 宇宙空間〜緑の惑星アプローチ用の壮大なシンセパッド＆アルペジオ
+    playSpaceVoyage() {
+        if (!this.isInitialized || this.isMuted || !this.ctx) return;
+        const now = this.ctx.currentTime;
+
+        // 荘厳な3コード進行（Fmaj7 -> G6 -> Cmaj9）で新世界への到達を演出
+        const chords = [
+            { t: 0.0, dur: 2.3, freqs: [174.61, 220.00, 261.63, 329.63] },
+            { t: 2.2, dur: 2.3, freqs: [196.00, 246.94, 293.66, 329.63] },
+            { t: 4.4, dur: 2.8, freqs: [130.81, 196.00, 246.94, 293.66, 329.63] }
+        ];
+
+        chords.forEach(ch => {
+            ch.freqs.forEach((freq, idx) => {
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = idx === 0 ? 'triangle' : 'sine';
+                osc.frequency.setValueAtTime(freq, now + ch.t);
+
+                const startT = now + ch.t;
+                const peak = idx === 0 ? 0.08 : 0.055;
+                gain.gain.setValueAtTime(0.001, startT);
+                gain.gain.linearRampToValueAtTime(peak, startT + 0.55);
+                gain.gain.setValueAtTime(peak * 0.85, startT + ch.dur - 0.7);
+                gain.gain.exponentialRampToValueAtTime(0.001, startT + ch.dur);
+
+                osc.connect(gain);
+                gain.connect(this.masterVolume);
+                osc.start(startT);
+                osc.stop(startT + ch.dur + 0.05);
+            });
+        });
+
+        // 輝く星屑アルペジオ（高音ベル）
+        const arpNotes = [523.25, 659.25, 783.99, 987.77, 1046.50, 783.99, 987.77, 1174.66, 1318.51];
+        arpNotes.forEach((f, i) => {
+            const st = now + 0.35 + i * 0.52;
+            const osc = this.ctx.createOscillator();
+            const g = this.ctx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(f, st);
+            g.gain.setValueAtTime(0.001, st);
+            g.gain.linearRampToValueAtTime(0.045, st + 0.04);
+            g.gain.exponentialRampToValueAtTime(0.0008, st + 0.85);
+            osc.connect(g);
+            g.connect(this.masterVolume);
+            osc.start(st);
+            osc.stop(st + 0.9);
+        });
+    }
 }

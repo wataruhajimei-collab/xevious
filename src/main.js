@@ -46,6 +46,10 @@ class GameController {
         // Boss Battle state
         this.bossActive = false;
         this.boss = null; // will hold Bandoagenesis details
+
+        // Stage 10 (multiples of 10) Space Escape & 3D Green Planet Cutscene
+        this.spaceCutscene = null;
+        this.fortressEscapeCountdown = 0;
         
         // Input variables
         this.keys = new Set();
@@ -514,6 +518,8 @@ class GameController {
         this.groundBloodSplats = [];
         this.zorvals = [];
         this.bossSpawned = false;
+        this.spaceCutscene = null;
+        this.fortressEscapeCountdown = 0;
         this.nextExtendScore = 20000;
         this.difficultyLevel = 1;
         
@@ -601,6 +607,8 @@ class GameController {
         this.boss = null;
         this.bossActive = false;
         this.bossSpawned = false;
+        this.spaceCutscene = null;
+        this.fortressEscapeCountdown = 0;
 
         // Base stage scroll speed (reaches 1.5x at stage 11)
         const normalSpeed = Math.min(1.5, 1.0 + (stageNum - 1) * 0.05);
@@ -1301,6 +1309,21 @@ class GameController {
 
         if (this.state !== 'PLAYING') return;
 
+        // 0. Stage 10 (10の倍数面) クリア後の宇宙脱出＆立体緑惑星アプローチ演出
+        if (this.spaceCutscene && this.spaceCutscene.active) {
+            this.updateSpaceCutscene();
+            return;
+        }
+
+        // ボス墜落後、少し間を置いてから要塞脱出演出へ移行
+        if (this.fortressEscapeCountdown > 0) {
+            this.fortressEscapeCountdown--;
+            if (this.fortressEscapeCountdown <= 0) {
+                this.startSpaceEscapeCutscene();
+                return;
+            }
+        }
+
         // 1. Scroll background map
         if (!this.bossActive) {
             this.scrollY -= this.scrollSpeed;
@@ -1308,8 +1331,15 @@ class GameController {
                 this.bossSpawned = true;
                 this.triggerBossBattle();
             }
+            // 10の倍数面でボス撃破・墜落演出待機中は先に通常ループさせない
+            const waitingForSpaceEscape = (this.difficultyLevel % 10 === 0) &&
+                this.bossSpawned &&
+                (this.fortressEscapeCountdown > 0 || (this.boss && this.boss.crashing));
+            if (waitingForSpaceEscape && this.scrollY < 90) {
+                this.scrollY = 90;
+            }
             // If scrolled to the end (loop map endlessly, victory screen is bypassed)
-            if (this.scrollY <= 0) {
+            if (this.scrollY <= 0 && !waitingForSpaceEscape) {
                 this.loopStage();
             }
         }
@@ -1430,6 +1460,12 @@ class GameController {
 
     handleSpawning() {
         if (this.bossActive) return;
+        // 10の倍数面ボス撃破〜宇宙脱出演出中は新規雑魚スポーンを停止
+        if ((this.spaceCutscene && this.spaceCutscene.active) ||
+            this.fortressEscapeCountdown > 0 ||
+            ((this.difficultyLevel % 10 === 0) && this.boss && this.boss.crashing)) {
+            return;
+        }
 
         // A. Air Enemies Spawn (Periodic waves)
         this.airSpawnTimer--;
@@ -2066,6 +2102,11 @@ class GameController {
                     this.boss.landed = true;
                     this.boss.scale = 0.5;
                     this.boss.landedRotation = this.boss.rotation;
+
+                    // 10の倍数面（機械要塞）では墜落後しばらく余韻を見せてから宇宙脱出アニメーションを開始
+                    if (this.difficultyLevel % 10 === 0 && !this.spaceCutscene && this.fortressEscapeCountdown <= 0) {
+                        this.fortressEscapeCountdown = 155;
+                    }
 
                     // Colossal gasoline fiery explosion
                     this.explosions.push(new Explosion(this.boss.x, this.boss.y, 160, 'gasoline', 'gasoline'));
@@ -2734,7 +2775,9 @@ class GameController {
         // Stop Boss BGM, play Victory Fanfare, then resume normal BGM
         this.audio.stopBGM();
         this.audio.playVictoryFanfare(() => {
-            if (this.state === 'PLAYING') {
+            const isFortressEscapePending = (this.difficultyLevel % 10 === 0) &&
+                (this.fortressEscapeCountdown > 0 || (this.boss && this.boss.crashing) || (this.spaceCutscene && this.spaceCutscene.active));
+            if (this.state === 'PLAYING' && !isFortressEscapePending) {
                 this.audio.startBGM('gameplay');
             }
         });
@@ -3007,10 +3050,572 @@ class GameController {
         this.victoryScreen.classList.remove('hidden');
     }
 
+    // =========================================================================
+    // STAGE 10 (10の倍数面) クリア後: 機械要塞からの加速脱出＆立体自機・緑惑星演出
+    // =========================================================================
+    startSpaceEscapeCutscene() {
+        this.audio.stopBGM();
+        this.audio.playEscapeBoost();
+
+        // 演出中の誤被弾・残存オブジェクトをクリーンアップ
+        this.airEnemies = [];
+        this.enemyBullets = [];
+        this.lasers = [];
+        this.bombs = [];
+        this.scoreTexts = [];
+        this.valchuras = [];
+        this.zorvals = [];
+        this.boss = null;
+        this.bossActive = false;
+        this.bossFragments = [];
+        this.groundBloodSplats = [];
+
+        this.player.isDead = false;
+        this.player.invulnerable = true;
+        this.player.invulnerableTimer = 900;
+
+        // 3D宇宙空間用スターフィールド生成
+        const stars = [];
+        for (let i = 0; i < 145; i++) {
+            const angle = Math.random() * Math.PI * 2;
+            const dist = 0.12 + Math.random() * 1.4;
+            const colors = ['#ffffff', '#cceeff', '#b8f5e0', '#ffe8b8', '#a4c8ff'];
+            stars.push({
+                // 3D空間座標（放射ワープ用）
+                x: Math.cos(angle) * dist * 240,
+                y: Math.sin(angle) * dist * 280,
+                z: 0.15 + Math.random() * 1.85,
+                // 2D縦スクロール用（要塞脱出フェーズ）
+                sx: Math.random() * this.virtualWidth,
+                sy: Math.random() * this.virtualHeight,
+                spd: 6 + Math.random() * 16,
+                size: 0.8 + Math.random() * 1.8,
+                color: colors[i % colors.length]
+            });
+        }
+
+        // 要塞外縁の連鎖誘爆データ
+        const rimBlasts = [];
+        for (let i = 0; i < 18; i++) {
+            rimBlasts.push({
+                x: 28 + Math.random() * (this.virtualWidth - 56),
+                offsetY: 8 + Math.random() * 90,
+                triggerT: 48 + Math.floor(Math.random() * 90),
+                maxR: 22 + Math.random() * 34
+            });
+        }
+
+        this.spaceCutscene = {
+            active: true,
+            t: 0,
+            totalDuration: 680,
+            fortressScrollY: Math.max(120, this.scrollY),
+            fortressSpeed: Math.max(1.8, this.scrollSpeed),
+            fortressRimY: -45,
+            shipX: this.player.x,
+            shipY: this.player.y,
+            stars: stars,
+            rimBlasts: rimBlasts,
+            shockwaves: [],
+            contrailL: [],
+            contrailR: [],
+            voyageSoundPlayed: false,
+            nextStageStarted: false,
+            nextStageNum: (this.difficultyLevel || 10) + 1
+        };
+    }
+
+    updateSpaceCutscene() {
+        const cs = this.spaceCutscene;
+        if (!cs || !cs.active) return;
+        cs.t++;
+        const t = cs.t;
+        const W = this.virtualWidth;
+        const H = this.virtualHeight;
+
+        // ── Phase 1 (t = 0..160): 要塞上で急加速→要塞外縁を突き破り宇宙空間へ ──
+        if (t <= 160) {
+            // 自機を画面中央下寄りへ滑らかにオートパイロット誘導
+            const targetX = W * 0.5;
+            const targetY = H * 0.68 - Math.max(0, (t - 70) * 0.45);
+            cs.shipX += (targetX - cs.shipX) * 0.08;
+            cs.shipY += (targetY - cs.shipY) * 0.08;
+
+            // 急加速スクロール（1.8 -> 26 px/frame）
+            const accelT = Math.min(1, t / 85);
+            cs.fortressSpeed = 1.8 + accelT * accelT * 25.0;
+            cs.fortressScrollY -= cs.fortressSpeed;
+            if (cs.fortressScrollY < 160) {
+                // 機械要塞パターンを連続に見せるため折り返す
+                cs.fortressScrollY += 1500;
+            }
+
+            // t = 52 以降、機械要塞の最前縁が画面上部から現れて一気に後方（下）へ飛び去る！
+            if (t >= 52) {
+                const breakP = (t - 52) / 108;
+                const eased = breakP * breakP;
+                cs.fortressRimY = -30 + eased * (H + 170);
+            }
+
+            // 音速突破ショックウェーブ輪を定期発生
+            if (t % 16 === 6 && t < 145) {
+                cs.shockwaves.push({ x: cs.shipX, y: cs.shipY - 10, r: 10, alpha: 0.9 });
+            }
+
+            // 要塞縁の誘爆サウンドを2〜3発だけ程よく鳴らす
+            if (t === 68 || t === 96 || t === 124) {
+                this.audio.playAirExplosion();
+            }
+        }
+
+        // 衝撃波リング更新
+        for (let i = cs.shockwaves.length - 1; i >= 0; i--) {
+            const sw = cs.shockwaves[i];
+            sw.r += 5.5;
+            sw.y += 10.5;
+            sw.alpha -= 0.045;
+            if (sw.alpha <= 0) cs.shockwaves.splice(i, 1);
+        }
+
+        // ── Phase 2 (t = 160..225): 宇宙空間へ移行＆3D視点切替 ──
+        if (t === 165 && !cs.voyageSoundPlayed) {
+            cs.voyageSoundPlayed = true;
+            this.audio.playSpaceVoyage();
+        }
+
+        // 星フィールド更新
+        const in3D = (t >= 165);
+        for (let i = 0; i < cs.stars.length; i++) {
+            const st = cs.stars[i];
+            if (!in3D) {
+                st.sy += st.spd * (1 + Math.min(2.2, t / 60));
+                if (st.sy > H + 20) {
+                    st.sy = -15;
+                    st.sx = Math.random() * W;
+                }
+            } else {
+                const zSpeed = (t >= 575) ? 0.048 : 0.022;
+                st.z -= zSpeed;
+                if (st.z <= 0.08) {
+                    const ang = Math.random() * Math.PI * 2;
+                    const dist = 0.14 + Math.random() * 1.4;
+                    st.x = Math.cos(ang) * dist * 240;
+                    st.y = Math.sin(ang) * dist * 280;
+                    st.z = 1.95;
+                }
+            }
+        }
+
+        // ── Phase 3 (t = 225..628): 立体自機の航跡（イオンコントレイル）記録 ──
+        if (t >= 215 && t <= 628) {
+            const pose = this.getSpaceCutscene3DShipPose(t);
+            const wingHalf = 54 * pose.scale;
+            const cr = Math.cos(pose.roll), sr = Math.sin(pose.roll);
+            const lx = pose.x - wingHalf * cr;
+            const ly = pose.y - wingHalf * sr + 8 * pose.scale;
+            const rx = pose.x + wingHalf * cr;
+            const ry = pose.y + wingHalf * sr + 8 * pose.scale;
+
+            cs.contrailL.push({ x: lx, y: ly, scale: pose.scale });
+            cs.contrailR.push({ x: rx, y: ry, scale: pose.scale });
+            if (cs.contrailL.length > 26) cs.contrailL.shift();
+            if (cs.contrailR.length > 26) cs.contrailR.shift();
+
+            // 航跡はカメラ後方（手前下側）へ少しずつ流れる
+            for (let i = 0; i < cs.contrailL.length; i++) {
+                cs.contrailL[i].y += 2.2;
+                cs.contrailL[i].x += (cs.contrailL[i].x - W * 0.5) * 0.025;
+                cs.contrailR[i].y += 2.2;
+                cs.contrailR[i].x += (cs.contrailR[i].x - W * 0.5) * 0.025;
+            }
+        }
+
+        // ── Phase 4 (t = 630): 白緑の大気圏フラッシュ頂点で次面をシームレス生成！ ──
+        if (t === 630 && !cs.nextStageStarted) {
+            cs.nextStageStarted = true;
+            this.loopStage();
+            // 次の面（11面＝緑の南アメリカ等）は機械要塞の残像無しで即座に緑の地上から開始
+            this.map.prevStageTheme = null;
+            this.map.prevGrassPattern = null;
+            this.player.isDead = false;
+            this.player.respawn(W * 0.5, H * 0.76);
+            this.player.invulnerable = true;
+            this.player.invulnerableTimer = 110;
+            this.audio.stopBGM();
+            this.audio.startBGM('gameplay');
+        }
+
+        // フラッシュが晴れる間（t = 630..680）も次面の地上を滑らかにスクロールさせておく
+        if (cs.nextStageStarted) {
+            this.scrollY -= this.scrollSpeed;
+            this.handleKeyboardInput();
+            this.player.update();
+            this.scoreTexts.forEach(st => st.update());
+            this.scoreTexts = this.scoreTexts.filter(st => !st.toRemove);
+        }
+
+        // 演出完了：通常プレイへ完全復帰
+        if (t >= cs.totalDuration) {
+            this.spaceCutscene = null;
+        }
+    }
+
+    getSpaceCutscene3DShipPose(t) {
+        const W = this.virtualWidth;
+        const H = this.virtualHeight;
+        // Phase 2後半〜Phase 4にかけての3D飛行カーブ
+        const rawP = Math.max(0, Math.min(1, (t - 215) / 365));
+        const diveP = Math.max(0, Math.min(1, (t - 575) / 55));
+
+        // 優雅なS字バンク旋回しながら緑の惑星へ向かって奥へ飛び込む
+        const swayX = Math.sin(rawP * Math.PI * 2.15) * (58 * (1 - rawP * 0.65));
+        const roll  = -Math.cos(rawP * Math.PI * 2.15) * (0.34 * (1 - rawP * 0.55));
+        const yaw   = -roll * 0.42;
+        const pitch = -0.10 - rawP * 0.22 - diveP * 0.20;
+
+        // 手前大アップ(1.38) -> 惑星へ飛び込む遠景(0.38 -> 0.18)
+        const easeDepth = 1 - Math.pow(1 - rawP, 1.55);
+        const scale = Math.max(0.14, (1.38 - easeDepth * 0.98) * (1 - diveP * 0.55));
+
+        const x = W * 0.5 + swayX * (1 - diveP);
+        const y = (H * 0.77 - easeDepth * (H * 0.30)) - diveP * 38;
+
+        return { x, y, scale, pitch, yaw, roll, rawP, diveP };
+    }
+
+    drawSpaceCutscene() {
+        const cs = this.spaceCutscene;
+        if (!cs || !cs.active) return;
+        const ctx = this.ctx;
+        const W = this.virtualWidth;
+        const H = this.virtualHeight;
+        const t = cs.t;
+
+        // 1. 深宇宙背景（漆黒＋微細なエメラルド＆コバルト星雲）
+        const bgGrad = ctx.createLinearGradient(0, 0, 0, H);
+        bgGrad.addColorStop(0.0, '#01030a');
+        bgGrad.addColorStop(0.45, '#040a1a');
+        bgGrad.addColorStop(1.0, '#020510');
+        ctx.fillStyle = bgGrad;
+        ctx.fillRect(0, 0, W, H);
+
+        // 宇宙空間の星雲ハイライト（Phase 2以降でじわっと浮かび上がる）
+        if (t >= 120) {
+            const nebA = Math.min(1, (t - 120) / 80);
+            ctx.save();
+            ctx.globalAlpha = nebA * 0.42;
+            const neb1 = ctx.createRadialGradient(W * 0.28, H * 0.26, 10, W * 0.28, H * 0.26, 210);
+            neb1.addColorStop(0, 'rgba(30, 140, 165, 0.45)');
+            neb1.addColorStop(0.5, 'rgba(18, 60, 115, 0.20)');
+            neb1.addColorStop(1, 'rgba(0, 0, 0, 0)');
+            ctx.fillStyle = neb1;
+            ctx.fillRect(0, 0, W, H);
+
+            const neb2 = ctx.createRadialGradient(W * 0.76, H * 0.42, 10, W * 0.76, H * 0.42, 220);
+            neb2.addColorStop(0, 'rgba(35, 165, 110, 0.36)');
+            neb2.addColorStop(0.55, 'rgba(12, 48, 85, 0.16)');
+            neb2.addColorStop(1, 'rgba(0, 0, 0, 0)');
+            ctx.fillStyle = neb2;
+            ctx.fillRect(0, 0, W, H);
+            ctx.restore();
+        }
+
+        // 2. スターフィールド（Phase 1: 縦高速ストリーク / Phase 2以降: 3D放射奥行きスター）
+        const vanishX = W * 0.5;
+        const vanishY = H * 0.34;
+        ctx.save();
+        if (t < 165) {
+            const streakMult = 1 + Math.min(2.8, t / 45);
+            cs.stars.forEach(st => {
+                ctx.strokeStyle = st.color;
+                ctx.globalAlpha = 0.75;
+                ctx.lineWidth = st.size;
+                ctx.beginPath();
+                ctx.moveTo(st.sx, st.sy);
+                ctx.lineTo(st.sx, st.sy - st.spd * streakMult * 0.9);
+                ctx.stroke();
+            });
+        } else {
+            const warpFactor = (t >= 575) ? 0.14 : 0.055;
+            cs.stars.forEach(st => {
+                const px = vanishX + st.x / st.z;
+                const py = vanishY + st.y / st.z;
+                const prevZ = st.z + warpFactor;
+                const ox = vanishX + st.x / prevZ;
+                const oy = vanishY + st.y / prevZ;
+                if (px < -20 || px > W + 20 || py < -20 || py > H + 20) return;
+
+                const bright = Math.max(0.15, Math.min(1, 1.1 - st.z * 0.52));
+                ctx.strokeStyle = st.color;
+                ctx.globalAlpha = bright;
+                ctx.lineWidth = Math.max(0.8, (1.8 - st.z * 0.7) * (st.size * 0.75));
+                ctx.beginPath();
+                ctx.moveTo(ox, oy);
+                ctx.lineTo(px, py);
+                ctx.stroke();
+            });
+        }
+        ctx.restore();
+
+        // 3. Phase 1 (t <= 165): 機械要塞の急加速＆外縁突破！
+        if (t <= 165 && cs.fortressRimY < H + 90) {
+            ctx.save();
+            // 脱出時の微細カメラシェイク
+            const shake = (t < 140) ? Math.min(2.6, (t / 40) * 2.2) : 0;
+            if (shake > 0) {
+                ctx.translate((Math.random() - 0.5) * shake * 2, (Math.random() - 0.5) * shake * 2);
+            }
+
+            // 要塞本体を rimY 以下にクリップ描画
+            const clipTop = Math.max(0, cs.fortressRimY);
+            if (clipTop < H) {
+                ctx.save();
+                ctx.beginPath();
+                ctx.rect(0, clipTop, W, H - clipTop);
+                ctx.clip();
+                this.map.draw(ctx, cs.fortressScrollY, this.time);
+
+                // 高速加速スピードブラー縦線
+                const blurAlpha = Math.min(0.32, (cs.fortressSpeed / 26) * 0.32);
+                ctx.strokeStyle = `rgba(180, 235, 255, ${blurAlpha.toFixed(2)})`;
+                ctx.lineWidth = 1.5;
+                for (let lx = 24; lx < W; lx += 38) {
+                    const ly = ((t * 32 + lx * 13) % (H + 120)) - 60;
+                    ctx.beginPath();
+                    ctx.moveTo(lx, Math.max(clipTop, ly));
+                    ctx.lineTo(lx, Math.max(clipTop, ly + 65));
+                    ctx.stroke();
+                }
+                ctx.restore();
+            }
+
+            // 機械要塞の重厚な最外縁装甲バルクヘッド（宇宙空間との境界リム！）
+            if (cs.fortressRimY > -35 && cs.fortressRimY < H + 60) {
+                const ry = cs.fortressRimY;
+                // 宇宙側へ落ちる要塞縁の外周リム光
+                const edgeGrad = ctx.createLinearGradient(0, ry - 14, 0, ry + 26);
+                edgeGrad.addColorStop(0.0, 'rgba(0, 235, 220, 0)');
+                edgeGrad.addColorStop(0.45, 'rgba(90, 220, 235, 0.35)');
+                edgeGrad.addColorStop(0.55, '#5e7391');
+                edgeGrad.addColorStop(0.72, '#283344');
+                edgeGrad.addColorStop(1.0, '#101620');
+                ctx.fillStyle = edgeGrad;
+                ctx.fillRect(0, ry - 14, W, 40);
+
+                // 要塞最外縁の装甲歯型パネル＆警戒帯
+                ctx.fillStyle = '#3b4a61';
+                ctx.fillRect(0, ry, W, 10);
+                ctx.fillStyle = '#8fa4bf';
+                ctx.fillRect(0, ry, W, 2);
+                ctx.fillStyle = '#141922';
+                ctx.fillRect(0, ry + 10, W, 6);
+                ctx.fillStyle = '#b8861e';
+                for (let hx = 8; hx < W - 8; hx += 22) {
+                    ctx.fillRect(hx, ry + 11, 10, 4);
+                }
+            }
+
+            // 遠ざかりゆく要塞縁の連鎖誘爆フラッシュ
+            cs.rimBlasts.forEach(b => {
+                const age = t - b.triggerT;
+                if (age >= 0 && age < 26) {
+                    const p = age / 26;
+                    const bx = b.x;
+                    const by = cs.fortressRimY + b.offsetY;
+                    if (by > -40 && by < H + 60) {
+                        const r = b.maxR * Math.sin(p * Math.PI);
+                        ctx.save();
+                        ctx.globalCompositeOperation = 'lighter';
+                        const bg = ctx.createRadialGradient(bx, by, 1, bx, by, Math.max(2, r));
+                        bg.addColorStop(0, `rgba(255, 255, 240, ${(1 - p).toFixed(2)})`);
+                        bg.addColorStop(0.4, `rgba(255, 145, 35, ${((1 - p) * 0.9).toFixed(2)})`);
+                        bg.addColorStop(1, 'rgba(255, 30, 0, 0)');
+                        ctx.fillStyle = bg;
+                        ctx.beginPath();
+                        ctx.arc(bx, by, Math.max(2, r), 0, Math.PI * 2);
+                        ctx.fill();
+                        ctx.restore();
+                    }
+                }
+            });
+
+            ctx.restore();
+        }
+
+        // 4. Phase 2〜4 (t >= 165): 遠方の緑の惑星（立体球体）が徐々に迫る！
+        if (t >= 165) {
+            const pAppear = Math.min(1, (t - 165) / 55);
+            const pApproach = Math.max(0, Math.min(1, (t - 220) / 355));
+            const pDive = Math.max(0, Math.min(1, (t - 575) / 55));
+
+            // 惑星サイズ: 24px -> 162px -> 大気突入時480pxへ急接近
+            const radius = 24 + Math.pow(pApproach, 1.35) * 138 + (pDive * pDive) * 320;
+            const planetX = W * 0.5;
+            const planetY = H * 0.31 + pApproach * (H * 0.08) + pDive * (H * 0.24);
+
+            this.graphics.draw3DGreenPlanet(ctx, planetX, planetY, radius, t, pAppear);
+        }
+
+        // 5. 自機の描画（Phase 1〜2前半: 急加速アフターバーナー2D自機 -> Phase 2後半〜4: 立体3D自機！）
+        if (t < 228) {
+            const fadeOut2D = (t < 185) ? 1.0 : Math.max(0, 1 - (t - 185) / 43);
+            const shipScale2D = 1 + Math.max(0, (t - 155) / 90) * 0.25;
+            const sx = cs.shipX;
+            const sy = cs.shipY - Math.max(0, (t - 160) * 0.6);
+
+            // 音速ショックウェーブ輪
+            cs.shockwaves.forEach(sw => {
+                ctx.save();
+                ctx.strokeStyle = `rgba(140, 245, 255, ${(sw.alpha * fadeOut2D).toFixed(2)})`;
+                ctx.lineWidth = 2.2;
+                ctx.beginPath();
+                ctx.ellipse(sw.x, sw.y, sw.r * 1.4, sw.r * 0.42, 0, 0, Math.PI * 2);
+                ctx.stroke();
+                ctx.restore();
+            });
+
+            // 強烈なアフターバーナー炎（加速感の要！）
+            ctx.save();
+            ctx.globalAlpha = fadeOut2D;
+            ctx.globalCompositeOperation = 'lighter';
+            const boostPower = Math.min(1, t / 50);
+            const flameLen = (55 + boostPower * 95) * (0.9 + 0.16 * Math.sin(t * 1.3));
+            const fg = ctx.createLinearGradient(sx, sy + 14, sx, sy + 14 + flameLen);
+            fg.addColorStop(0.0, 'rgba(255, 255, 255, 0.98)');
+            fg.addColorStop(0.25, 'rgba(60, 240, 255, 0.88)');
+            fg.addColorStop(0.65, 'rgba(0, 110, 255, 0.45)');
+            fg.addColorStop(1.0, 'rgba(0, 40, 180, 0)');
+            ctx.fillStyle = fg;
+            ctx.beginPath();
+            ctx.moveTo(sx - 12 * shipScale2D, sy + 14);
+            ctx.lineTo(sx + 12 * shipScale2D, sy + 14);
+            ctx.lineTo(sx, sy + 14 + flameLen);
+            ctx.closePath();
+            ctx.fill();
+            ctx.restore();
+
+            // 2D自機本体
+            ctx.save();
+            ctx.globalAlpha = fadeOut2D;
+            ctx.translate(sx, sy);
+            ctx.scale(shipScale2D, shipScale2D);
+            this.graphics.drawPlayer(ctx, 0, 0, this.player.w, this.player.h, this.time * 0.08);
+            ctx.restore();
+        }
+
+        // Phase 2後半〜Phase 4 (t >= 188): 立体3Dポリゴン自機＋双発イオンコントレイル！
+        if (t >= 188 && t <= 632) {
+            const fadeIn3D = Math.min(1, (t - 188) / 32);
+            const pose = this.getSpaceCutscene3DShipPose(t);
+
+            // 左右翼端の輝くイオン航跡（コントレイル）
+            const drawContrail = (pts) => {
+                if (pts.length < 2) return;
+                ctx.save();
+                ctx.globalCompositeOperation = 'lighter';
+                for (let i = 1; i < pts.length; i++) {
+                    const ratio = i / pts.length;
+                    ctx.strokeStyle = `rgba(90, 235, 255, ${(ratio * ratio * 0.55 * fadeIn3D).toFixed(2)})`;
+                    ctx.lineWidth = Math.max(0.8, ratio * 3.8 * pts[i].scale);
+                    ctx.beginPath();
+                    ctx.moveTo(pts[i - 1].x, pts[i - 1].y);
+                    ctx.lineTo(pts[i].x, pts[i].y);
+                    ctx.stroke();
+                }
+                ctx.restore();
+            };
+            drawContrail(cs.contrailL);
+            drawContrail(cs.contrailR);
+
+            // 立体3Dソルバルウ描画！
+            this.graphics.draw3DShip(ctx, pose.x, pose.y, {
+                scale: pose.scale,
+                pitch: pose.pitch,
+                yaw: pose.yaw,
+                roll: pose.roll,
+                time: t,
+                thrust: 1.0 + pose.diveP * 0.85,
+                planetGlow: 0.25 + pose.rawP * 0.75,
+                alpha: fadeIn3D
+            });
+        }
+
+        // 6. 視点切替時のシアンフラッシュリング（2D->3Dの繋ぎを気持ちよく演出）
+        if (t >= 182 && t <= 220) {
+            const p = (t - 182) / 38;
+            ctx.save();
+            ctx.globalCompositeOperation = 'lighter';
+            ctx.strokeStyle = `rgba(110, 248, 255, ${(Math.sin(p * Math.PI) * 0.55).toFixed(2)})`;
+            ctx.lineWidth = 3 * (1 - p);
+            ctx.beginPath();
+            ctx.arc(W * 0.5, H * 0.68, 22 + p * 145, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.restore();
+        }
+
+        // 7. 映画風シネマティック字幕（Phase 3で静かに浮かび上がり消える）
+        if (t >= 255 && t <= 555) {
+            let textA = 1.0;
+            if (t < 295) textA = (t - 255) / 40;
+            else if (t > 515) textA = (555 - t) / 40;
+
+            ctx.save();
+            ctx.globalAlpha = textA;
+            ctx.textAlign = 'center';
+            ctx.lineJoin = 'round';
+            ctx.strokeStyle = 'rgba(2, 6, 16, 0.88)';
+
+            ctx.font = 'bold 12px monospace';
+            ctx.lineWidth = 3.5;
+            ctx.strokeText('MECHANICAL FORTRESS DESTROYED', W * 0.5, H - 56);
+            ctx.fillStyle = '#7cf7e4';
+            ctx.fillText('MECHANICAL FORTRESS DESTROYED', W * 0.5, H - 56);
+
+            ctx.font = 'bold 17px monospace';
+            ctx.lineWidth = 4.5;
+            ctx.strokeText(`APPROACHING STAGE ${cs.nextStageNum}`, W * 0.5, H - 32);
+            ctx.fillStyle = '#ffffff';
+            ctx.fillText(`APPROACHING STAGE ${cs.nextStageNum}`, W * 0.5, H - 32);
+            ctx.restore();
+        }
+
+        // 8. Phase 4 (t = 575..630): 大気圏突入の雲ストリーク＆白緑フラッシュ
+        if (t >= 575) {
+            const p = Math.min(1, (t - 575) / 55);
+            // 雲の筋が高速で手前へ流れる
+            ctx.save();
+            ctx.globalAlpha = p * 0.55;
+            ctx.fillStyle = '#e4fff2';
+            for (let i = 0; i < 14; i++) {
+                const cx = ((i * 97 + t * 5) % (W + 80)) - 40;
+                const cy = ((i * 131 + t * 24) % (H + 120)) - 60;
+                ctx.beginPath();
+                ctx.ellipse(cx, cy, 26 + (i % 3) * 14, 70 + p * 90, 0, 0, Math.PI * 2);
+                ctx.fill();
+            }
+            ctx.restore();
+
+            // 太陽光を浴びた大気圏突破フラッシュ
+            const flashAlpha = Math.pow(p, 1.8);
+            const fg = ctx.createRadialGradient(W * 0.5, H * 0.45, 20, W * 0.5, H * 0.45, H * 0.85);
+            fg.addColorStop(0, `rgba(255, 255, 255, ${flashAlpha.toFixed(2)})`);
+            fg.addColorStop(0.65, `rgba(205, 255, 228, ${flashAlpha.toFixed(2)})`);
+            fg.addColorStop(1, `rgba(140, 240, 190, ${(flashAlpha * 0.96).toFixed(2)})`);
+            ctx.fillStyle = fg;
+            ctx.fillRect(0, 0, W, H);
+        }
+    }
+
     // MAIN RENDER LOOP
     draw() {
         // Clear canvas
         this.ctx.clearRect(0, 0, this.virtualWidth, this.virtualHeight);
+
+        // 0. Stage 10 (10の倍数面) クリア後の宇宙脱出＆立体緑惑星アニメーション描画
+        if (this.spaceCutscene && this.spaceCutscene.active && !this.spaceCutscene.nextStageStarted) {
+            this.drawSpaceCutscene();
+            return;
+        }
 
         // 1. Draw Terrain Map
         this.map.draw(this.ctx, this.scrollY, this.time);
@@ -3705,6 +4310,19 @@ class GameController {
         this.scoreTexts.forEach(txt => {
             this.graphics.drawScoreText(this.ctx, txt.x, txt.y, txt.text, txt.color, txt.getProgress());
         });
+
+        // 13. 大気圏突破フラッシュのフェードアウト（次面の緑の地上へ滑らかに着地）
+        if (this.spaceCutscene && this.spaceCutscene.active && this.spaceCutscene.nextStageStarted) {
+            const cs = this.spaceCutscene;
+            const fadeP = Math.max(0, Math.min(1, (cs.t - 630) / (cs.totalDuration - 630)));
+            const alpha = Math.pow(1 - fadeP, 1.5);
+            if (alpha > 0.01) {
+                this.ctx.save();
+                this.ctx.fillStyle = `rgba(232, 255, 240, ${alpha.toFixed(3)})`;
+                this.ctx.fillRect(0, 0, this.virtualWidth, this.virtualHeight);
+                this.ctx.restore();
+            }
+        }
     }
 
     // MAIN LOOP TIE-IN

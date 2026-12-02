@@ -3845,6 +3845,549 @@ class RetroGraphics {
 
         ctx.restore();
     }
+
+    // =========================================================================
+    // STAGE 10 (10の倍数面) クリア後: 宇宙脱出＆立体自機・緑の惑星アプローチ演出
+    // =========================================================================
+    buildGreenPlanetTextures() {
+        if (this._greenPlanetCache) return this._greenPlanetCache;
+
+        const W = 360;
+        const H = 180;
+
+        // 1. シームレスな緑の惑星・地表テクスチャ（深海＋豊かな緑の大陸＋森林＋極冠）
+        const landCanvas = document.createElement('canvas');
+        landCanvas.width = W;
+        landCanvas.height = H;
+        const lg = landCanvas.getContext('2d');
+
+        // 深いエメラルドサファイアの海洋ベース
+        const oceanGrad = lg.createLinearGradient(0, 0, 0, H);
+        oceanGrad.addColorStop(0.0, '#134e6f');
+        oceanGrad.addColorStop(0.25, '#0b3e66');
+        oceanGrad.addColorStop(0.5, '#0c5278');
+        oceanGrad.addColorStop(0.75, '#0a3a5e');
+        oceanGrad.addColorStop(1.0, '#124663');
+        lg.fillStyle = oceanGrad;
+        lg.fillRect(0, 0, W, H);
+
+        // 浅瀬のターコイズ沿岸光沢＋多層グリーン大陸をシームレス（左右ラップ）描画
+        const drawWrappedBlob = (ctx, cx, cy, rx, ry, rot, lobes, color) => {
+            ctx.fillStyle = color;
+            [-W, 0, W].forEach(ox => {
+                ctx.save();
+                ctx.translate(cx + ox, cy);
+                ctx.rotate(rot);
+                ctx.beginPath();
+                const steps = 20;
+                for (let i = 0; i <= steps; i++) {
+                    const a = (i / steps) * Math.PI * 2;
+                    const wave = 1
+                        + 0.22 * Math.sin(a * 3 + lobes)
+                        + 0.14 * Math.cos(a * 5 - lobes * 1.7)
+                        + 0.08 * Math.sin(a * 7 + lobes * 0.5);
+                    const px = Math.cos(a) * rx * wave;
+                    const py = Math.sin(a) * ry * wave;
+                    if (i === 0) ctx.moveTo(px, py);
+                    else ctx.lineTo(px, py);
+                }
+                ctx.closePath();
+                ctx.fill();
+                ctx.restore();
+            });
+        };
+
+        const continents = [
+            { x: 68,  y: 78,  rx: 56, ry: 34, rot: -0.22, seed: 1.1 },
+            { x: 145, y: 112, rx: 46, ry: 28, rot:  0.30, seed: 2.4 },
+            { x: 215, y: 66,  rx: 62, ry: 32, rot:  0.12, seed: 3.7 },
+            { x: 298, y: 104, rx: 52, ry: 30, rot: -0.18, seed: 4.9 },
+            { x: 18,  y: 126, rx: 38, ry: 22, rot:  0.25, seed: 5.8 },
+            { x: 335, y: 54,  rx: 36, ry: 20, rot: -0.32, seed: 0.6 },
+            { x: 118, y: 52,  rx: 28, ry: 16, rot:  0.10, seed: 6.3 }
+        ];
+
+        // 浅瀬のターコイズ縁取り
+        continents.forEach(c => drawWrappedBlob(lg, c.x, c.y, c.rx * 1.12, c.ry * 1.14, c.rot, c.seed, 'rgba(34, 178, 170, 0.55)'));
+        // 沿岸の明るい若草色
+        continents.forEach(c => drawWrappedBlob(lg, c.x, c.y, c.rx, c.ry, c.rot, c.seed, '#4ec95b'));
+        // 豊かなエメラルド草原
+        continents.forEach(c => drawWrappedBlob(lg, c.x - 2, c.y - 1, c.rx * 0.82, c.ry * 0.80, c.rot, c.seed + 0.4, '#2aa34a'));
+        // 深い原生林コア
+        continents.forEach(c => drawWrappedBlob(lg, c.x + 2, c.y + 1, c.rx * 0.52, c.ry * 0.50, c.rot, c.seed + 1.2, '#176e34'));
+        // 太陽光の当たる明るい緑の高地ハイライト
+        continents.forEach(c => drawWrappedBlob(lg, c.x - 5, c.y - 4, c.rx * 0.30, c.ry * 0.24, c.rot, c.seed + 2.1, 'rgba(148, 240, 118, 0.62)'));
+
+        // 南北の淡い極冠（氷と高緯度の雲）
+        const northCap = lg.createLinearGradient(0, 0, 0, 26);
+        northCap.addColorStop(0, 'rgba(225, 252, 245, 0.88)');
+        northCap.addColorStop(0.6, 'rgba(180, 240, 225, 0.35)');
+        northCap.addColorStop(1, 'rgba(180, 240, 225, 0)');
+        lg.fillStyle = northCap;
+        lg.fillRect(0, 0, W, 26);
+
+        const southCap = lg.createLinearGradient(0, H - 24, 0, H);
+        southCap.addColorStop(0, 'rgba(180, 240, 225, 0)');
+        southCap.addColorStop(0.5, 'rgba(180, 240, 225, 0.32)');
+        southCap.addColorStop(1, 'rgba(225, 252, 245, 0.85)');
+        lg.fillStyle = southCap;
+        lg.fillRect(0, H - 24, W, 24);
+
+        // 2. シームレスな大気雲レイヤー
+        const cloudCanvas = document.createElement('canvas');
+        cloudCanvas.width = W;
+        cloudCanvas.height = H;
+        const cg = cloudCanvas.getContext('2d');
+        const cloudStreaks = [
+            { x: 40,  y: 44,  rx: 48, ry: 9,  rot: -0.08, seed: 1.5 },
+            { x: 160, y: 38,  rx: 56, ry: 11, rot:  0.06, seed: 2.8 },
+            { x: 280, y: 56,  rx: 44, ry: 8,  rot: -0.10, seed: 4.1 },
+            { x: 95,  y: 92,  rx: 62, ry: 12, rot:  0.05, seed: 0.9 },
+            { x: 230, y: 98,  rx: 52, ry: 10, rot: -0.07, seed: 3.3 },
+            { x: 340, y: 86,  rx: 46, ry: 9,  rot:  0.08, seed: 5.2 },
+            { x: 60,  y: 136, rx: 58, ry: 11, rot: -0.05, seed: 2.2 },
+            { x: 195, y: 142, rx: 50, ry: 10, rot:  0.09, seed: 4.7 },
+            { x: 310, y: 132, rx: 42, ry: 8,  rot: -0.06, seed: 1.9 }
+        ];
+        cloudStreaks.forEach(c => drawWrappedBlob(cg, c.x, c.y, c.rx, c.ry, c.rot, c.seed, 'rgba(240, 255, 250, 0.42)'));
+        cloudStreaks.forEach(c => drawWrappedBlob(cg, c.x - 4, c.y - 1, c.rx * 0.62, c.ry * 0.52, c.rot, c.seed + 0.7, 'rgba(255, 255, 255, 0.55)'));
+
+        this._greenPlanetCache = { landCanvas, cloudCanvas, W, H };
+        return this._greenPlanetCache;
+    }
+
+    draw3DGreenPlanet(ctx, cx, cy, radius, time, alpha = 1.0) {
+        if (radius <= 1 || alpha <= 0) return;
+        const tex = this.buildGreenPlanetTextures();
+
+        ctx.save();
+        ctx.globalAlpha = alpha;
+
+        // 1. 外側の大気レイリー散乱ハロー（エメラルド〜シアン）
+        const haloGrad = ctx.createRadialGradient(cx - radius * 0.15, cy - radius * 0.15, radius * 0.85, cx, cy, radius * 1.48);
+        haloGrad.addColorStop(0.0, 'rgba(95, 255, 190, 0.42)');
+        haloGrad.addColorStop(0.35, 'rgba(40, 215, 175, 0.22)');
+        haloGrad.addColorStop(0.7, 'rgba(20, 130, 170, 0.08)');
+        haloGrad.addColorStop(1.0, 'rgba(0, 0, 0, 0)');
+        ctx.fillStyle = haloGrad;
+        ctx.beginPath();
+        ctx.arc(cx, cy, radius * 1.48, 0, Math.PI * 2);
+        ctx.fill();
+
+        // 2. 惑星本体クリッピング
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+        ctx.clip();
+
+        // ベース深海
+        ctx.fillStyle = '#093454';
+        ctx.fillRect(cx - radius, cy - radius, radius * 2, radius * 2);
+
+        // 自転する緑の大陸レイヤー（左右シームレス2枚描画）
+        const drawH = radius * 2.02;
+        const drawW = drawH * (tex.W / tex.H);
+        const landShift = ((time * 0.35) % drawW);
+        const topY = cy - drawH * 0.5;
+        ctx.drawImage(tex.landCanvas, cx - radius - landShift, topY, drawW, drawH);
+        ctx.drawImage(tex.landCanvas, cx - radius - landShift + drawW, topY, drawW, drawH);
+
+        // 少し速く流れる白い雲レイヤー
+        const cloudShift = ((time * 0.56) % drawW);
+        ctx.save();
+        ctx.globalAlpha = alpha * 0.85;
+        ctx.drawImage(tex.cloudCanvas, cx - radius - cloudShift, topY, drawW, drawH);
+        ctx.drawImage(tex.cloudCanvas, cx - radius - cloudShift + drawW, topY, drawW, drawH);
+        ctx.restore();
+
+        // 3. 3D球面太陽光ハイライト（左上光源）
+        const sunGrad = ctx.createRadialGradient(
+            cx - radius * 0.38, cy - radius * 0.38, radius * 0.05,
+            cx - radius * 0.25, cy - radius * 0.25, radius * 0.95
+        );
+        sunGrad.addColorStop(0.0, 'rgba(235, 255, 220, 0.34)');
+        sunGrad.addColorStop(0.45, 'rgba(110, 245, 160, 0.10)');
+        sunGrad.addColorStop(1.0, 'rgba(0, 0, 0, 0)');
+        ctx.fillStyle = sunGrad;
+        ctx.fillRect(cx - radius, cy - radius, radius * 2, radius * 2);
+
+        // 4. 球面の立体陰影＆夜側ターミネーター（右下に深い宇宙の影）
+        const shadowGrad = ctx.createRadialGradient(
+            cx - radius * 0.36, cy - radius * 0.34, radius * 0.28,
+            cx - radius * 0.10, cy - radius * 0.08, radius * 1.18
+        );
+        shadowGrad.addColorStop(0.0, 'rgba(0, 0, 0, 0)');
+        shadowGrad.addColorStop(0.56, 'rgba(5, 32, 48, 0.18)');
+        shadowGrad.addColorStop(0.76, 'rgba(4, 20, 38, 0.62)');
+        shadowGrad.addColorStop(0.92, 'rgba(2, 8, 20, 0.90)');
+        shadowGrad.addColorStop(1.0, 'rgba(1, 4, 12, 0.96)');
+        ctx.fillStyle = shadowGrad;
+        ctx.fillRect(cx - radius, cy - radius, radius * 2, radius * 2);
+
+        // 5. 大気リム（フレネル発光エッジ）
+        const rimGrad = ctx.createRadialGradient(cx, cy, radius * 0.78, cx, cy, radius);
+        rimGrad.addColorStop(0.0, 'rgba(0, 0, 0, 0)');
+        rimGrad.addColorStop(0.72, 'rgba(60, 240, 195, 0.18)');
+        rimGrad.addColorStop(1.0, 'rgba(155, 255, 225, 0.72)');
+        ctx.fillStyle = rimGrad;
+        ctx.fillRect(cx - radius, cy - radius, radius * 2, radius * 2);
+
+        ctx.restore(); // end clip
+
+        // 6. 左上の太陽側三日月リム光（立体感の決め手）
+        ctx.save();
+        ctx.strokeStyle = 'rgba(195, 255, 230, 0.68)';
+        ctx.lineWidth = Math.max(1.2, radius * 0.025);
+        ctx.beginPath();
+        ctx.arc(cx, cy, radius - 0.5, Math.PI * 0.88, Math.PI * 1.62);
+        ctx.stroke();
+        ctx.restore();
+
+        ctx.restore();
+    }
+
+    // リアルタイム3Dポリゴン投影＆ディレクショナルライティングによる立体自機（ソルバルウ型）描画
+    draw3DShip(ctx, screenCx, screenCy, opts = {}) {
+        const {
+            scale = 1.0,
+            pitch = 0,
+            yaw = 0,
+            roll = 0,
+            time = 0,
+            thrust = 1.0,
+            planetGlow = 0.35,
+            alpha = 1.0
+        } = opts;
+
+        if (alpha <= 0 || scale <= 0.01) return;
+
+        // 自機3Dメッシュ（+X:右, +Y:上, +Z:機首前方）
+        // 頂点定義: 実機（drawPlayer）の流線型シルエット＋赤トリム＋青キャノピー＋双発ノズルを立体化
+        const V = [
+            /* 0  */ [ 0.00, -0.04,  3.85], // 機首先端 (Sharp Nose)
+            /* 1  */ [ 0.00,  0.34,  2.25], // 機首上面リッジ
+            /* 2  */ [-0.40,  0.08,  2.15], // 機首左肩
+            /* 3  */ [ 0.40,  0.08,  2.15], // 機首右肩
+            /* 4  */ [ 0.00, -0.26,  2.10], // 機首下面キール
+
+            /* 5  */ [ 0.00,  0.56,  0.90], // 胴体中央背骨（前）
+            /* 6  */ [ 0.00,  0.50, -1.75], // 胴体中央背骨（後）
+            /* 7  */ [-0.66,  0.18,  0.85], // 胴体左肩（前）
+            /* 8  */ [ 0.66,  0.18,  0.85], // 胴体右肩（前）
+            /* 9  */ [-0.74,  0.14, -2.15], // 胴体左肩（後）
+            /* 10 */ [ 0.74,  0.14, -2.15], // 胴体右肩（後）
+            /* 11 */ [-0.50, -0.30,  0.85], // 胴体左下面（前）
+            /* 12 */ [ 0.50, -0.30,  0.85], // 胴体右下面（前）
+            /* 13 */ [-0.56, -0.32, -2.15], // 胴体左下面（後）
+            /* 14 */ [ 0.56, -0.32, -2.15], // 胴体右下面（後）
+            /* 15 */ [ 0.00, -0.44,  0.75], // 下面キール（前）
+            /* 16 */ [ 0.00, -0.38, -2.15], // 下面キール（後）
+            /* 17 */ [ 0.00,  0.34, -2.28], // 後部テール上端
+
+            // ガラスキャノピー（隆起した立体コックピット）
+            /* 18 */ [ 0.00,  0.58,  1.65], // キャノピー前端
+            /* 19 */ [-0.34,  0.50,  0.65], // キャノピー左前
+            /* 20 */ [ 0.34,  0.50,  0.65], // キャノピー右前
+            /* 21 */ [ 0.00,  1.05,  0.35], // キャノピー頂点
+            /* 22 */ [-0.31,  0.52, -0.50], // キャノピー左後
+            /* 23 */ [ 0.31,  0.52, -0.50], // キャノピー右後
+            /* 24 */ [ 0.00,  0.60, -1.05], // キャノピー後端
+
+            // 左主翼（厚み付きデルタ翼）
+            /* 25 */ [-0.64,  0.12,  0.45], // 左翼付け根前（上）
+            /* 26 */ [-1.62,  0.04, -0.45], // 左翼中折れ（上）
+            /* 27 */ [-2.88, -0.18, -1.90], // 左翼端（上）
+            /* 28 */ [-0.72,  0.08, -2.02], // 左翼付け根後（上）
+            /* 29 */ [-0.60, -0.06,  0.42], // 左翼付け根前（下）
+            /* 30 */ [-1.60, -0.08, -0.48], // 左翼中折れ（下）
+            /* 31 */ [-2.84, -0.24, -1.90], // 左翼端（下）
+            /* 32 */ [-0.68, -0.10, -2.02], // 左翼付け根後（下）
+
+            // 右主翼（厚み付きデルタ翼）
+            /* 33 */ [ 0.64,  0.12,  0.45], // 右翼付け根前（上）
+            /* 34 */ [ 1.62,  0.04, -0.45], // 右翼中折れ（上）
+            /* 35 */ [ 2.88, -0.18, -1.90], // 右翼端（上）
+            /* 36 */ [ 0.72,  0.08, -2.02], // 右翼付け根後（上）
+            /* 37 */ [ 0.60, -0.06,  0.42], // 右翼付け根前（下）
+            /* 38 */ [ 1.60, -0.08, -0.48], // 右翼中折れ（下）
+            /* 39 */ [ 2.84, -0.24, -1.90], // 右翼端（下）
+            /* 40 */ [ 0.68, -0.10, -2.02], // 右翼付け根後（下）
+
+            // ゼビウス風・主翼の赤トリムストライプ（翼上面にわずかに浮かせた立体装飾）
+            /* 41 */ [-1.42,  0.08, -0.60],
+            /* 42 */ [-2.35, -0.08, -1.58],
+            /* 43 */ [-2.08, -0.06, -1.78],
+            /* 44 */ [-1.25,  0.09, -1.10],
+
+            /* 45 */ [ 1.42,  0.08, -0.60],
+            /* 46 */ [ 2.35, -0.08, -1.58],
+            /* 47 */ [ 2.08, -0.06, -1.78],
+            /* 48 */ [ 1.25,  0.09, -1.10],
+
+            // 双発傾斜垂直尾翼フィン（背後視点での立体シルエットを大幅強化）
+            /* 49 */ [-0.66,  0.16, -0.85],
+            /* 50 */ [-0.88,  0.86, -1.95],
+            /* 51 */ [-0.82,  0.76, -2.28],
+            /* 52 */ [-0.68,  0.14, -2.12],
+
+            /* 53 */ [ 0.66,  0.16, -0.85],
+            /* 54 */ [ 0.88,  0.86, -1.95],
+            /* 55 */ [ 0.82,  0.76, -2.28],
+            /* 56 */ [ 0.68,  0.14, -2.12]
+        ];
+
+        // 面定義: 右手系外向き法線（[indices], rgb色, spec金属度, doubleSided）
+        const silverHi   = [218, 228, 242];
+        const silverMid  = [178, 192, 212];
+        const silverDark = [115, 130, 152];
+        const redTrim    = [225, 42, 54];
+        const canopyCol  = [32, 185, 238];
+        const engineBack = [46, 56, 72];
+
+        const FACES = [
+            // 機首レッドコーン（4面）
+            { idx: [0, 2, 1],     col: redTrim,    spec: 0.7 },
+            { idx: [0, 1, 3],     col: redTrim,    spec: 0.7 },
+            { idx: [0, 4, 2],     col: redTrim,    spec: 0.4 },
+            { idx: [0, 3, 4],     col: redTrim,    spec: 0.4 },
+
+            // 前部胴体上面・側面・下面
+            { idx: [1, 2, 7, 5],  col: silverHi,   spec: 0.85 },
+            { idx: [1, 5, 8, 3],  col: silverHi,   spec: 0.85 },
+            { idx: [2, 4, 15, 11, 7], col: silverDark, spec: 0.4 },
+            { idx: [3, 8, 12, 15, 4], col: silverDark, spec: 0.4 },
+
+            // 中央〜後部胴体（上面・側面・下面・後端パネル）
+            { idx: [5, 7, 9, 6],  col: silverHi,   spec: 0.85 },
+            { idx: [5, 6, 10, 8], col: silverHi,   spec: 0.85 },
+            { idx: [7, 11, 13, 9], col: silverMid, spec: 0.65 },
+            { idx: [8, 10, 14, 12], col: silverMid, spec: 0.65 },
+            { idx: [11, 15, 16, 13], col: silverDark, spec: 0.3 },
+            { idx: [12, 14, 16, 15], col: silverDark, spec: 0.3 },
+            // 後端バルクヘッド（カメラに直接向き合う重要面！）
+            { idx: [9, 13, 16, 14, 10, 17, 6], col: engineBack, spec: 0.35, doubleSided: true },
+
+            // ガラスキャノピー（6面ドーム）
+            { idx: [18, 19, 21],     col: canopyCol, spec: 1.0 },
+            { idx: [18, 21, 20],     col: canopyCol, spec: 1.0 },
+            { idx: [19, 22, 21],     col: canopyCol, spec: 1.0 },
+            { idx: [20, 21, 23],     col: canopyCol, spec: 1.0 },
+            { idx: [22, 24, 21],     col: canopyCol, spec: 1.0 },
+            { idx: [21, 24, 23],     col: canopyCol, spec: 1.0 },
+
+            // 左主翼（上面・下面・前縁・後縁厚み）
+            { idx: [25, 26, 27, 28], col: silverHi,   spec: 0.85 },
+            { idx: [28, 27, 31, 32], col: silverDark, spec: 0.55, doubleSided: true }, // 左翼後端厚み
+            { idx: [25, 29, 30, 26], col: silverMid,  spec: 0.65 }, // 前縁
+            { idx: [26, 30, 31, 27], col: silverMid,  spec: 0.65 }, // 外前縁
+            { idx: [32, 31, 30, 29], col: silverDark, spec: 0.30 }, // 下面
+
+            // 右主翼（上面・下面・前縁・後縁厚み）
+            { idx: [33, 36, 35, 34], col: silverHi,   spec: 0.85 },
+            { idx: [36, 40, 39, 35], col: silverDark, spec: 0.55, doubleSided: true }, // 右翼後端厚み
+            { idx: [33, 34, 38, 37], col: silverMid,  spec: 0.65 },
+            { idx: [34, 35, 39, 38], col: silverMid,  spec: 0.65 },
+            { idx: [37, 38, 39, 40], col: silverDark, spec: 0.30 },
+
+            // 左右翼の赤トリムストライプ
+            { idx: [41, 42, 43, 44], col: redTrim, spec: 0.65, doubleSided: true },
+            { idx: [45, 48, 47, 46], col: redTrim, spec: 0.65, doubleSided: true },
+
+            // 双発傾斜垂直尾翼（両面描画）
+            { idx: [49, 50, 51, 52], col: silverMid, spec: 0.75, doubleSided: true },
+            { idx: [53, 56, 55, 54], col: silverMid, spec: 0.75, doubleSided: true }
+        ];
+
+        // 3D回転行列（Roll -> Pitch -> Yaw）
+        const cr = Math.cos(roll),  sr = Math.sin(roll);
+        const cp = Math.cos(pitch), sp = Math.sin(pitch);
+        const cy = Math.cos(yaw),   sy = Math.sin(yaw);
+
+        const transformPoint = (p) => {
+            // Roll (around Z)
+            let x = p[0] * cr - p[1] * sr;
+            let y = p[0] * sr + p[1] * cr;
+            let z = p[2];
+            // Pitch (around X)
+            let y2 = y * cp - z * sp;
+            let z2 = y * sp + z * cp;
+            // Yaw (around Y)
+            let x3 = x * cy + z2 * sy;
+            let z3 = -x * sy + z2 * cy;
+            return [x3, y2, z3];
+        };
+
+        const camY = 1.45;
+        const camDist = 9.2;
+        const fov = 260 * scale;
+
+        const project = (pt) => {
+            const dz = Math.max(1.2, pt[2] + camDist);
+            const k = fov / dz;
+            return {
+                x: screenCx + pt[0] * k,
+                y: screenCy - (pt[1] - camY) * k,
+                z: dz,
+                k: k
+            };
+        };
+
+        const TV = V.map(transformPoint);
+        const PV = TV.map(project);
+
+        // 光源方向（左上の太陽光＋正面の緑惑星からの環境反射）
+        const L = [-0.52, 0.74, 0.42];
+        const lLen = Math.hypot(L[0], L[1], L[2]);
+        L[0] /= lLen; L[1] /= lLen; L[2] /= lLen;
+
+        // 可視面を集めてZソート（ファー・トゥ・ニア）
+        const renderList = [];
+        for (let fi = 0; fi < FACES.length; fi++) {
+            const f = FACES[fi];
+            const pts3 = f.idx.map(i => TV[i]);
+            const pts2 = f.idx.map(i => PV[i]);
+
+            const p0 = pts3[0], p1 = pts3[1], p2 = pts3[2];
+            const e1x = p1[0] - p0[0], e1y = p1[1] - p0[1], e1z = p1[2] - p0[2];
+            const e2x = p2[0] - p0[0], e2y = p2[1] - p0[1], e2z = p2[2] - p0[2];
+            let nx = e1y * e2z - e1z * e2y;
+            let ny = e1z * e2x - e1x * e2z;
+            let nz = e1x * e2y - e1y * e2x;
+            const nLen = Math.hypot(nx, ny, nz) || 1;
+            nx /= nLen; ny /= nLen; nz /= nLen;
+
+            // 面中心
+            let cx3 = 0, cy3 = 0, cz3 = 0;
+            for (let k = 0; k < pts3.length; k++) {
+                cx3 += pts3[k][0]; cy3 += pts3[k][1]; cz3 += pts3[k][2];
+            }
+            cx3 /= pts3.length; cy3 /= pts3.length; cz3 /= pts3.length;
+
+            // 視線ベクトル（面からカメラへ）
+            let vx = -cx3, vy = camY - cy3, vz = -camDist - cz3;
+            const vLen = Math.hypot(vx, vy, vz) || 1;
+            vx /= vLen; vy /= vLen; vz /= vLen;
+
+            const ndotv = nx * vx + ny * vy + nz * vz;
+            if (!f.doubleSided && ndotv <= -0.02) continue;
+            if (f.doubleSided && ndotv < 0) {
+                nx = -nx; ny = -ny; nz = -nz;
+            }
+
+            // Lambert拡散光 + Blinn-Phong鏡面ハイライト + 緑惑星からの照り返し
+            const diff = Math.max(0, nx * L[0] + ny * L[1] + nz * L[2]);
+            let hx = L[0] + vx, hy = L[1] + vy, hz = L[2] + vz;
+            const hLen = Math.hypot(hx, hy, hz) || 1;
+            hx /= hLen; hy /= hLen; hz /= hLen;
+            const spec = Math.pow(Math.max(0, nx * hx + ny * hy + nz * hz), 18) * (f.spec || 0.5);
+            const greenBounce = Math.max(0, nz) * planetGlow * 0.28;
+
+            const shade = 0.28 + diff * 0.72;
+            const r = Math.min(255, Math.round(f.col[0] * shade + spec * 155));
+            const g = Math.min(255, Math.round(f.col[1] * shade + spec * 165 + greenBounce * 130));
+            const b = Math.min(255, Math.round(f.col[2] * shade + spec * 180 + greenBounce * 85));
+
+            let avgZ = 0;
+            for (let k = 0; k < pts2.length; k++) avgZ += pts2[k].z;
+            avgZ /= pts2.length;
+
+            renderList.push({
+                pts2,
+                z: avgZ,
+                fill: `rgb(${r},${g},${b})`,
+                stroke: `rgba(${Math.max(0, r - 42)},${Math.max(0, g - 42)},${Math.max(0, b - 36)},0.85)`
+            });
+        }
+
+        renderList.sort((a, b) => b.z - a.z);
+
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        ctx.lineJoin = 'round';
+
+        // ポリゴン本体描画
+        for (let i = 0; i < renderList.length; i++) {
+            const item = renderList[i];
+            ctx.fillStyle = item.fill;
+            ctx.strokeStyle = item.stroke;
+            ctx.lineWidth = Math.max(0.7, 1.1 * scale);
+            ctx.beginPath();
+            ctx.moveTo(item.pts2[0].x, item.pts2[0].y);
+            for (let j = 1; j < item.pts2.length; j++) {
+                ctx.lineTo(item.pts2[j].x, item.pts2[j].y);
+            }
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+        }
+
+        // 双発リアスラスター＆立体アフターバーナー噴射炎（カメラ側なので最後に重ねる）
+        const thrusterOffsets = [-0.34, 0.34];
+        const flicker = 1.0 + 0.16 * Math.sin(time * 0.95) + 0.08 * Math.cos(time * 1.7);
+        const plumeLen = (2.1 + thrust * 1.9) * flicker;
+
+        thrusterOffsets.forEach(tx => {
+            const nozzleBase = project(transformPoint([tx, -0.06, -2.24]));
+            const plumeMid   = project(transformPoint([tx, -0.06, -2.24 - plumeLen * 0.45]));
+            const plumeTip   = project(transformPoint([tx, -0.06, -2.24 - plumeLen]));
+            const nr = Math.max(2.2, 0.23 * nozzleBase.k);
+
+            // 金属ノズルリング
+            ctx.fillStyle = '#141a24';
+            ctx.beginPath();
+            ctx.arc(nozzleBase.x, nozzleBase.y, nr * 1.25, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.strokeStyle = '#6f829c';
+            ctx.lineWidth = Math.max(0.9, 1.4 * scale);
+            ctx.stroke();
+
+            // 加算合成のボリューメトリック・プラズマ噴射コーン
+            ctx.save();
+            ctx.globalCompositeOperation = 'lighter';
+
+            // 外側シアン炎コーン
+            const perpAngle = Math.atan2(plumeTip.y - nozzleBase.y, plumeTip.x - nozzleBase.x) + Math.PI * 0.5;
+            const px = Math.cos(perpAngle) * nr * 1.15;
+            const py = Math.sin(perpAngle) * nr * 1.15;
+            const coneGrad = ctx.createLinearGradient(nozzleBase.x, nozzleBase.y, plumeTip.x, plumeTip.y);
+            coneGrad.addColorStop(0.0, 'rgba(255, 255, 255, 0.95)');
+            coneGrad.addColorStop(0.28, 'rgba(70, 235, 255, 0.85)');
+            coneGrad.addColorStop(0.68, 'rgba(0, 120, 255, 0.42)');
+            coneGrad.addColorStop(1.0, 'rgba(0, 40, 180, 0)');
+            ctx.fillStyle = coneGrad;
+            ctx.beginPath();
+            ctx.moveTo(nozzleBase.x - px, nozzleBase.y - py);
+            ctx.lineTo(nozzleBase.x + px, nozzleBase.y + py);
+            ctx.lineTo(plumeTip.x, plumeTip.y);
+            ctx.closePath();
+            ctx.fill();
+
+            // 内側ホワイトホットコア炎
+            const px2 = Math.cos(perpAngle) * nr * 0.55;
+            const py2 = Math.sin(perpAngle) * nr * 0.55;
+            ctx.fillStyle = 'rgba(230, 252, 255, 0.92)';
+            ctx.beginPath();
+            ctx.moveTo(nozzleBase.x - px2, nozzleBase.y - py2);
+            ctx.lineTo(nozzleBase.x + px2, nozzleBase.y + py2);
+            ctx.lineTo(plumeMid.x, plumeMid.y);
+            ctx.closePath();
+            ctx.fill();
+
+            // ノズル口ハロー
+            const halo = ctx.createRadialGradient(nozzleBase.x, nozzleBase.y, 1, nozzleBase.x, nozzleBase.y, nr * 2.8);
+            halo.addColorStop(0.0, 'rgba(255, 255, 255, 0.9)');
+            halo.addColorStop(0.35, 'rgba(0, 225, 255, 0.55)');
+            halo.addColorStop(1.0, 'rgba(0, 100, 255, 0)');
+            ctx.fillStyle = halo;
+            ctx.beginPath();
+            ctx.arc(nozzleBase.x, nozzleBase.y, nr * 2.8, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.restore();
+        });
+
+        ctx.restore();
+    }
 }
 
 
