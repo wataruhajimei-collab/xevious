@@ -1228,4 +1228,21 @@ class RetroAudio {
             osc.stop(st + 0.9);
         });
     }
+
+    // 3D空間ステージでのシールド被弾音
+    playShieldHit() {
+        if (!this.isInitialized || this.isMuted || !this.ctx) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(340, now);
+        osc.frequency.exponentialRampToValueAtTime(95, now + 0.24);
+        gain.gain.setValueAtTime(0.22, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.26);
+        osc.connect(gain);
+        gain.connect(this.masterVolume);
+        osc.start(now);
+        osc.stop(now + 0.28);
+    }
 }

@@ -4388,6 +4388,307 @@ class RetroGraphics {
 
         ctx.restore();
     }
+
+    // =========================================================================
+    // 3D SPACE SHOOTING STAGE: 立体敵機・3Dデブリ・3D照準レティクル描画
+    // =========================================================================
+    draw3DSpaceEnemy(ctx, e, sx, sy, persp, time) {
+        const sc = Math.max(0.16, persp * 1.85);
+        const flash = (e.hitFlash > 0);
+        ctx.save();
+        ctx.translate(sx, sy);
+
+        if (e.type === 'fighter3d') {
+            // 立体エネミー戦闘機（クリムゾン＆ガンメタル・前方スイープ翼）
+            ctx.rotate(e.bank || 0);
+            ctx.scale(sc, sc);
+
+            // エンジン残光
+            ctx.save();
+            ctx.globalCompositeOperation = 'lighter';
+            const eng = ctx.createRadialGradient(0, -4, 1, 0, -4, 22);
+            eng.addColorStop(0, 'rgba(255, 220, 120, 0.9)');
+            eng.addColorStop(0.5, 'rgba(255, 60, 20, 0.45)');
+            eng.addColorStop(1, 'rgba(255, 0, 0, 0)');
+            ctx.fillStyle = eng;
+            ctx.beginPath(); ctx.arc(0, -4, 22, 0, Math.PI * 2); ctx.fill();
+            ctx.restore();
+
+            // 左主翼（立体ファセット）
+            ctx.fillStyle = flash ? '#ffffff' : '#9c1b2e';
+            ctx.beginPath();
+            ctx.moveTo(-6, -2); ctx.lineTo(-42, 10); ctx.lineTo(-34, -8); ctx.lineTo(-8, -10);
+            ctx.closePath(); ctx.fill();
+            ctx.fillStyle = flash ? '#ffffff' : '#d9384a';
+            ctx.beginPath();
+            ctx.moveTo(-6, -2); ctx.lineTo(-34, -8); ctx.lineTo(-8, -10);
+            ctx.closePath(); ctx.fill();
+
+            // 右主翼
+            ctx.fillStyle = flash ? '#ffffff' : '#6e1020';
+            ctx.beginPath();
+            ctx.moveTo(6, -2); ctx.lineTo(42, 10); ctx.lineTo(34, -8); ctx.lineTo(8, -10);
+            ctx.closePath(); ctx.fill();
+            ctx.fillStyle = flash ? '#ffffff' : '#b82538';
+            ctx.beginPath();
+            ctx.moveTo(6, -2); ctx.lineTo(34, -8); ctx.lineTo(8, -10);
+            ctx.closePath(); ctx.fill();
+
+            // 上部垂直フィン
+            ctx.fillStyle = flash ? '#ffffff' : '#435066';
+            ctx.beginPath();
+            ctx.moveTo(0, -24); ctx.lineTo(-7, -6); ctx.lineTo(7, -6);
+            ctx.closePath(); ctx.fill();
+
+            // 胴体フロントファセット（カメラに向かって迫る3Dシルエット）
+            ctx.fillStyle = flash ? '#ffffff' : '#586780';
+            ctx.beginPath();
+            ctx.moveTo(0, -14); ctx.lineTo(-14, 0); ctx.lineTo(0, 14); ctx.lineTo(14, 0);
+            ctx.closePath(); ctx.fill();
+            ctx.fillStyle = flash ? '#ffffff' : '#263042';
+            ctx.beginPath();
+            ctx.moveTo(0, 0); ctx.lineTo(14, 0); ctx.lineTo(0, 14); ctx.lineTo(-14, 0);
+            ctx.closePath(); ctx.fill();
+
+            // 発光オレンジキャノピー・センサーアイ
+            ctx.fillStyle = flash ? '#ffffff' : '#ffbe30';
+            ctx.beginPath();
+            ctx.moveTo(0, -6); ctx.lineTo(-7, 1); ctx.lineTo(0, 5); ctx.lineTo(7, 1);
+            ctx.closePath(); ctx.fill();
+
+            ctx.strokeStyle = 'rgba(255,255,255,0.32)';
+            ctx.lineWidth = 1.2;
+            ctx.beginPath();
+            ctx.moveTo(-42, 10); ctx.lineTo(-8, -10); ctx.lineTo(0, -14);
+            ctx.lineTo(8, -10); ctx.lineTo(42, 10);
+            ctx.stroke();
+
+        } else if (e.type === 'drone3d') {
+            // リアルタイム3D回転・八面体クリスタル戦闘ドローン
+            const r = 24 * sc;
+            const ay = time * 0.06 + (e.seed || 0);
+            const ax = time * 0.04 + (e.seed || 0) * 0.7;
+            const cy = Math.cos(ay), sy2 = Math.sin(ay);
+            const cx = Math.cos(ax), sx2 = Math.sin(ax);
+
+            const verts = [
+                [0, 1, 0], [0, -1, 0],
+                [1, 0, 0], [-1, 0, 0],
+                [0, 0, 1], [0, 0, -1]
+            ].map(([x, y, z]) => {
+                // Rotate Y then X
+                const x1 = x * cy + z * sy2;
+                const z1 = -x * sy2 + z * cy;
+                const y2 = y * cx - z1 * sx2;
+                const z2 = y * sx2 + z1 * cx;
+                return [x1 * r, -y2 * r, z2];
+            });
+
+            const tris = [
+                [0, 4, 2], [0, 2, 5], [0, 5, 3], [0, 3, 4],
+                [1, 2, 4], [1, 5, 2], [1, 3, 5], [1, 4, 3]
+            ];
+            const faces = [];
+            tris.forEach(([a, b, c]) => {
+                const p0 = verts[a], p1 = verts[b], p2 = verts[c];
+                const crossZ = (p1[0] - p0[0]) * (p2[1] - p0[1]) - (p1[1] - p0[1]) * (p2[0] - p0[0]);
+                if (crossZ <= 0) return; // backface cull
+                const avgZ = (p0[2] + p1[2] + p2[2]) / 3;
+                const shade = Math.max(0.32, Math.min(1.0, 0.55 + (p0[1] + p1[1] + p2[1]) / (-r * 4.5) + avgZ * 0.25));
+                faces.push({ p0, p1, p2, avgZ, shade });
+            });
+            faces.sort((a, b) => a.avgZ - b.avgZ);
+
+            faces.forEach(f => {
+                if (flash) {
+                    ctx.fillStyle = '#ffffff';
+                } else {
+                    const rr = Math.round(185 * f.shade + 55);
+                    const gg = Math.round(120 * f.shade + 20);
+                    const bb = Math.round(230 * f.shade + 25);
+                    ctx.fillStyle = `rgb(${Math.min(255, rr)},${Math.min(255, gg)},${Math.min(255, bb)})`;
+                }
+                ctx.beginPath();
+                ctx.moveTo(f.p0[0], f.p0[1]);
+                ctx.lineTo(f.p1[0], f.p1[1]);
+                ctx.lineTo(f.p2[0], f.p2[1]);
+                ctx.closePath();
+                ctx.fill();
+                ctx.strokeStyle = 'rgba(255, 235, 160, 0.75)';
+                ctx.lineWidth = Math.max(0.8, 1.3 * sc);
+                ctx.stroke();
+            });
+
+            // 中心のエネルギーコア発光
+            ctx.fillStyle = flash ? '#ffffff' : '#ffeb6b';
+            ctx.beginPath();
+            ctx.arc(0, 0, Math.max(2, 5.5 * sc), 0, Math.PI * 2);
+            ctx.fill();
+
+        } else if (e.type === 'asteroid3d') {
+            // 回転する要塞残骸／立体スペースデブリ
+            ctx.rotate(time * (e.rotSpd || 0.04) + (e.seed || 0));
+            ctx.scale(sc, sc);
+
+            const pts = [
+                [-20, -14], [-4, -24], [18, -16], [24, 4],
+                [14, 21], [-8, 22], [-23, 8]
+            ];
+            ctx.fillStyle = flash ? '#ffffff' : '#3a4252';
+            ctx.beginPath();
+            pts.forEach(([px, py], i) => {
+                if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+            });
+            ctx.closePath();
+            ctx.fill();
+
+            // 光の当たる左上ファセット
+            ctx.fillStyle = flash ? '#ffffff' : '#65728a';
+            ctx.beginPath();
+            ctx.moveTo(-20, -14); ctx.lineTo(-4, -24); ctx.lineTo(18, -16);
+            ctx.lineTo(2, -2); ctx.lineTo(-23, 8);
+            ctx.closePath();
+            ctx.fill();
+
+            // 影の右下ファセット
+            ctx.fillStyle = flash ? '#ffffff' : '#1b202b';
+            ctx.beginPath();
+            ctx.moveTo(2, -2); ctx.lineTo(24, 4); ctx.lineTo(14, 21); ctx.lineTo(-8, 22);
+            ctx.closePath();
+            ctx.fill();
+
+            // 灼熱の亀裂ライン
+            if (!flash) {
+                ctx.strokeStyle = '#ff6a22';
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.moveTo(-10, -8); ctx.lineTo(2, -2); ctx.lineTo(10, 9);
+                ctx.stroke();
+            }
+
+            ctx.strokeStyle = '#111620';
+            ctx.lineWidth = 1.6;
+            ctx.beginPath();
+            pts.forEach(([px, py], i) => {
+                if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+            });
+            ctx.closePath();
+            ctx.stroke();
+
+        } else if (e.type === 'cruiser3d') {
+            // 3D重装甲エスコート・ガンシップ（中ボス格の立体宇宙巡洋艦！）
+            ctx.rotate((e.bank || 0) * 0.5);
+            ctx.scale(sc * 1.15, sc * 1.15);
+
+            // 外翼＆大型装甲ナセル
+            ctx.fillStyle = flash ? '#ffffff' : '#2a223e';
+            ctx.beginPath();
+            ctx.moveTo(-64, 4); ctx.lineTo(-42, -16); ctx.lineTo(42, -16); ctx.lineTo(64, 4);
+            ctx.lineTo(48, 20); ctx.lineTo(-48, 20);
+            ctx.closePath(); ctx.fill();
+
+            // 上部ハイライト装甲甲板
+            ctx.fillStyle = flash ? '#ffffff' : '#584b7d';
+            ctx.beginPath();
+            ctx.moveTo(-48, -6); ctx.lineTo(-28, -22); ctx.lineTo(28, -22); ctx.lineTo(48, -6);
+            ctx.lineTo(24, 2); ctx.lineTo(-24, 2);
+            ctx.closePath(); ctx.fill();
+
+            // 左右の真紅ウェポンポッド
+            [-40, 40].forEach(px => {
+                ctx.fillStyle = flash ? '#ffffff' : '#a81e38';
+                ctx.fillRect(px - 10, -10, 20, 22);
+                ctx.fillStyle = flash ? '#ffffff' : '#ff5268';
+                ctx.fillRect(px - 8, -8, 16, 5);
+                // 砲口グロー
+                ctx.fillStyle = '#ffdf66';
+                ctx.beginPath(); ctx.arc(px, 6, 4.2, 0, Math.PI * 2); ctx.fill();
+            });
+
+            // 中央艦橋＋脈動コアアイ
+            ctx.fillStyle = flash ? '#ffffff' : '#333f57';
+            ctx.beginPath();
+            ctx.moveTo(0, -28); ctx.lineTo(-18, -6); ctx.lineTo(-14, 16);
+            ctx.lineTo(14, 16); ctx.lineTo(18, -6);
+            ctx.closePath(); ctx.fill();
+
+            const pulse = 0.7 + 0.3 * Math.sin(time * 0.22);
+            ctx.fillStyle = flash ? '#ffffff' : `rgba(255, 70, 95, ${pulse.toFixed(2)})`;
+            ctx.beginPath(); ctx.arc(0, 1, 9, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = '#fff5b8';
+            ctx.beginPath(); ctx.arc(0, 1, 4.2, 0, Math.PI * 2); ctx.fill();
+
+            // 輪郭エッジ
+            ctx.strokeStyle = 'rgba(210, 190, 255, 0.55)';
+            ctx.lineWidth = 1.4;
+            ctx.beginPath();
+            ctx.moveTo(-64, 4); ctx.lineTo(-42, -16); ctx.lineTo(-28, -22);
+            ctx.lineTo(0, -28); ctx.lineTo(28, -22); ctx.lineTo(42, -16); ctx.lineTo(64, 4);
+            ctx.stroke();
+
+            // HPバー（ダメージが入っている時のみ頭上に表示）
+            if (e.maxHp > 1 && e.hp < e.maxHp) {
+                const bw = 72;
+                const ratio = Math.max(0, e.hp / e.maxHp);
+                ctx.fillStyle = 'rgba(0, 0, 0, 0.72)';
+                ctx.fillRect(-bw * 0.5, -38, bw, 6);
+                ctx.fillStyle = ratio > 0.4 ? '#00f2fe' : '#ff3b5c';
+                ctx.fillRect(-bw * 0.5 + 1, -37, (bw - 2) * ratio, 4);
+            }
+        }
+
+        ctx.restore();
+    }
+
+    // スターフォックス風の2重奥行き3D照準レティクル＋ロックオンマーカー
+    draw3DAimReticle(ctx, nearX, nearY, farX, farY, lockedPos, time) {
+        ctx.save();
+
+        // 1. 奥行き接続ガイドライン（極薄シアン）
+        ctx.strokeStyle = 'rgba(0, 235, 255, 0.22)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(nearX - 20, nearY - 14); ctx.lineTo(farX - 11, farY - 8);
+        ctx.moveTo(nearX + 20, nearY - 14); ctx.lineTo(farX + 11, farY - 8);
+        ctx.moveTo(nearX - 20, nearY + 14); ctx.lineTo(farX - 11, farY + 8);
+        ctx.moveTo(nearX + 20, nearY + 14); ctx.lineTo(farX + 11, farY + 8);
+        ctx.stroke();
+
+        // 2. 手前照準ブラケット（大）
+        const drawBracket = (x, y, rw, rh, col, lw) => {
+            const c = Math.min(rw, rh) * 0.42;
+            ctx.strokeStyle = col;
+            ctx.lineWidth = lw;
+            ctx.beginPath();
+            ctx.moveTo(x - rw, y - rh + c); ctx.lineTo(x - rw, y - rh); ctx.lineTo(x - rw + c, y - rh);
+            ctx.moveTo(x + rw - c, y - rh); ctx.lineTo(x + rw, y - rh); ctx.lineTo(x + rw, y - rh + c);
+            ctx.moveTo(x - rw, y + rh - c); ctx.lineTo(x - rw, y + rh); ctx.lineTo(x - rw + c, y + rh);
+            ctx.moveTo(x + rw - c, y + rh); ctx.lineTo(x + rw, y + rh); ctx.lineTo(x + rw, y + rh - c);
+            ctx.stroke();
+        };
+
+        const isLocked = Boolean(lockedPos);
+        drawBracket(nearX, nearY, 22, 16, isLocked ? 'rgba(255, 225, 65, 0.85)' : 'rgba(65, 240, 255, 0.72)', 1.8);
+        drawBracket(farX, farY, 12, 9, isLocked ? 'rgba(255, 130, 45, 0.92)' : 'rgba(65, 240, 255, 0.55)', 1.4);
+
+        // 中心点
+        ctx.fillStyle = isLocked ? '#ffeb3b' : '#66f6ff';
+        ctx.beginPath(); ctx.arc(farX, farY, 2, 0, Math.PI * 2); ctx.fill();
+
+        // 3. ロックオン中の回転ひし形マーカー（敵の上にピタッと吸着！）
+        if (lockedPos) {
+            ctx.save();
+            ctx.translate(lockedPos.x, lockedPos.y);
+            ctx.rotate(time * 0.14);
+            const r = Math.max(12, lockedPos.r || 18);
+            ctx.strokeStyle = (Math.floor(time / 4) % 2 === 0) ? '#ffee44' : '#ff5533';
+            ctx.lineWidth = 2.0;
+            ctx.strokeRect(-r * 0.7, -r * 0.7, r * 1.4, r * 1.4);
+            ctx.restore();
+        }
+
+        ctx.restore();
+    }
 }
 
 

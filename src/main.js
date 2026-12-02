@@ -3051,13 +3051,13 @@ class GameController {
     }
 
     // =========================================================================
-    // STAGE 10 (10の倍数面) クリア後: 機械要塞からの加速脱出＆立体自機・緑惑星演出
+    // STAGE 10 (10の倍数面) クリア後: 機械要塞脱出 → プレイアブル3D宇宙シューティング → 緑の惑星突入
     // =========================================================================
     startSpaceEscapeCutscene() {
         this.audio.stopBGM();
         this.audio.playEscapeBoost();
 
-        // 演出中の誤被弾・残存オブジェクトをクリーンアップ
+        // 演出・3Dステージ開始前に旧2Dエンティティを完全クリーンアップ
         this.airEnemies = [];
         this.enemyBullets = [];
         this.lasers = [];
@@ -3072,20 +3072,18 @@ class GameController {
 
         this.player.isDead = false;
         this.player.invulnerable = true;
-        this.player.invulnerableTimer = 900;
+        this.player.invulnerableTimer = 2400;
 
         // 3D宇宙空間用スターフィールド生成
         const stars = [];
-        for (let i = 0; i < 145; i++) {
+        for (let i = 0; i < 155; i++) {
             const angle = Math.random() * Math.PI * 2;
-            const dist = 0.12 + Math.random() * 1.4;
+            const dist = 0.12 + Math.random() * 1.45;
             const colors = ['#ffffff', '#cceeff', '#b8f5e0', '#ffe8b8', '#a4c8ff'];
             stars.push({
-                // 3D空間座標（放射ワープ用）
-                x: Math.cos(angle) * dist * 240,
-                y: Math.sin(angle) * dist * 280,
+                x: Math.cos(angle) * dist * 260,
+                y: Math.sin(angle) * dist * 300,
                 z: 0.15 + Math.random() * 1.85,
-                // 2D縦スクロール用（要塞脱出フェーズ）
                 sx: Math.random() * this.virtualWidth,
                 sy: Math.random() * this.virtualHeight,
                 spd: 6 + Math.random() * 16,
@@ -3108,7 +3106,14 @@ class GameController {
         this.spaceCutscene = {
             active: true,
             t: 0,
-            totalDuration: 680,
+            // タイムライン:
+            // 0..160: 要塞加速脱出 | 160..225: 3D視点切替 | 225..1545: 3D宇宙シューティング(約22秒)
+            // 1545..1640: 緑の惑星へダイブ＆雲突破 | 1640..1690: 次面(11/21面…)へ滑らかに着地
+            playStartT: 225,
+            playEndT: 1545,
+            stageStartT: 1640,
+            totalDuration: 1690,
+
             fortressScrollY: Math.max(120, this.scrollY),
             fortressSpeed: Math.max(1.8, this.scrollSpeed),
             fortressRimY: -45,
@@ -3120,9 +3125,198 @@ class GameController {
             contrailL: [],
             contrailR: [],
             voyageSoundPlayed: false,
+            bgmStarted: false,
+            bonusAwarded: false,
+            bonusPoints: 0,
             nextStageStarted: false,
-            nextStageNum: (this.difficultyLevel || 10) + 1
+            nextStageNum: (this.difficultyLevel || 10) + 1,
+
+            // ── 3Dシューティング用状態 ──
+            shipWX: 0,
+            shipWY: -40,
+            prevPlayerX: this.virtualWidth * 0.5,
+            prevPlayerY: this.virtualHeight * 0.72,
+            velX: 0,
+            velY: 0,
+            roll: 0,
+            yaw: 0,
+            pitch: -0.08,
+            camX: 0,
+            camY: 0,
+            fireCooldown: 0,
+            lasers3D: [],
+            enemies3D: [],
+            enemyShots3D: [],
+            explosions3D: [],
+            lockedEnemy: null,
+            kills: 0,
+            combo: 0,
+            shieldHits: 0,
+            shieldInvuln: 0,
+            shieldFlash: 0,
+            shakeTimer: 0,
+            cruiserSpawned: false,
+            spawnTimer: 18
         };
+    }
+
+    // 3D空間座標(wx, wy, wz) -> 2Dスクリーン投影 (wz=0:自機面, wz=18:遠景の緑惑星付近)
+    projectSpace3D(wx, wy, wz, cs) {
+        const W = this.virtualWidth;
+        const H = this.virtualHeight;
+        const vx = W * 0.5;
+        const vy = H * 0.36;
+        const depth = Math.max(0.4, wz + 3.6);
+        const persp = 3.6 / depth;
+        return {
+            x: vx + (wx - cs.camX) * persp,
+            y: vy - (wy - cs.camY) * persp,
+            persp: persp
+        };
+    }
+
+    spawnSpace3DWave(cs) {
+        const t = cs.t;
+        const p = (t - cs.playStartT) / (cs.playEndT - cs.playStartT); // 0..1
+
+        // 1. 中盤〜後半クライマックス (p ≈ 0.56): 3D大型エスコート巡洋艦（中ボス）出現！
+        if (p >= 0.54 && !cs.cruiserSpawned) {
+            cs.cruiserSpawned = true;
+            cs.enemies3D.push({
+                type: 'cruiser3d',
+                wx: 0,
+                wy: 55,
+                wz: 18.0,
+                vx: 0,
+                vy: 0,
+                vz: -0.14,
+                hp: 10,
+                maxHp: 10,
+                hitRadius: 56,
+                points: 1000,
+                hitFlash: 0,
+                bank: 0,
+                fireTimer: 55,
+                seed: Math.random() * 10,
+                age: 0
+            });
+            // 護衛戦闘機2機を両翼に随伴
+            [-145, 145].forEach(ox => {
+                cs.enemies3D.push({
+                    type: 'fighter3d',
+                    wx: ox, wy: 25, wz: 15.0,
+                    vx: -ox * 0.004, vy: 0, vz: -0.15,
+                    hp: 2, maxHp: 2, hitRadius: 36, points: 200,
+                    hitFlash: 0, bank: 0, fireTimer: 40 + Math.floor(Math.random() * 25),
+                    seed: Math.random() * 10, age: 0, waveAmp: 1.5
+                });
+            });
+            return;
+        }
+
+        // 終盤は新規出現を止めて緑の惑星へ飛び込む余韻を作る
+        if (p > 0.90) return;
+
+        const roll = Math.random();
+        if (p < 0.22 || (roll < 0.44)) {
+            // V字編隊の3Dインターセプター戦闘機 (2〜3機)
+            const count = (p > 0.35 && Math.random() < 0.55) ? 3 : 2;
+            const baseX = (Math.random() - 0.5) * 290;
+            const baseY = -55 + Math.random() * 165;
+            for (let i = 0; i < count; i++) {
+                const off = (i - (count - 1) * 0.5);
+                cs.enemies3D.push({
+                    type: 'fighter3d',
+                    wx: Math.max(-225, Math.min(225, baseX + off * 78)),
+                    wy: Math.max(-95, Math.min(150, baseY + Math.abs(off) * 30)),
+                    wz: 15.2 + Math.abs(off) * 1.3,
+                    vx: -baseX * 0.004,
+                    vy: (Math.random() - 0.5) * 0.6,
+                    vz: -(0.155 + p * 0.055),
+                    hp: 2,
+                    maxHp: 2,
+                    hitRadius: 36,
+                    points: 200,
+                    hitFlash: 0,
+                    bank: 0,
+                    fireTimer: 32 + Math.floor(Math.random() * 32),
+                    seed: Math.random() * Math.PI * 2,
+                    age: 0,
+                    waveAmp: 1.3 + Math.random() * 1.2
+                });
+            }
+        } else if (roll < 0.72) {
+            // 3D回転八面体クリスタルドローン (1〜2機)
+            const count = Math.random() < 0.5 ? 2 : 1;
+            for (let i = 0; i < count; i++) {
+                const side = (i === 0 ? -1 : 1) * (70 + Math.random() * 120);
+                cs.enemies3D.push({
+                    type: 'drone3d',
+                    wx: count === 1 ? (Math.random() - 0.5) * 290 : side,
+                    wy: -65 + Math.random() * 175,
+                    wz: 15.2 + i * 1.2,
+                    vx: (Math.random() - 0.5) * 1.4,
+                    vy: (Math.random() - 0.5) * 0.9,
+                    vz: -(0.135 + p * 0.045),
+                    hp: 3,
+                    maxHp: 3,
+                    hitRadius: 36,
+                    points: 300,
+                    hitFlash: 0,
+                    bank: 0,
+                    fireTimer: 42 + Math.floor(Math.random() * 32),
+                    seed: Math.random() * Math.PI * 2,
+                    age: 0
+                });
+            }
+        } else {
+            // 機械要塞の吹き飛んだ3Dスペースデブリ＆小惑星群 (2〜3個)
+            const count = 2 + (Math.random() < 0.45 ? 1 : 0);
+            for (let i = 0; i < count; i++) {
+                cs.enemies3D.push({
+                    type: 'asteroid3d',
+                    wx: (Math.random() - 0.5) * 350,
+                    wy: -90 + Math.random() * 210,
+                    wz: 15.0 + i * 1.5,
+                    vx: (Math.random() - 0.5) * 0.9,
+                    vy: (Math.random() - 0.5) * 0.7,
+                    vz: -(0.18 + p * 0.05),
+                    hp: 3,
+                    maxHp: 3,
+                    hitRadius: 34,
+                    points: 150,
+                    hitFlash: 0,
+                    rotSpd: (Math.random() < 0.5 ? 1 : -1) * (0.04 + Math.random() * 0.05),
+                    seed: Math.random() * Math.PI * 2,
+                    age: 0
+                });
+            }
+        }
+    }
+
+    spawnSpace3DExplosion(cs, wx, wy, wz, big = false) {
+        const shards = [];
+        const count = big ? 14 : 8;
+        for (let i = 0; i < count; i++) {
+            const ang = Math.random() * Math.PI * 2;
+            const spd = (big ? 4.2 : 2.6) + Math.random() * 3.5;
+            shards.push({
+                ox: 0, oy: 0,
+                vx: Math.cos(ang) * spd,
+                vy: Math.sin(ang) * spd,
+                rot: Math.random() * Math.PI * 2,
+                vRot: (Math.random() - 0.5) * 0.35,
+                size: (big ? 8 : 5) + Math.random() * 6,
+                color: (i % 3 === 0) ? '#ffaa33' : ((i % 3 === 1) ? '#d94058' : '#7b8fa8')
+            });
+        }
+        cs.explosions3D.push({
+            wx, wy, wz,
+            age: 0,
+            maxAge: big ? 34 : 22,
+            maxR: big ? 82 : 44,
+            shards: shards
+        });
     }
 
     updateSpaceCutscene() {
@@ -3133,36 +3327,29 @@ class GameController {
         const W = this.virtualWidth;
         const H = this.virtualHeight;
 
+        if (cs.shieldInvuln > 0) cs.shieldInvuln--;
+        if (cs.shieldFlash > 0) cs.shieldFlash--;
+        if (cs.shakeTimer > 0) cs.shakeTimer--;
+
         // ── Phase 1 (t = 0..160): 要塞上で急加速→要塞外縁を突き破り宇宙空間へ ──
         if (t <= 160) {
-            // 自機を画面中央下寄りへ滑らかにオートパイロット誘導
             const targetX = W * 0.5;
             const targetY = H * 0.68 - Math.max(0, (t - 70) * 0.45);
             cs.shipX += (targetX - cs.shipX) * 0.08;
             cs.shipY += (targetY - cs.shipY) * 0.08;
 
-            // 急加速スクロール（1.8 -> 26 px/frame）
             const accelT = Math.min(1, t / 85);
             cs.fortressSpeed = 1.8 + accelT * accelT * 25.0;
             cs.fortressScrollY -= cs.fortressSpeed;
-            if (cs.fortressScrollY < 160) {
-                // 機械要塞パターンを連続に見せるため折り返す
-                cs.fortressScrollY += 1500;
-            }
+            if (cs.fortressScrollY < 160) cs.fortressScrollY += 1500;
 
-            // t = 52 以降、機械要塞の最前縁が画面上部から現れて一気に後方（下）へ飛び去る！
             if (t >= 52) {
                 const breakP = (t - 52) / 108;
-                const eased = breakP * breakP;
-                cs.fortressRimY = -30 + eased * (H + 170);
+                cs.fortressRimY = -30 + (breakP * breakP) * (H + 170);
             }
-
-            // 音速突破ショックウェーブ輪を定期発生
             if (t % 16 === 6 && t < 145) {
                 cs.shockwaves.push({ x: cs.shipX, y: cs.shipY - 10, r: 10, alpha: 0.9 });
             }
-
-            // 要塞縁の誘爆サウンドを2〜3発だけ程よく鳴らす
             if (t === 68 || t === 96 || t === 124) {
                 this.audio.playAirExplosion();
             }
@@ -3177,13 +3364,26 @@ class GameController {
             if (sw.alpha <= 0) cs.shockwaves.splice(i, 1);
         }
 
-        // ── Phase 2 (t = 160..225): 宇宙空間へ移行＆3D視点切替 ──
+        // ── Phase 2 (t = 160..225): 3D空間へ切替＆操作ハンドオフ ──
         if (t === 165 && !cs.voyageSoundPlayed) {
             cs.voyageSoundPlayed = true;
             this.audio.playSpaceVoyage();
         }
+        if (t === cs.playStartT) {
+            // プレイヤー操作の初期位置を中央下にセット
+            this.player.x = W * 0.5;
+            this.player.y = H * 0.72;
+            cs.prevPlayerX = this.player.x;
+            cs.prevPlayerY = this.player.y;
+            cs.shipWX = 0;
+            cs.shipWY = -55;
+            if (!cs.bgmStarted) {
+                cs.bgmStarted = true;
+                this.audio.startBGM('gameplay');
+            }
+        }
 
-        // 星フィールド更新
+        // ── スターフィールド更新 ──
         const in3D = (t >= 165);
         for (let i = 0; i < cs.stars.length; i++) {
             const st = cs.stars[i];
@@ -3194,20 +3394,297 @@ class GameController {
                     st.sx = Math.random() * W;
                 }
             } else {
-                const zSpeed = (t >= 575) ? 0.048 : 0.022;
+                const zSpeed = (t >= cs.playEndT) ? 0.052 : 0.026;
                 st.z -= zSpeed;
                 if (st.z <= 0.08) {
                     const ang = Math.random() * Math.PI * 2;
-                    const dist = 0.14 + Math.random() * 1.4;
-                    st.x = Math.cos(ang) * dist * 240;
-                    st.y = Math.sin(ang) * dist * 280;
+                    const dist = 0.14 + Math.random() * 1.45;
+                    st.x = Math.cos(ang) * dist * 260;
+                    st.y = Math.sin(ang) * dist * 300;
                     st.z = 1.95;
                 }
             }
         }
 
-        // ── Phase 3 (t = 225..628): 立体自機の航跡（イオンコントレイル）記録 ──
-        if (t >= 215 && t <= 628) {
+        // ── Phase 3 (t = 225..1545): プレイアブル 3D宇宙シューティング！ ──
+        if (t >= cs.playStartT && t < cs.playEndT) {
+            // 1. キーボード＆タッチドラッグで自在に3D操縦！
+            this.handleKeyboardInput();
+            // 3D空間内での操作範囲クランプ
+            this.player.x = Math.max(36, Math.min(W - 36, this.player.x));
+            this.player.y = Math.max(105, Math.min(H - 58, this.player.y));
+
+            const dx = this.player.x - cs.prevPlayerX;
+            const dy = this.player.y - cs.prevPlayerY;
+            cs.prevPlayerX = this.player.x;
+            cs.prevPlayerY = this.player.y;
+
+            cs.velX += (dx - cs.velX) * 0.25;
+            cs.velY += (dy - cs.velY) * 0.25;
+
+            const targetWX = (this.player.x - W * 0.5) * 1.10;
+            const targetWY = (H * 0.62 - this.player.y) * 0.92;
+            cs.shipWX += (targetWX - cs.shipWX) * 0.35;
+            cs.shipWY += (targetWY - cs.shipWY) * 0.35;
+
+            // 操縦に応じたリアルな3Dバンク角・ヨー・ピッチ角
+            const targetRoll  = Math.max(-0.58, Math.min(0.58, -cs.velX * 0.085 - (cs.shipWX / 280) * 0.14));
+            const targetYaw   = Math.max(-0.32, Math.min(0.32,  cs.velX * 0.045));
+            const targetPitch = Math.max(-0.38, Math.min(0.28, -0.06 - cs.velY * 0.055));
+            cs.roll  += (targetRoll  - cs.roll)  * 0.18;
+            cs.yaw   += (targetYaw   - cs.yaw)   * 0.18;
+            cs.pitch += (targetPitch - cs.pitch) * 0.18;
+
+            // 3Dカメラ視差追従（操縦に合わせて宇宙と緑の惑星が立体的に揺れる）
+            cs.camX += (cs.shipWX * 0.28 - cs.camX) * 0.12;
+            cs.camY += (cs.shipWY * 0.24 - cs.camY) * 0.12;
+
+            // 2. 3D照準＆自動ロックオン判定
+            const aimWX = cs.shipWX + cs.velX * 5.0;
+            const aimWY = cs.shipWY - cs.velY * 4.5 + 14;
+            const farAim = this.projectSpace3D(aimWX, aimWY, 11.5, cs);
+
+            let bestTarget = null;
+            let bestDist = 66;
+            for (let i = 0; i < cs.enemies3D.length; i++) {
+                const e = cs.enemies3D[i];
+                if (e.wz < 1.5 || e.wz > 16.5) continue;
+                const proj = this.projectSpace3D(e.wx, e.wy, e.wz, cs);
+                const d = Math.hypot(proj.x - farAim.x, proj.y - farAim.y);
+                if (d < bestDist) {
+                    bestDist = d;
+                    bestTarget = e;
+                }
+            }
+            cs.lockedEnemy = bestTarget;
+
+            // 3. 3D連装プラズマレーザー自動発射（クリア直前t>1485は停止）
+            if (cs.fireCooldown > 0) cs.fireCooldown--;
+            if (cs.fireCooldown <= 0 && t < cs.playEndT - 55) {
+                cs.fireCooldown = 9;
+                const tgtWX = bestTarget ? bestTarget.wx : aimWX;
+                const tgtWY = bestTarget ? bestTarget.wy : aimWY;
+                const tgtWZ = bestTarget ? Math.max(3.5, bestTarget.wz) : 13.0;
+                const vz = 0.78;
+                const stepsToTgt = Math.max(5, (tgtWZ - 0.6) / vz);
+
+                [-28, 28].forEach(gunOx => {
+                    const sx = cs.shipWX + gunOx;
+                    const sy = cs.shipWY - 76;
+                    cs.lasers3D.push({
+                        wx: sx,
+                        wy: sy,
+                        wz: 0.70,
+                        prevWX: sx,
+                        prevWY: sy,
+                        prevWZ: 0.30,
+                        vx: (tgtWX - sx) / stepsToTgt,
+                        vy: (tgtWY - sy) / stepsToTgt,
+                        vz: vz,
+                        target: bestTarget
+                    });
+                });
+                this.audio.playSapper();
+            }
+
+            // 4. 3D敵ウェーブ生成
+            cs.spawnTimer--;
+            if (cs.spawnTimer <= 0 && t < cs.playEndT - 90) {
+                this.spawnSpace3DWave(cs);
+                const prog = (t - cs.playStartT) / (cs.playEndT - cs.playStartT);
+                cs.spawnTimer = Math.max(46, Math.round(78 - prog * 26));
+            }
+
+            // 5. 3Dレーザー移動＆敵ヒット判定
+            for (let i = cs.lasers3D.length - 1; i >= 0; i--) {
+                const l = cs.lasers3D[i];
+                l.prevWX = l.wx;
+                l.prevWY = l.wy;
+                l.prevWZ = l.wz;
+                // ロックオン対象が生きている場合は軽くホーミング補正して3D射撃を気持ちよく！
+                if (l.target && l.target.hp > 0 && l.target.wz > l.wz) {
+                    const rem = Math.max(2, (l.target.wz - l.wz) / l.vz);
+                    l.vx += ((l.target.wx - l.wx) / rem - l.vx) * 0.22;
+                    l.vy += ((l.target.wy - l.wy) / rem - l.vy) * 0.22;
+                }
+                l.wx += l.vx;
+                l.wy += l.vy;
+                l.wz += l.vz;
+
+                let hit = false;
+                for (let j = cs.enemies3D.length - 1; j >= 0; j--) {
+                    const e = cs.enemies3D[j];
+                    if (Math.abs(l.wz - e.wz) < 1.45) {
+                        const dist = Math.hypot(l.wx - e.wx, l.wy - e.wy);
+                        if (dist < e.hitRadius) {
+                            e.hp--;
+                            e.hitFlash = 5;
+                            hit = true;
+                            if (e.hp <= 0) {
+                                const proj = this.projectSpace3D(e.wx, e.wy, e.wz, cs);
+                                const isBig = (e.type === 'cruiser3d');
+                                this.spawnSpace3DExplosion(cs, e.wx, e.wy, e.wz, isBig);
+                                this.addScore(e.points);
+                                cs.kills++;
+                                cs.combo++;
+                                this.scoreTexts.push(new ScoreText(
+                                    proj.x, proj.y,
+                                    isBig ? `${e.points}!` : `${e.points}`,
+                                    isBig ? '#ffee44' : '#00f2fe'
+                                ));
+                                if (isBig) {
+                                    this.audio.playGroundExplosion();
+                                    this.audio.playAirExplosion();
+                                    cs.shakeTimer = 14;
+                                } else {
+                                    this.audio.playAirExplosion();
+                                }
+                                cs.enemies3D.splice(j, 1);
+                            } else {
+                                this.audio.playMetalPing();
+                            }
+                            break;
+                        }
+                    }
+                }
+                if (hit || l.wz > 19.5) {
+                    cs.lasers3D.splice(i, 1);
+                }
+            }
+
+            // 6. 3D敵機移動＆3Dプラズマ弾発射＆自機衝突判定
+            for (let i = cs.enemies3D.length - 1; i >= 0; i--) {
+                const e = cs.enemies3D[i];
+                e.age++;
+                if (e.hitFlash > 0) e.hitFlash--;
+
+                if (e.type === 'cruiser3d') {
+                    // 大型エスコート艦は wz=6.5 付近でホバリング旋回しつつ攻撃、終盤は離脱
+                    if (e.wz > 6.6 && e.age < 260) {
+                        e.wz += e.vz;
+                    } else if (e.age >= 260) {
+                        e.wz -= 0.16;
+                    }
+                    const nextX = Math.sin(e.age * 0.028) * 145;
+                    e.bank = (nextX - e.wx) * 0.05;
+                    e.wx = nextX;
+                    e.wy = 42 + Math.cos(e.age * 0.04) * 38;
+                } else if (e.type === 'fighter3d') {
+                    const sway = Math.cos(e.age * 0.065 + e.seed) * (e.waveAmp || 1.4);
+                    e.wx += e.vx + sway;
+                    e.wy += e.vy;
+                    e.wz += e.vz;
+                    e.bank = Math.max(-0.5, Math.min(0.5, sway * 0.16));
+                } else {
+                    e.wx += e.vx;
+                    e.wy += e.vy;
+                    e.wz += e.vz;
+                }
+
+                // 3D敵弾発射（手前過ぎず遠過ぎない見やすい距離帯から）
+                if (e.type !== 'asteroid3d' && e.wz > 4.2 && e.wz < 14.5 && t < cs.playEndT - 60) {
+                    e.fireTimer--;
+                    if (e.fireTimer <= 0) {
+                        e.fireTimer = (e.type === 'cruiser3d') ? 44 : 78;
+                        const vz = -0.25;
+                        const steps = Math.max(12, e.wz / Math.abs(vz));
+                        const aimOffsets = (e.type === 'cruiser3d') ? [-45, 45] : [0];
+                        aimOffsets.forEach(aOx => {
+                            cs.enemyShots3D.push({
+                                wx: e.wx + aOx * 0.5,
+                                wy: e.wy,
+                                wz: e.wz - 0.3,
+                                vx: (cs.shipWX + aOx - e.wx) / steps,
+                                vy: ((cs.shipWY - 70) - e.wy) / steps,
+                                vz: vz
+                            });
+                        });
+                    }
+                }
+
+                // 自機面（wz ≈ 0）での接触判定
+                if (e.wz <= 0.65 && e.wz >= -0.45 && cs.shieldInvuln <= 0) {
+                    const d = Math.hypot(e.wx - cs.shipWX, e.wy - (cs.shipWY - 70));
+                    if (d < (e.hitRadius * 0.85)) {
+                        this.triggerSpace3DShieldHit(cs);
+                        this.spawnSpace3DExplosion(cs, e.wx, e.wy, Math.max(0.4, e.wz), false);
+                        cs.enemies3D.splice(i, 1);
+                        continue;
+                    }
+                }
+
+                if (e.wz < -1.5) {
+                    cs.enemies3D.splice(i, 1);
+                }
+            }
+
+            // 7. 3D敵弾移動＆自機シールド被弾判定
+            for (let i = cs.enemyShots3D.length - 1; i >= 0; i--) {
+                const s = cs.enemyShots3D[i];
+                s.wx += s.vx;
+                s.wy += s.vy;
+                s.wz += s.vz;
+
+                if (s.wz <= 0.55 && s.wz >= -0.45 && cs.shieldInvuln <= 0) {
+                    const d = Math.hypot(s.wx - cs.shipWX, s.wy - (cs.shipWY - 70));
+                    if (d < 28) {
+                        this.triggerSpace3DShieldHit(cs);
+                        cs.enemyShots3D.splice(i, 1);
+                        continue;
+                    }
+                }
+                if (s.wz < -1.2) {
+                    cs.enemyShots3D.splice(i, 1);
+                }
+            }
+
+            // 8. クリア直前（t === playEndT - 55）: 残敵一掃＆3Dスペースボーナス付与！
+            if (t === cs.playEndT - 55 && !cs.bonusAwarded) {
+                cs.bonusAwarded = true;
+                cs.enemyShots3D = [];
+                cs.enemies3D.forEach(e => {
+                    this.spawnSpace3DExplosion(cs, e.wx, e.wy, e.wz, false);
+                });
+                cs.enemies3D = [];
+                const perfect = (cs.shieldHits === 0) ? 5000 : 0;
+                const bonus = cs.kills * 150 + perfect;
+                cs.bonusPoints = bonus;
+                if (bonus > 0) this.addScore(bonus);
+                this.audio.stopBGM();
+                this.audio.playSpaceVoyage();
+                this.audio.play1UP();
+            }
+        }
+
+        // 3D爆発エフェクト＆浮遊スコア更新
+        for (let i = cs.explosions3D.length - 1; i >= 0; i--) {
+            const ex = cs.explosions3D[i];
+            ex.age++;
+            ex.shards.forEach(sh => {
+                sh.ox += sh.vx;
+                sh.oy += sh.vy;
+                sh.rot += sh.vRot;
+            });
+            if (ex.age >= ex.maxAge) cs.explosions3D.splice(i, 1);
+        }
+        this.scoreTexts.forEach(st => st.update());
+        this.scoreTexts = this.scoreTexts.filter(st => !st.toRemove);
+
+        // ── Phase 4前半 (t = playEndT..stageStartT): 緑の惑星へ堂々とダイブ突入！ ──
+        if (t >= cs.playEndT && t < cs.stageStartT) {
+            cs.shipWX += (0 - cs.shipWX) * 0.08;
+            cs.shipWY += (0 - cs.shipWY) * 0.08;
+            cs.camX += (0 - cs.camX) * 0.08;
+            cs.camY += (0 - cs.camY) * 0.08;
+            cs.roll  += (0 - cs.roll)  * 0.10;
+            cs.yaw   += (0 - cs.yaw)   * 0.10;
+            cs.pitch += (-0.28 - cs.pitch) * 0.08;
+            cs.lasers3D = [];
+            cs.enemyShots3D = [];
+        }
+
+        // ── 立体自機の翼端イオンコントレイル更新 ──
+        if (t >= 210 && t < cs.stageStartT) {
             const pose = this.getSpaceCutscene3DShipPose(t);
             const wingHalf = 54 * pose.scale;
             const cr = Math.cos(pose.roll), sr = Math.sin(pose.roll);
@@ -3218,40 +3695,36 @@ class GameController {
 
             cs.contrailL.push({ x: lx, y: ly, scale: pose.scale });
             cs.contrailR.push({ x: rx, y: ry, scale: pose.scale });
-            if (cs.contrailL.length > 26) cs.contrailL.shift();
-            if (cs.contrailR.length > 26) cs.contrailR.shift();
+            if (cs.contrailL.length > 20) cs.contrailL.shift();
+            if (cs.contrailR.length > 20) cs.contrailR.shift();
 
-            // 航跡はカメラ後方（手前下側）へ少しずつ流れる
             for (let i = 0; i < cs.contrailL.length; i++) {
-                cs.contrailL[i].y += 2.2;
+                cs.contrailL[i].y += 2.6;
                 cs.contrailL[i].x += (cs.contrailL[i].x - W * 0.5) * 0.025;
-                cs.contrailR[i].y += 2.2;
+                cs.contrailR[i].y += 2.6;
                 cs.contrailR[i].x += (cs.contrailR[i].x - W * 0.5) * 0.025;
             }
         }
 
-        // ── Phase 4 (t = 630): 白緑の大気圏フラッシュ頂点で次面をシームレス生成！ ──
-        if (t === 630 && !cs.nextStageStarted) {
+        // ── Phase 4切替点 (t === stageStartT): 白緑フラッシュ頂点で次面(11/21面…)を生成！ ──
+        if (t === cs.stageStartT && !cs.nextStageStarted) {
             cs.nextStageStarted = true;
             this.loopStage();
-            // 次の面（11面＝緑の南アメリカ等）は機械要塞の残像無しで即座に緑の地上から開始
             this.map.prevStageTheme = null;
             this.map.prevGrassPattern = null;
             this.player.isDead = false;
             this.player.respawn(W * 0.5, H * 0.76);
             this.player.invulnerable = true;
-            this.player.invulnerableTimer = 110;
+            this.player.invulnerableTimer = 120;
             this.audio.stopBGM();
             this.audio.startBGM('gameplay');
         }
 
-        // フラッシュが晴れる間（t = 630..680）も次面の地上を滑らかにスクロールさせておく
+        // フラッシュが晴れる間（t = stageStartT..totalDuration）も次面の緑の地上を滑らかにスクロール
         if (cs.nextStageStarted) {
             this.scrollY -= this.scrollSpeed;
             this.handleKeyboardInput();
             this.player.update();
-            this.scoreTexts.forEach(st => st.update());
-            this.scoreTexts = this.scoreTexts.filter(st => !st.toRemove);
         }
 
         // 演出完了：通常プレイへ完全復帰
@@ -3260,27 +3733,65 @@ class GameController {
         }
     }
 
+    triggerSpace3DShieldHit(cs) {
+        cs.shieldHits++;
+        cs.combo = 0;
+        cs.shieldInvuln = 85;
+        cs.shieldFlash = 22;
+        cs.shakeTimer = 14;
+        this.audio.playShieldHit();
+    }
+
     getSpaceCutscene3DShipPose(t) {
+        const cs = this.spaceCutscene;
         const W = this.virtualWidth;
         const H = this.virtualHeight;
-        // Phase 2後半〜Phase 4にかけての3D飛行カーブ
-        const rawP = Math.max(0, Math.min(1, (t - 215) / 365));
-        const diveP = Math.max(0, Math.min(1, (t - 575) / 55));
 
-        // 優雅なS字バンク旋回しながら緑の惑星へ向かって奥へ飛び込む
-        const swayX = Math.sin(rawP * Math.PI * 2.15) * (58 * (1 - rawP * 0.65));
-        const roll  = -Math.cos(rawP * Math.PI * 2.15) * (0.34 * (1 - rawP * 0.55));
-        const yaw   = -roll * 0.42;
-        const pitch = -0.10 - rawP * 0.22 - diveP * 0.20;
+        // 1. Phase 2後半 (188..225): 中央下へ登場
+        if (t < cs.playStartT) {
+            const p = Math.max(0, (t - 188) / (cs.playStartT - 188));
+            return {
+                x: W * 0.5,
+                y: H * 0.78 - p * 26,
+                scale: 1.25 - p * 0.15,
+                pitch: -0.08,
+                yaw: 0,
+                roll: 0,
+                rawP: 0,
+                diveP: 0
+            };
+        }
 
-        // 手前大アップ(1.38) -> 惑星へ飛び込む遠景(0.38 -> 0.18)
-        const easeDepth = 1 - Math.pow(1 - rawP, 1.55);
-        const scale = Math.max(0.14, (1.38 - easeDepth * 0.98) * (1 - diveP * 0.55));
+        // 2. Phase 3 (225..1545): プレイヤーが自在に操縦する3D戦闘機！
+        if (t < cs.playEndT) {
+            const rawP = (t - cs.playStartT) / (cs.playEndT - cs.playStartT);
+            const p3 = this.projectSpace3D(cs.shipWX, cs.shipWY, 0.25, cs);
+            return {
+                x: p3.x,
+                y: Math.max(130, Math.min(H - 64, p3.y + 82)),
+                scale: 1.06,
+                pitch: cs.pitch,
+                yaw: cs.yaw,
+                roll: cs.roll,
+                rawP: rawP,
+                diveP: 0
+            };
+        }
 
-        const x = W * 0.5 + swayX * (1 - diveP);
-        const y = (H * 0.77 - easeDepth * (H * 0.30)) - diveP * 38;
-
-        return { x, y, scale, pitch, yaw, roll, rawP, diveP };
+        // 3. Phase 4 (1545..1640): 巨大な緑の惑星へ奥へと飛び込むクライマックスダイブ！
+        const diveP = Math.max(0, Math.min(1, (t - cs.playEndT) / (cs.stageStartT - cs.playEndT)));
+        const p3 = this.projectSpace3D(cs.shipWX, cs.shipWY, 0.25, cs);
+        const startY = Math.max(130, Math.min(H - 64, p3.y + 82));
+        return {
+            x: p3.x * (1 - diveP) + (W * 0.5) * diveP,
+            y: startY * (1 - diveP) + (H * 0.44) * diveP,
+            scale: Math.max(0.16, 1.06 * (1 - diveP * 0.84)),
+            pitch: cs.pitch,
+            yaw: cs.yaw,
+            roll: cs.roll,
+            rawP: 1.0,
+            diveP: diveP
+        };
     }
 
     drawSpaceCutscene() {
@@ -3291,27 +3802,33 @@ class GameController {
         const H = this.virtualHeight;
         const t = cs.t;
 
+        ctx.save();
+        // 被弾・撃破時のカメラシェイク
+        if (cs.shakeTimer > 0) {
+            const mag = (cs.shakeTimer / 14) * 5.5;
+            ctx.translate((Math.random() - 0.5) * mag * 2, (Math.random() - 0.5) * mag * 2);
+        }
+
         // 1. 深宇宙背景（漆黒＋微細なエメラルド＆コバルト星雲）
         const bgGrad = ctx.createLinearGradient(0, 0, 0, H);
         bgGrad.addColorStop(0.0, '#01030a');
         bgGrad.addColorStop(0.45, '#040a1a');
         bgGrad.addColorStop(1.0, '#020510');
         ctx.fillStyle = bgGrad;
-        ctx.fillRect(0, 0, W, H);
+        ctx.fillRect(-10, -10, W + 20, H + 20);
 
-        // 宇宙空間の星雲ハイライト（Phase 2以降でじわっと浮かび上がる）
         if (t >= 120) {
             const nebA = Math.min(1, (t - 120) / 80);
             ctx.save();
             ctx.globalAlpha = nebA * 0.42;
-            const neb1 = ctx.createRadialGradient(W * 0.28, H * 0.26, 10, W * 0.28, H * 0.26, 210);
+            const neb1 = ctx.createRadialGradient(W * 0.28 - cs.camX * 0.25, H * 0.26 + cs.camY * 0.2, 10, W * 0.28, H * 0.26, 210);
             neb1.addColorStop(0, 'rgba(30, 140, 165, 0.45)');
             neb1.addColorStop(0.5, 'rgba(18, 60, 115, 0.20)');
             neb1.addColorStop(1, 'rgba(0, 0, 0, 0)');
             ctx.fillStyle = neb1;
             ctx.fillRect(0, 0, W, H);
 
-            const neb2 = ctx.createRadialGradient(W * 0.76, H * 0.42, 10, W * 0.76, H * 0.42, 220);
+            const neb2 = ctx.createRadialGradient(W * 0.76 - cs.camX * 0.25, H * 0.42 + cs.camY * 0.2, 10, W * 0.76, H * 0.42, 220);
             neb2.addColorStop(0, 'rgba(35, 165, 110, 0.36)');
             neb2.addColorStop(0.55, 'rgba(12, 48, 85, 0.16)');
             neb2.addColorStop(1, 'rgba(0, 0, 0, 0)');
@@ -3320,9 +3837,9 @@ class GameController {
             ctx.restore();
         }
 
-        // 2. スターフィールド（Phase 1: 縦高速ストリーク / Phase 2以降: 3D放射奥行きスター）
-        const vanishX = W * 0.5;
-        const vanishY = H * 0.34;
+        // 2. スターフィールド（視差連動の3D放射スター）
+        const vanishX = W * 0.5 - cs.camX * 0.38;
+        const vanishY = H * 0.34 + cs.camY * 0.32;
         ctx.save();
         if (t < 165) {
             const streakMult = 1 + Math.min(2.8, t / 45);
@@ -3336,7 +3853,7 @@ class GameController {
                 ctx.stroke();
             });
         } else {
-            const warpFactor = (t >= 575) ? 0.14 : 0.055;
+            const warpFactor = (t >= cs.playEndT) ? 0.15 : 0.065;
             cs.stars.forEach(st => {
                 const px = vanishX + st.x / st.z;
                 const py = vanishY + st.y / st.z;
@@ -3360,13 +3877,11 @@ class GameController {
         // 3. Phase 1 (t <= 165): 機械要塞の急加速＆外縁突破！
         if (t <= 165 && cs.fortressRimY < H + 90) {
             ctx.save();
-            // 脱出時の微細カメラシェイク
             const shake = (t < 140) ? Math.min(2.6, (t / 40) * 2.2) : 0;
             if (shake > 0) {
                 ctx.translate((Math.random() - 0.5) * shake * 2, (Math.random() - 0.5) * shake * 2);
             }
 
-            // 要塞本体を rimY 以下にクリップ描画
             const clipTop = Math.max(0, cs.fortressRimY);
             if (clipTop < H) {
                 ctx.save();
@@ -3375,7 +3890,6 @@ class GameController {
                 ctx.clip();
                 this.map.draw(ctx, cs.fortressScrollY, this.time);
 
-                // 高速加速スピードブラー縦線
                 const blurAlpha = Math.min(0.32, (cs.fortressSpeed / 26) * 0.32);
                 ctx.strokeStyle = `rgba(180, 235, 255, ${blurAlpha.toFixed(2)})`;
                 ctx.lineWidth = 1.5;
@@ -3389,10 +3903,8 @@ class GameController {
                 ctx.restore();
             }
 
-            // 機械要塞の重厚な最外縁装甲バルクヘッド（宇宙空間との境界リム！）
             if (cs.fortressRimY > -35 && cs.fortressRimY < H + 60) {
                 const ry = cs.fortressRimY;
-                // 宇宙側へ落ちる要塞縁の外周リム光
                 const edgeGrad = ctx.createLinearGradient(0, ry - 14, 0, ry + 26);
                 edgeGrad.addColorStop(0.0, 'rgba(0, 235, 220, 0)');
                 edgeGrad.addColorStop(0.45, 'rgba(90, 220, 235, 0.35)');
@@ -3402,7 +3914,6 @@ class GameController {
                 ctx.fillStyle = edgeGrad;
                 ctx.fillRect(0, ry - 14, W, 40);
 
-                // 要塞最外縁の装甲歯型パネル＆警戒帯
                 ctx.fillStyle = '#3b4a61';
                 ctx.fillRect(0, ry, W, 10);
                 ctx.fillStyle = '#8fa4bf';
@@ -3415,7 +3926,6 @@ class GameController {
                 }
             }
 
-            // 遠ざかりゆく要塞縁の連鎖誘爆フラッシュ
             cs.rimBlasts.forEach(b => {
                 const age = t - b.triggerT;
                 if (age >= 0 && age < 26) {
@@ -3438,32 +3948,132 @@ class GameController {
                     }
                 }
             });
-
             ctx.restore();
         }
 
-        // 4. Phase 2〜4 (t >= 165): 遠方の緑の惑星（立体球体）が徐々に迫る！
+        // 4. Phase 2〜4 (t >= 165): 遠方の緑の惑星（3D球体）が戦闘を通じて着実に大きく迫る！
         if (t >= 165) {
             const pAppear = Math.min(1, (t - 165) / 55);
-            const pApproach = Math.max(0, Math.min(1, (t - 220) / 355));
-            const pDive = Math.max(0, Math.min(1, (t - 575) / 55));
+            const pApproach = Math.max(0, Math.min(1, (t - cs.playStartT) / (cs.playEndT - cs.playStartT)));
+            const pDive = Math.max(0, Math.min(1, (t - cs.playEndT) / (cs.stageStartT - cs.playEndT)));
 
-            // 惑星サイズ: 24px -> 162px -> 大気突入時480pxへ急接近
-            const radius = 24 + Math.pow(pApproach, 1.35) * 138 + (pDive * pDive) * 320;
-            const planetX = W * 0.5;
-            const planetY = H * 0.31 + pApproach * (H * 0.08) + pDive * (H * 0.24);
+            const radius = 26 + Math.pow(pApproach, 1.35) * 144 + (pDive * pDive) * 340;
+            const planetX = W * 0.5 - cs.camX * 0.22;
+            const planetY = H * 0.30 + cs.camY * 0.18 + pApproach * (H * 0.08) + pDive * (H * 0.25);
 
             this.graphics.draw3DGreenPlanet(ctx, planetX, planetY, radius, t, pAppear);
         }
 
-        // 5. 自機の描画（Phase 1〜2前半: 急加速アフターバーナー2D自機 -> Phase 2後半〜4: 立体3D自機！）
-        if (t < 228) {
-            const fadeOut2D = (t < 185) ? 1.0 : Math.max(0, 1 - (t - 185) / 43);
+        // 5. Phase 3 (t >= playStartT): 3D空間オブジェクト群をZソート（奥→手前）して立体描画！
+        if (t >= cs.playStartT && t < cs.stageStartT) {
+            // 5a. 3D照準レティクル（背景＆敵の奥行きガイド）
+            if (t < cs.playEndT - 55) {
+                const aimWX = cs.shipWX + cs.velX * 5.0;
+                const aimWY = cs.shipWY - cs.velY * 4.5 + 14;
+                const nearAim = this.projectSpace3D(aimWX, aimWY, 5.2, cs);
+                const farAim  = this.projectSpace3D(aimWX, aimWY, 11.5, cs);
+                let lockedPos = null;
+                if (cs.lockedEnemy) {
+                    const lp = this.projectSpace3D(cs.lockedEnemy.wx, cs.lockedEnemy.wy, cs.lockedEnemy.wz, cs);
+                    lockedPos = { x: lp.x, y: lp.y, r: Math.max(14, 34 * lp.persp) };
+                }
+                this.graphics.draw3DAimReticle(ctx, nearAim.x, nearAim.y, farAim.x, farAim.y, lockedPos, t);
+            }
+
+            // 5b. 敵機・敵弾・レーザー・爆発を全部まとめて奥から手前へZソート！
+            const drawQueue = [];
+            cs.enemies3D.forEach(e => drawQueue.push({ kind: 'enemy', z: e.wz, obj: e }));
+            cs.enemyShots3D.forEach(s => drawQueue.push({ kind: 'shot', z: s.wz, obj: s }));
+            cs.lasers3D.forEach(l => drawQueue.push({ kind: 'laser', z: l.wz, obj: l }));
+            cs.explosions3D.forEach(ex => drawQueue.push({ kind: 'exp', z: ex.wz, obj: ex }));
+            drawQueue.sort((a, b) => b.z - a.z);
+
+            for (let i = 0; i < drawQueue.length; i++) {
+                const item = drawQueue[i];
+                if (item.kind === 'enemy') {
+                    const e = item.obj;
+                    const p = this.projectSpace3D(e.wx, e.wy, e.wz, cs);
+                    this.graphics.draw3DSpaceEnemy(ctx, e, p.x, p.y, p.persp, t);
+                } else if (item.kind === 'laser') {
+                    const l = item.obj;
+                    const p1 = this.projectSpace3D(l.prevWX, l.prevWY, l.prevWZ, cs);
+                    const p2 = this.projectSpace3D(l.wx, l.wy, l.wz, cs);
+                    ctx.save();
+                    ctx.globalCompositeOperation = 'lighter';
+                    ctx.lineCap = 'round';
+                    ctx.strokeStyle = 'rgba(0, 235, 255, 0.85)';
+                    ctx.lineWidth = Math.max(2.0, 8.5 * p2.persp);
+                    ctx.beginPath(); ctx.moveTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y); ctx.stroke();
+                    ctx.strokeStyle = '#ffffff';
+                    ctx.lineWidth = Math.max(1.0, 3.6 * p2.persp);
+                    ctx.beginPath(); ctx.moveTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y); ctx.stroke();
+                    ctx.restore();
+                } else if (item.kind === 'shot') {
+                    const s = item.obj;
+                    const p = this.projectSpace3D(s.wx, s.wy, s.wz, cs);
+                    const r = Math.max(2.6, 13.5 * p.persp);
+                    ctx.save();
+                    ctx.globalCompositeOperation = 'lighter';
+                    const sg = ctx.createRadialGradient(p.x, p.y, 1, p.x, p.y, r * 2.1);
+                    sg.addColorStop(0.0, '#ffffff');
+                    sg.addColorStop(0.32, '#ffdd44');
+                    sg.addColorStop(0.65, 'rgba(255, 50, 30, 0.85)');
+                    sg.addColorStop(1.0, 'rgba(255, 0, 20, 0)');
+                    ctx.fillStyle = sg;
+                    ctx.beginPath(); ctx.arc(p.x, p.y, r * 2.1, 0, Math.PI * 2); ctx.fill();
+                    // 手前に迫るほど警戒リングがくっきり見える（避けやすい立体感！）
+                    if (s.wz < 6.5) {
+                        ctx.strokeStyle = 'rgba(255, 95, 65, 0.72)';
+                        ctx.lineWidth = 1.5;
+                        ctx.beginPath(); ctx.arc(p.x, p.y, r * 1.45, 0, Math.PI * 2); ctx.stroke();
+                    }
+                    ctx.restore();
+                } else if (item.kind === 'exp') {
+                    const ex = item.obj;
+                    const p = this.projectSpace3D(ex.wx, ex.wy, ex.wz, cs);
+                    const prog = ex.age / ex.maxAge;
+                    const r = Math.max(4, ex.maxR * p.persp * Math.sin(prog * Math.PI * 0.85 + 0.15));
+                    const a = Math.max(0, 1 - prog);
+                    ctx.save();
+                    ctx.globalCompositeOperation = 'lighter';
+                    const eg = ctx.createRadialGradient(p.x, p.y, 1, p.x, p.y, r);
+                    eg.addColorStop(0.0, `rgba(255, 255, 240, ${a.toFixed(2)})`);
+                    eg.addColorStop(0.35, `rgba(255, 175, 45, ${(a * 0.92).toFixed(2)})`);
+                    eg.addColorStop(0.75, `rgba(255, 50, 20, ${(a * 0.65).toFixed(2)})`);
+                    eg.addColorStop(1.0, 'rgba(255, 0, 0, 0)');
+                    ctx.fillStyle = eg;
+                    ctx.beginPath(); ctx.arc(p.x, p.y, r, 0, Math.PI * 2); ctx.fill();
+
+                    // 衝撃波リング
+                    ctx.strokeStyle = `rgba(120, 245, 255, ${(a * 0.75).toFixed(2)})`;
+                    ctx.lineWidth = Math.max(1, 2.5 * p.persp);
+                    ctx.beginPath(); ctx.arc(p.x, p.y, r * (0.7 + prog * 0.9), 0, Math.PI * 2); ctx.stroke();
+                    ctx.restore();
+
+                    // 飛び散る3D破片ポリゴン
+                    ex.shards.forEach(sh => {
+                        const sx = p.x + sh.ox * p.persp;
+                        const sy = p.y + sh.oy * p.persp;
+                        const sz = Math.max(1.5, sh.size * p.persp * a);
+                        ctx.save();
+                        ctx.translate(sx, sy);
+                        ctx.rotate(sh.rot);
+                        ctx.globalAlpha = a;
+                        ctx.fillStyle = sh.color;
+                        ctx.fillRect(-sz * 0.5, -sz * 0.35, sz, sz * 0.7);
+                        ctx.restore();
+                    });
+                }
+            }
+        }
+
+        // 6. 自機描画（Phase 1〜2前半: 2D急加速自機 -> Phase 2後半〜4: 操縦可能な3D立体自機！）
+        if (t < 226) {
+            const fadeOut2D = (t < 185) ? 1.0 : Math.max(0, 1 - (t - 185) / 41);
             const shipScale2D = 1 + Math.max(0, (t - 155) / 90) * 0.25;
             const sx = cs.shipX;
             const sy = cs.shipY - Math.max(0, (t - 160) * 0.6);
 
-            // 音速ショックウェーブ輪
             cs.shockwaves.forEach(sw => {
                 ctx.save();
                 ctx.strokeStyle = `rgba(140, 245, 255, ${(sw.alpha * fadeOut2D).toFixed(2)})`;
@@ -3474,7 +4084,6 @@ class GameController {
                 ctx.restore();
             });
 
-            // 強烈なアフターバーナー炎（加速感の要！）
             ctx.save();
             ctx.globalAlpha = fadeOut2D;
             ctx.globalCompositeOperation = 'lighter';
@@ -3494,7 +4103,6 @@ class GameController {
             ctx.fill();
             ctx.restore();
 
-            // 2D自機本体
             ctx.save();
             ctx.globalAlpha = fadeOut2D;
             ctx.translate(sx, sy);
@@ -3503,20 +4111,19 @@ class GameController {
             ctx.restore();
         }
 
-        // Phase 2後半〜Phase 4 (t >= 188): 立体3Dポリゴン自機＋双発イオンコントレイル！
-        if (t >= 188 && t <= 632) {
+        if (t >= 188 && t <= cs.stageStartT + 2) {
             const fadeIn3D = Math.min(1, (t - 188) / 32);
             const pose = this.getSpaceCutscene3DShipPose(t);
 
-            // 左右翼端の輝くイオン航跡（コントレイル）
+            // 左右翼端イオン航跡
             const drawContrail = (pts) => {
                 if (pts.length < 2) return;
                 ctx.save();
                 ctx.globalCompositeOperation = 'lighter';
                 for (let i = 1; i < pts.length; i++) {
                     const ratio = i / pts.length;
-                    ctx.strokeStyle = `rgba(90, 235, 255, ${(ratio * ratio * 0.55 * fadeIn3D).toFixed(2)})`;
-                    ctx.lineWidth = Math.max(0.8, ratio * 3.8 * pts[i].scale);
+                    ctx.strokeStyle = `rgba(90, 235, 255, ${(ratio * ratio * 0.50 * fadeIn3D).toFixed(2)})`;
+                    ctx.lineWidth = Math.max(0.8, ratio * 3.4 * pts[i].scale);
                     ctx.beginPath();
                     ctx.moveTo(pts[i - 1].x, pts[i - 1].y);
                     ctx.lineTo(pts[i].x, pts[i].y);
@@ -3527,20 +4134,37 @@ class GameController {
             drawContrail(cs.contrailL);
             drawContrail(cs.contrailR);
 
-            // 立体3Dソルバルウ描画！
+            // 無敵点滅中（シールド被弾直後）
+            const blinkAlpha = (cs.shieldInvuln > 0 && Math.floor(t / 4) % 2 === 0) ? 0.55 : 1.0;
+
             this.graphics.draw3DShip(ctx, pose.x, pose.y, {
                 scale: pose.scale,
                 pitch: pose.pitch,
                 yaw: pose.yaw,
                 roll: pose.roll,
                 time: t,
-                thrust: 1.0 + pose.diveP * 0.85,
+                thrust: 1.0 + pose.diveP * 0.9,
                 planetGlow: 0.25 + pose.rawP * 0.75,
-                alpha: fadeIn3D
+                alpha: fadeIn3D * blinkAlpha
             });
+
+            // シールド被弾時のエネルギー障壁リップル
+            if (cs.shieldFlash > 0) {
+                const sa = cs.shieldFlash / 22;
+                ctx.save();
+                ctx.globalCompositeOperation = 'lighter';
+                ctx.strokeStyle = `rgba(80, 235, 255, ${sa.toFixed(2)})`;
+                ctx.fillStyle = `rgba(255, 65, 90, ${(sa * 0.22).toFixed(2)})`;
+                ctx.lineWidth = 3;
+                ctx.beginPath();
+                ctx.ellipse(pose.x, pose.y - 6, 62 * pose.scale, 36 * pose.scale, pose.roll, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.stroke();
+                ctx.restore();
+            }
         }
 
-        // 6. 視点切替時のシアンフラッシュリング（2D->3Dの繋ぎを気持ちよく演出）
+        // 7. 視点切替時のシアンフラッシュリング
         if (t >= 182 && t <= 220) {
             const p = (t - 182) / 38;
             ctx.save();
@@ -3553,36 +4177,103 @@ class GameController {
             ctx.restore();
         }
 
-        // 7. 映画風シネマティック字幕（Phase 3で静かに浮かび上がり消える）
-        if (t >= 255 && t <= 555) {
-            let textA = 1.0;
-            if (t < 295) textA = (t - 255) / 40;
-            else if (t > 515) textA = (555 - t) / 40;
+        // 8. 浮遊スコアポップアップ描画
+        this.scoreTexts.forEach(txt => {
+            this.graphics.drawScoreText(ctx, txt.x, txt.y, txt.text, txt.color, txt.getProgress());
+        });
 
+        // 9. 3D宇宙ステージ専用HUD（開始バナー・惑星到達ゲージ・クリアボーナス表示）
+        // 9a. 開始アナウンス (t = 225..340)
+        if (t >= 225 && t <= 340) {
+            let a = 1.0;
+            if (t < 245) a = (t - 225) / 20;
+            else if (t > 310) a = (340 - t) / 30;
             ctx.save();
-            ctx.globalAlpha = textA;
+            ctx.globalAlpha = a;
             ctx.textAlign = 'center';
             ctx.lineJoin = 'round';
-            ctx.strokeStyle = 'rgba(2, 6, 16, 0.88)';
-
-            ctx.font = 'bold 12px monospace';
-            ctx.lineWidth = 3.5;
-            ctx.strokeText('MECHANICAL FORTRESS DESTROYED', W * 0.5, H - 56);
-            ctx.fillStyle = '#7cf7e4';
-            ctx.fillText('MECHANICAL FORTRESS DESTROYED', W * 0.5, H - 56);
-
-            ctx.font = 'bold 17px monospace';
+            ctx.strokeStyle = 'rgba(2, 6, 16, 0.9)';
+            ctx.font = 'bold 18px monospace';
             ctx.lineWidth = 4.5;
-            ctx.strokeText(`APPROACHING STAGE ${cs.nextStageNum}`, W * 0.5, H - 32);
+            ctx.strokeText('3D SPACE INTERCEPT', W * 0.5, 118);
+            ctx.fillStyle = '#00f2fe';
+            ctx.fillText('3D SPACE INTERCEPT', W * 0.5, 118);
+
+            ctx.font = 'bold 11px monospace';
+            ctx.lineWidth = 3;
+            ctx.strokeText('STEER TO AIM & DODGE  •  AUTO-FIRE ON', W * 0.5, 138);
             ctx.fillStyle = '#ffffff';
-            ctx.fillText(`APPROACHING STAGE ${cs.nextStageNum}`, W * 0.5, H - 32);
+            ctx.fillText('STEER TO AIM & DODGE  •  AUTO-FIRE ON', W * 0.5, 138);
             ctx.restore();
         }
 
-        // 8. Phase 4 (t = 575..630): 大気圏突入の雲ストリーク＆白緑フラッシュ
-        if (t >= 575) {
-            const p = Math.min(1, (t - 575) / 55);
-            // 雲の筋が高速で手前へ流れる
+        // 9b. 下部コンパクト進捗バー（緑の惑星への接近度＆撃墜数）
+        if (t >= cs.playStartT && t < cs.playEndT - 20) {
+            const prog = Math.max(0, Math.min(1, (t - cs.playStartT) / (cs.playEndT - cs.playStartT - 55)));
+            const barW = 220;
+            const barH = 7;
+            const bx = W * 0.5 - barW * 0.5;
+            const by = H - 24;
+
+            ctx.save();
+            ctx.fillStyle = 'rgba(5, 12, 24, 0.72)';
+            ctx.fillRect(bx - 10, by - 18, barW + 20, 32);
+            ctx.strokeStyle = 'rgba(80, 235, 210, 0.45)';
+            ctx.lineWidth = 1;
+            ctx.strokeRect(bx - 10, by - 18, barW + 20, 32);
+
+            ctx.font = 'bold 10px monospace';
+            ctx.fillStyle = '#7cf7e4';
+            ctx.textAlign = 'left';
+            ctx.fillText(`GREEN PLANET`, bx, by - 5);
+            ctx.textAlign = 'right';
+            ctx.fillStyle = '#ffeb6b';
+            ctx.fillText(`KILLS: ${cs.kills}`, bx + barW, by - 5);
+
+            ctx.fillStyle = '#122233';
+            ctx.fillRect(bx, by, barW, barH);
+            const pg = ctx.createLinearGradient(bx, by, bx + barW, by);
+            pg.addColorStop(0, '#00d2ff');
+            pg.addColorStop(1, '#58ff9a');
+            ctx.fillStyle = pg;
+            ctx.fillRect(bx, by, barW * prog, barH);
+            ctx.restore();
+        }
+
+        // 9c. 3Dステージクリア＆ボーナス表示 (t = playEndT-55 .. stageStartT-20)
+        if (cs.bonusAwarded && t < cs.stageStartT - 18) {
+            const age = t - (cs.playEndT - 55);
+            let a = Math.min(1, age / 18);
+            if (t > cs.stageStartT - 42) a = Math.max(0, (cs.stageStartT - 18 - t) / 24);
+            ctx.save();
+            ctx.globalAlpha = a;
+            ctx.textAlign = 'center';
+            ctx.lineJoin = 'round';
+            ctx.strokeStyle = 'rgba(2, 6, 16, 0.92)';
+
+            ctx.font = 'bold 17px monospace';
+            ctx.lineWidth = 4.5;
+            ctx.strokeText(`SPACE STAGE CLEAR!`, W * 0.5, H - 94);
+            ctx.fillStyle = '#6effa8';
+            ctx.fillText(`SPACE STAGE CLEAR!`, W * 0.5, H - 94);
+
+            ctx.font = 'bold 13px monospace';
+            ctx.lineWidth = 3.5;
+            const perfTxt = (cs.shieldHits === 0) ? '  [NO DAMAGE +5000]' : '';
+            ctx.strokeText(`KILLS: ${cs.kills}  BONUS +${cs.bonusPoints}${perfTxt}`, W * 0.5, H - 70);
+            ctx.fillStyle = '#ffeb6b';
+            ctx.fillText(`KILLS: ${cs.kills}  BONUS +${cs.bonusPoints}${perfTxt}`, W * 0.5, H - 70);
+
+            ctx.font = 'bold 14px monospace';
+            ctx.strokeText(`ENTERING STAGE ${cs.nextStageNum}`, W * 0.5, H - 44);
+            ctx.fillStyle = '#ffffff';
+            ctx.fillText(`ENTERING STAGE ${cs.nextStageNum}`, W * 0.5, H - 44);
+            ctx.restore();
+        }
+
+        // 10. Phase 4 (t = playEndT..stageStartT): 大気圏突入の雲ストリーク＆白緑フラッシュ
+        if (t >= cs.playEndT) {
+            const p = Math.min(1, (t - cs.playEndT) / (cs.stageStartT - cs.playEndT));
             ctx.save();
             ctx.globalAlpha = p * 0.55;
             ctx.fillStyle = '#e4fff2';
@@ -3595,8 +4286,7 @@ class GameController {
             }
             ctx.restore();
 
-            // 太陽光を浴びた大気圏突破フラッシュ
-            const flashAlpha = Math.pow(p, 1.8);
+            const flashAlpha = Math.pow(p, 2.0);
             const fg = ctx.createRadialGradient(W * 0.5, H * 0.45, 20, W * 0.5, H * 0.45, H * 0.85);
             fg.addColorStop(0, `rgba(255, 255, 255, ${flashAlpha.toFixed(2)})`);
             fg.addColorStop(0.65, `rgba(205, 255, 228, ${flashAlpha.toFixed(2)})`);
@@ -3604,6 +4294,8 @@ class GameController {
             ctx.fillStyle = fg;
             ctx.fillRect(0, 0, W, H);
         }
+
+        ctx.restore();
     }
 
     // MAIN RENDER LOOP
@@ -4314,7 +5006,8 @@ class GameController {
         // 13. 大気圏突破フラッシュのフェードアウト（次面の緑の地上へ滑らかに着地）
         if (this.spaceCutscene && this.spaceCutscene.active && this.spaceCutscene.nextStageStarted) {
             const cs = this.spaceCutscene;
-            const fadeP = Math.max(0, Math.min(1, (cs.t - 630) / (cs.totalDuration - 630)));
+            const startT = cs.stageStartT || 1640;
+            const fadeP = Math.max(0, Math.min(1, (cs.t - startT) / (cs.totalDuration - startT)));
             const alpha = Math.pow(1 - fadeP, 1.5);
             if (alpha > 0.01) {
                 this.ctx.save();
